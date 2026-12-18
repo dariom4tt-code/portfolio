@@ -210,6 +210,7 @@ TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div>
 <div class="tcol"><h3>Video editing</h3>{chip('Pr','Premiere Pro')}{chip('Ae','After Effects')}{chip('Cc','CapCut')}</div>
 <div class="tcol"><h3>Gestione social</h3>{chip('Mb','Meta Business Suite')}</div>
 <div class="tcol"><h3>Dove pubblico</h3>{chip('Ig','Instagram')}{chip('Fb','Facebook')}{chip('Tk','TikTok')}{chip('In','LinkedIn')}{chip('Yt','YouTube')}</div>
+<div class="tcol"><h3>Intelligenza artificiale</h3>{chip('Gp','ChatGPT')}{chip('Cl','Claude')}{chip('Ge','Gemini')}</div>
 <div class="tcol"><h3>E-commerce</h3>{chip('Am','Amazon Seller Central')}{chip('Xl','Excel')}</div></div>
 </section>'''
 SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><h2>Tre supporti. <em>Tre modi di raccontare.</em></h2>
