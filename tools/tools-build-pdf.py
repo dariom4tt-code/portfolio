@@ -36,7 +36,7 @@ def _pres_index():
 def _shelf():
     order=ORDER
     items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+1),220,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></div>' for i,t in enumerate(order))
-    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Sette progetti</h2><div class="sub">Le copertine sono qui. Il resto è sul sito.</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
+    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Lavori didattici</h2><div class="sub">Sette progetti ITS · le copertine sono qui, il resto è sul sito</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
 
 pages=[]
 pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"><a class="coverlink" href="{SITE}" aria-label="Vai al sito"></a><a class="coverqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"></a></section>')
@@ -187,13 +187,13 @@ def nb(tag,title,client,line,left_extra,right):
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
 <div class="npage l"><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div>
 <div class="npage r">{right}</div></div></section>'''
-QB=f'''<section class="pg nbpg qb"><div class="tag"><b>·</b> / Quaderno · grafica e social</div>
+QB=f'''<section class="pg nbpg qb"><div class="tag"><b>·</b> / I miei lavori · quaderno</div>
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
 <div class="npage l"><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p>
 <div class="qimgs"><img src="{F}cc-logo.jpg"><img src="{F}cc-pre-20.jpg"><img src="{F}cc-post-2.jpg"></div></div>
 <div class="npage r"><small>Cliente · gelateria</small><h2>Gelavì</h2><p>Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.</p>
 <img class="glogo" src="{F}gelavi-logo.jpg"><a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div></div></section>'''
-VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / VHS · video</div>
+VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / I miei lavori · VHS</div>
 <div class="cassette"><div class="clabel"><img src="{F}vhs-backstage.jpg" alt=""><a class="play" href="{YT}">▶</a></div><div class="creels"><i></i><i></i></div><div class="cfoot"></div></div>
 <div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p>
 <a class="hookgo tgo" href="{YT}">▶ Guarda il video</a><a class="vlink" href="{SITE}">Altri video sul sito →</a></div></section>'''
@@ -214,10 +214,7 @@ SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
 <div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Sette progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
-pages=[_c,CHI,QB,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[TOOLS,_ct]
-pages.insert(1,f'''<section class="pg hook"><div class="tag"><b>·</b> / Trailer</div>
-<div class="beats"><p>5 anni su <em>Amazon</em>.</p><p>Grafica e video <em>dal 2018</em>.</p><p>7 progetti, <em>un DVD ciascuno</em>.</p></div>
-<a class="hookgo" href="{SITE}">▶ Guarda il portfolio online <span>portfolio.dariom4tt.workers.dev</span></a></section>''')
+pages=[_c,CHI,TOOLS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[QB,VHS,_ct]
 _n=len(pages)
 for _i in range(1,_n):
     pages[_i]=pages[_i].replace('<section class="pg',f'<section class="pg',1).rstrip()[:-len('</section>')]+f'<a class="rec" href="{SITE}"><i>●</i> {_i+1:02d}/{_n:02d} <b>▶ Guarda sul sito ↗</b></a></section>'
