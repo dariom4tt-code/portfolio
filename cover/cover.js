@@ -103,7 +103,7 @@
   ctx.font = '500 15px "JetBrains Mono"'; ctx.fillStyle = rgba(hex(INK), 0.78);
   ctx.letterSpacing = '3px';
   ctx.fillText('PORTFOLIO / 2026', 90, 96);
-  ctx.textAlign = 'right'; ctx.fillText('AMAZON E-COMMERCE · GRAFICA · VIDEO', W - 90, 96); ctx.textAlign = 'left';
+  ctx.textAlign = 'right'; ctx.fillText('GRAFICA · MARKETING · VIDEO', W - 90, 96); ctx.textAlign = 'left';
   ctx.fillStyle = rgba(hex(ACC), 0.9); ctx.fillRect(90, 118, 56, 2);
   ctx.font = '400 15px "JetBrains Mono"'; ctx.fillStyle = rgba(hex(INK), 0.62);
   ['SCANSIONA PER APRIRE IL SITO', 'SELEZIONE DI LAVORI · CASI STUDIO', 'VERSIONE PER LA TUTOR'].forEach((l, i) => ctx.fillText(l, 300, 944 + i * 26));

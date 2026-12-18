@@ -187,14 +187,14 @@ def redl(rows):
 def nb(tag,title,client,line,left_extra,right):
     return f'''<section class="pg nbpg"><div class="tag"><b>·</b> / {tag}</div>
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
-<div class="npage l"><div class="rules">{"<b></b>"*17}</div><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div>
+<div class="npage l"><div class="rules">{"<b></b>"*17}</div><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Scopri di più →</a></div>
 <div class="npage r">{right}</div></div></section>'''
 QB=f'''<section class="pg nbpg qb"><div class="tag"><b>·</b> / I miei lavori · quaderno</div>
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
-<div class="npage l"><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p><p class="role"><b>Il mio lavoro</b> Logo, identità e contenuti social di lancio.</p>
+<div class="npage l"><div class="rules">{"<b></b>"*17}</div><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p><p class="role"><b>Il mio lavoro</b> Logo, identità e contenuti social di lancio.</p>
 <div class="qimgs"><img src="{F}cc-logo.jpg"><img src="{F}cc-pre-20.jpg"><img src="{F}cc-post-2.jpg"></div></div>
 <div class="npage r"><div class="rules">{"<b></b>"*17}</div><small>Cliente · gelateria</small><h2>Gelavì</h2><p>Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.</p><p class="role"><b>Il mio lavoro</b> Logo e identità visiva.</p>
-<img class="glogo" src="{F}gelavi-logo.jpg"><a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div></div></section>'''
+<img class="glogo" src="{F}gelavi-logo.jpg"><a class="nbtn" href="{SITE}">Scopri di più →</a></div></div></section>'''
 VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / I miei lavori · VHS</div>
 <div class="cassette"><div class="clabel"><img src="{F}vhs-backstage.jpg" alt=""><a class="play" href="{YT}">▶</a></div><div class="creels"><i></i><i></i></div><div class="cfoot"></div></div>
 <div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p><p class="vs role2"><b>Il mio lavoro</b> Il video backstage dello shooting.</p>
@@ -221,5 +221,5 @@ _c,_sh,_ct=pages[0],pages[1],pages[-1]
 pages=[_c,CHI,TOOLS,QB,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[_ct]
 _n=len(pages)
 for _i in range(1,_n):
-    pages[_i]=pages[_i].replace('<section class="pg',f'<section class="pg',1).rstrip()[:-len('</section>')]+f'<a class="rec" href="{SITE}"><i>●</i> {_i+1:02d}/{_n:02d} <b>▶ Guarda sul sito ↗</b></a></section>'
+    pages[_i]=pages[_i].replace('<section class="pg',f'<section class="pg',1).rstrip()[:-len('</section>')]+f'</section>'
 open('pdf/portfolio.html','w').write(f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Portfolio — Dario Matteucci</title><link rel="stylesheet" href="../system/tokens.css"><style>{css}</style></head><body>{"".join(pages)}</body></html>')
