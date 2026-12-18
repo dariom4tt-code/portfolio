@@ -109,67 +109,10 @@
   ['SCANSIONA PER APRIRE IL SITO', 'SELEZIONE DI LAVORI · CASI STUDIO', 'VERSIONE PER LA TUTOR'].forEach((l, i) => ctx.fillText(l, 300, 944 + i * 26));
   ctx.letterSpacing = '0px';
 
-  /* ---------- 3. televisore CRT con retino ---------- */
-  const tv = { x: 1300, y: 695, w: 470, h: 290 };
-  const scr = { x: 1325, y: 772, w: 330, h: 236, r: 30 };
-  {
-    const [m, c] = newMask();
-    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-    c.lineCap = 'round'; c.translate(120, 0);
-    // antenne
-    c.strokeStyle = gray(0.9); c.lineWidth = 7;
-    c.beginPath(); c.moveTo(1535, 748); c.lineTo(1425, 612); c.moveTo(1535, 748); c.lineTo(1655, 598); c.stroke();
-    [[1425, 612], [1655, 598]].forEach(([x, y]) => { c.fillStyle = gray(1); c.beginPath(); c.arc(x, y, 11, 0, 7); c.fill(); });
-    c.fillStyle = gray(0.75); c.beginPath(); c.ellipse(1535, 748, 46, 20, 0, Math.PI, 0); c.fill();
-    // scocca
-    const g = c.createLinearGradient(0, tv.y, 0, tv.y + tv.h);
-    g.addColorStop(0, gray(0.72)); g.addColorStop(0.5, gray(0.46)); g.addColorStop(1, gray(0.28));
-    c.fillStyle = g; rr(c, tv.x, tv.y, tv.w, tv.h, 34); c.fill();
-    c.strokeStyle = gray(0.95); c.lineWidth = 3; rr(c, tv.x + 5, tv.y + 5, tv.w - 10, tv.h - 10, 30); c.stroke();
-    // cornice schermo
-    c.fillStyle = gray(0.16); rr(c, scr.x - 14, scr.y - 14, scr.w + 28, scr.h + 28, scr.r + 12); c.fill();
-    c.strokeStyle = gray(0.85); c.lineWidth = 3; rr(c, scr.x - 14, scr.y - 14, scr.w + 28, scr.h + 28, scr.r + 12); c.stroke();
-    // pannello comandi
-    c.strokeStyle = gray(0.7); c.lineWidth = 2; c.beginPath(); c.moveTo(1672, 780); c.lineTo(1672, 1004); c.stroke();
-    [[1716, 832], [1716, 906]].forEach(([x, y]) => {
-      const rg = c.createRadialGradient(x - 7, y - 7, 2, x, y, 26);
-      rg.addColorStop(0, gray(1)); rg.addColorStop(1, gray(0.38));
-      c.fillStyle = rg; c.beginPath(); c.arc(x, y, 26, 0, 7); c.fill();
-      c.strokeStyle = gray(0.05); c.lineWidth = 4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 12, y - 15); c.stroke();
-    });
-    c.fillStyle = gray(0.85); for (let i = 0; i < 6; i++) c.fillRect(1690, 950 + i * 9, 52, 3);
-    // piedini
-    c.fillStyle = gray(0.4); rr(c, tv.x + 40, tv.y + tv.h - 2, 60, 14, 4); c.fill(); rr(c, tv.x + tv.w - 100, tv.y + tv.h - 2, 60, 14, 4); c.fill();
-    const body = mix(BASE, ACC, 0.10);
-    ditherMask(ctx, m, 5, 4, t => rgba(mix(mix(BASE, ACC, 0.7), mix(INK, ACC, 0.12), Math.min(1, t * 1.25)), 0.6 + t * 0.4), rgba(mix(BASE, ACC, 0.16)));
-  }
-  // schermo: video leggibile (segnaposto) + scanline leggere
-  {
-    ctx.save(); ctx.translate(120, 0); rr(ctx, scr.x, scr.y, scr.w, scr.h, scr.r); ctx.clip();
-    const g = ctx.createLinearGradient(0, scr.y, 0, scr.y + scr.h);
-    g.addColorStop(0, rgba(mix(BASE, ACC, 0.22))); g.addColorStop(1, rgba(mix(BASE, ACC, 0.05)));
-    ctx.fillStyle = g; ctx.fillRect(scr.x, scr.y, scr.w, scr.h);
-    ditherFn(ctx, scr.x, scr.y, scr.w, scr.h, 4, 3, (x, y) => {
-      const d = Math.hypot((x - (scr.x + scr.w * 0.5)) / 1.5, y - (scr.y + scr.h * 0.42)) / 150;
-      return Math.max(0, 1 - d) * 0.8;
-    }, t => rgba(mix(ACC, INK, 0.3), 0.25 + t * 0.55));
-    ctx.fillStyle = rgba(hex(INK), 0.95);
-    ctx.font = '700 58px "Barlow Condensed"'; ctx.textAlign = 'center'; ctx.fillText('PORTFOLIO', scr.x + scr.w / 2, scr.y + scr.h / 2 + 14);
-    ctx.font = '500 12px "JetBrains Mono"'; ctx.letterSpacing = '2px'; ctx.fillStyle = rgba(hex(ACC), 1);
-    ctx.fillText('ONLINE · 2026', scr.x + scr.w / 2, scr.y + scr.h / 2 + 40);
-    ctx.textAlign = 'left'; ctx.fillStyle = rgba(hex(INK), 0.9);
-    ctx.fillText('▶ ON AIR', scr.x + 22, scr.y + 34); ctx.textAlign = 'right'; ctx.fillText('REC ●', scr.x + scr.w - 22, scr.y + scr.h - 22);
-    ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
-    ctx.fillStyle = 'rgba(0,0,0,.20)'; for (let y = scr.y; y < scr.y + scr.h; y += 3) ctx.fillRect(scr.x, y, scr.w, 1);
-    const vg = ctx.createRadialGradient(scr.x + scr.w / 2, scr.y + scr.h / 2, 60, scr.x + scr.w / 2, scr.y + scr.h / 2, 230);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = vg; ctx.fillRect(scr.x, scr.y, scr.w, scr.h);
-    ctx.restore();
-  }
-
   /* ---------- 4. custodia DVD trasparente ---------- */
-  const cs = { x: 945, y: 200, w: 430, h: 610 };
+  const cs = { x: 1175, y: 190, w: 430, h: 610 };
   ctx.save();
-  ctx.translate(cs.x + cs.w / 2, cs.y + cs.h / 2 + 18); ctx.rotate(-0.028); ctx.scale(1.07, 1.07); ctx.translate(-(cs.x + cs.w / 2), -(cs.y + cs.h / 2));
+  ctx.translate(cs.x + cs.w / 2, cs.y + cs.h / 2 + 18); ctx.rotate(-0.028); ctx.scale(1.2, 1.2); ctx.translate(-(cs.x + cs.w / 2), -(cs.y + cs.h / 2));
   // bagliore sotto la custodia
   const gl = ctx.createRadialGradient(cs.x + cs.w / 2, cs.y + cs.h + 20, 10, cs.x + cs.w / 2, cs.y + cs.h + 20, 300);
   gl.addColorStop(0, rgba(hex(ACC), 0.22)); gl.addColorStop(1, rgba(hex(ACC), 0));

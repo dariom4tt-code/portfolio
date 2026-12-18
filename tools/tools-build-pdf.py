@@ -187,12 +187,12 @@ def nb(tag,title,client,line,left_extra,right):
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
 <div class="npage l"><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div>
 <div class="npage r">{right}</div></div></section>'''
-CC=nb('Quaderno · grafica e social','ClimbCity','Cliente · palestra di arrampicata a Nola','Brand e comunicazione social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»',
- '<div class="nrds">'+redl((('Il logo',360),('I colori',300),('Pre-lancio',420),('Post-lancio',340)))+'</div>',
- f'<div class="tape t1"></div><img class="ph p0" src="{F}cc-logo.jpg"><img class="ph p1" src="{F}cc-pre-20.jpg"><img class="ph p2" src="{F}cc-pre-5.jpg"><img class="ph p3" src="{F}cc-post-2.jpg"><div class="tape t2"></div>')
-GE=nb('Quaderno · grafica e identità','Gelavì','Cliente · gelateria','Un\'identità visiva che racconta l\'anima artigianale della gelateria: eleganza e genuinità.',
- '<div class="nrds">'+redl((('Il logo',340),('Il concept',420),('I colori',300)))+'</div>',
- f'<div class="tape t1"></div><img class="ph pg1" src="{F}gelavi-logo.jpg"><div class="tape t2"></div>')
+QB=f'''<section class="pg nbpg qb"><div class="tag"><b>·</b> / Quaderno · grafica e social</div>
+<div class="nb"><div class="spiral">{'<u></u>'*15}</div>
+<div class="npage l"><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p>
+<div class="qimgs"><img src="{F}cc-logo.jpg"><img src="{F}cc-pre-20.jpg"><img src="{F}cc-post-2.jpg"></div></div>
+<div class="npage r"><small>Cliente · gelateria</small><h2>Gelavì</h2><p>Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.</p>
+<img class="glogo" src="{F}gelavi-logo.jpg"><a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div></div></section>'''
 VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / VHS · video</div>
 <div class="cassette"><div class="clabel"><img src="{F}vhs-backstage.jpg" alt=""><a class="play" href="{YT}">▶</a></div><div class="creels"><i></i><i></i></div><div class="cfoot"></div></div>
 <div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p>
@@ -214,7 +214,7 @@ SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
 <div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Sette progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
-pages=[_c,CHI,SUP,CC,GE,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[TOOLS,_ct]
+pages=[_c,CHI,QB,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[TOOLS,_ct]
 pages.insert(1,f'''<section class="pg hook"><div class="tag"><b>·</b> / Trailer</div>
 <div class="beats"><p>5 anni su <em>Amazon</em>.</p><p>Grafica e video <em>dal 2018</em>.</p><p>7 progetti, <em>un DVD ciascuno</em>.</p></div>
 <a class="hookgo" href="{SITE}">▶ Guarda il portfolio online <span>portfolio.dariom4tt.workers.dev</span></a></section>''')
