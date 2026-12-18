@@ -93,3 +93,9 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .g5 .lk{align-self:center}.g5 .lk .btn{margin:6px 0;font-size:28px;padding:9px 26px}
 .cols.two{grid-template-columns:repeat(2,1fr);margin-top:80px;gap:80px}
 .cols.two .cell p{font-size:32px;line-height:1.4}.cols.two .cell h3{font-size:18px}.cols.two .btn{font-size:28px;padding:8px 24px}
+
+.cover a.coverqr{position:absolute;left:90px;top:838px;width:168px;height:168px;display:block;background:#F2F5F3;padding:8px;border:3px solid var(--accent);border-radius:6px}
+.cover a.coverqr img{width:100%;height:100%;display:block}
+.shelf .row{grid-template-columns:repeat(7,1fr);gap:10px;margin-top:120px}
+.contactqr{position:absolute!important;right:100px;top:300px;width:300px;display:block;text-align:center;font:500 15px var(--f-mono);letter-spacing:3px;text-transform:uppercase;color:var(--ink-dim);text-decoration:none}
+.contactqr img{width:300px;height:300px;background:#F2F5F3;padding:14px;border:4px solid var(--accent);border-radius:8px;margin-bottom:14px}

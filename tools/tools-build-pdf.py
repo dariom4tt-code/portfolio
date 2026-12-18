@@ -6,14 +6,17 @@ def todo(t): return f'<span class="todo">{t}</span>'
 def shot(n,cap,cls=''): return f'<figure class="{cls}"><div class="shot"><img src="{F}{n}.jpg" alt="{html.escape(cap)}"></div><figcaption>{cap}</figcaption></figure>'
 def block(h,b): return f'<div class="cell"><h3>{h}</h3><p>{b}</p></div>'
 
-COV={'Casa Vico':('cv-22','12%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-19','92%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-03','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
+COV={'Casa Vico':('cv-11','50%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-logo','50%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-03','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
 def dvd(title,num,w=520,tilt=-3):
     f,pos,yr=COV[title]
     return f'''<div class="dvd" style="--w:{w}px;transform:rotate({tilt}deg)"><div class="spine"><span>{title.upper()}</span><i>{num}</i></div><div class="art"><img src="{F}{f}.jpg" alt=""><div class="ht"></div><div class="ct"><small>{yr}</small><b>{title.upper()}</b></div></div><div class="gloss"></div></div>'''
 CANVA={'Casa Vico':'https://www.canva.com/d/eYfro0nElHgMI6Z','Origini':'https://www.canva.com/d/9K5fpdeZepNs7xv','AEGIS':'https://www.canva.com/d/3nxxiA3jHdUXFgo','K-PART':'https://www.canva.com/d/srnObalFgbMIgNl','VIVA Frame':'https://www.canva.com/d/YTM87ApVPXn3fq2','Vesù Hostel':'https://www.canva.com/d/zho4C-_Ii5Du6ha','PUOK oltre Napoli':'https://www.canva.com/d/1tsD6oi7b2L9QgF','EcoPack Italia':'https://www.canva.com/d/4WXszd5JjU90zwA','BlueShip Yard':'https://www.canva.com/d/F15l64iWnQfzp7U','Vesuvio Gusto':'https://www.canva.com/d/wenhWUJD3wOtg0p','CRM collaborativo':'https://www.canva.com/d/E_x3uxoGyXPjBDY'}
 SITE='https://portfolio.dariom4tt.workers.dev/'
 def pres(t,label='Vedi la presentazione su Canva'): return f'<a class="btn" href="{CANVA[t]}">{label}</a>'
+ORDER=['VIVA Frame','PUOK oltre Napoli','AEGIS','K-PART','Casa Vico','Origini','Vesù Hostel']
+CASES={}
 def case(num,tag,title,sub,blocks,shots,links,note=''):
+    num='%02d'%(ORDER.index(title)+1) if title in ORDER else num
     blocks=[x for x in blocks if x[0]!='Mio contributo']
     n=len(title); fs=min(330,int(3300/max(n,1)))
     return f'''<section class="pg case"><div class="bigname" style="font-size:{fs}px">{title}</div>
@@ -26,29 +29,29 @@ def case(num,tag,title,sub,blocks,shots,links,note=''):
 
 
 def _pres_index():
-    rows=[('Casa Vico','Digital marketing · lavoro individuale'),('Origini','Grafica e marketing · coppia'),('AEGIS','Identità e prodotto · gruppo di 6'),('K-PART','Hackathon IMPACT · gruppo di 8'),('VIVA Frame','Prototipo web e piano marketing'),('Vesù Hostel','Piano social · gruppo di 3'),('PUOK oltre Napoli','Internazionalizzazione'),('EcoPack Italia','Export Germania e Francia'),('BlueShip Yard','Business simulation'),('Vesuvio Gusto','Strategia PLACE · compatto'),('CRM collaborativo','Presentazione · compatto')]
+    rows=[('VIVA Frame','Prototipo web e piano marketing'),('PUOK oltre Napoli','Internazionalizzazione'),('AEGIS','Identità e prodotto · gruppo di 6'),('K-PART','Hackathon IMPACT · gruppo di 8'),('Casa Vico','Digital marketing · lavoro individuale'),('Origini','Grafica e marketing · coppia'),('Vesù Hostel','Piano social · gruppo di 3'),('EcoPack Italia','Export Germania e Francia'),('BlueShip Yard','Business simulation'),('Vesuvio Gusto','Strategia PLACE · compatto'),('CRM collaborativo','Presentazione · compatto')]
     items=''.join(f'<div class="prow"><span class="tag"><b>{i+1:02d}</b></span><b class="pn">{t}</b><span class="pd">{d}</span><a class="btn" href="{CANVA[t]}">Apri su Canva</a></div>' for i,(t,d) in enumerate(rows))
-    return f'<section class="pg"><div class="tag"><b>00</b> / Presentazioni</div><h2>Tutte le presentazioni</h2><div class="sub">Un clic per vedere ogni presentazione completa · anche dal sito</div><div class="plist">{items}</div><div class="foot tag"><span>Sito: {SITE}</span><span>I link si aprono in Canva</span></div></section>'
+    return f'<section class="pg"><div class="tag"><b>·</b> / Presentazioni</div><h2>Tutte le presentazioni</h2><div class="sub">Un clic per vedere ogni presentazione completa · anche dal sito</div><div class="plist">{items}</div><div class="foot tag"><span>Sito: {SITE}</span><span>I link si aprono in Canva</span></div></section>'
 
 def _shelf():
-    order=['Casa Vico','Origini','AEGIS','K-PART','VIVA Frame','Vesù Hostel','PUOK oltre Napoli','EcoPack Italia','BlueShip Yard']
-    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+4),196,-2 if i%2 else 2)}<div class="tag"><b>{i+4:02d}</b> {t}</div></div>' for i,t in enumerate(order))
-    return f'<section class="pg shelf"><div class="tag"><b>00</b> / Scaffale</div><h2>Nove progetti</h2><div class="sub">Un DVD per progetto · selezione di lavori</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Tipo di lavoro dichiarato in ogni pagina</span></div></section>'
+    order=ORDER
+    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+1),220,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></div>' for i,t in enumerate(order))
+    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Sette progetti</h2><div class="sub">Un DVD per progetto · selezione di lavori</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Tipo di lavoro dichiarato in ogni pagina</span></div></section>'
 
 pages=[]
-pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"><a class="coverlink" href="{SITE}" aria-label="Vai al sito"></a></section>')
+pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"><a class="coverlink" href="{SITE}" aria-label="Vai al sito"></a><a class="coverqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"></a></section>')
 
 pages.append(_shelf())
 pages.append(_pres_index())
-pages.append(f'''<section class="pg"><div class="tag"><b>01</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing e comunicazione digitale · agenzie e PMI</div>
-<div class="stats"><div><b>5</b><span>anni su Amazon<br>2019 – 2024</span></div><div><b>9</b><span>progetti selezionati<br>ITS e simulazioni</span></div><div><b>2018</b><span>grafica e video<br>per clienti reali</span></div></div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing e comunicazione digitale · agenzie e PMI</div>
+<div class="stats"><div><b>5</b><span>anni su Amazon<br>2019 – 2024</span></div><div><b>11</b><span>presentazioni online<br>ITS e simulazioni</span></div><div><b>2018</b><span>grafica e video<br>per clienti reali</span></div></div>
 <div class="cols">
 <div class="cell"><h3>Esperienza professionale</h3><p><b>2022–2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account Amazon, ricambi auto.<br><b>2019–2022 · Global Dream S.r.l.s.</b><br>E-commerce Management su logistica Amazon.<br><b>2018–oggi · Freelance</b><br>Grafica, identità visive, contenuti social e video.</p></div>
 <div class="cell"><h3>Competenze</h3><ul><li>Amazon Marketplace, schede prodotto, keyword</li><li>Ricerca di mercato e analisi competitor</li><li>Brand identity, social media design</li><li>Photoshop · Illustrator · InDesign · Premiere Pro</li><li>Inglese e spagnolo: buono</li></ul></div>
 <div class="cell"><h3>Formazione</h3><p><b>2026 · ITS NewTechSI Academy</b> · Tecnico Superiore per il marketing, la comunicazione e l'internazionalizzazione delle imprese<br><b>2025</b> · Qualifica Professionale di Grafico Pubblicitario, ILAS Academy<br><b>2024–25</b> · EIPASS 7 Moduli, Certipass<br><b>2005</b> · Diploma di Ragioneria, 93/100</p></div></div>
 <div class="foot tag"><span>Dario Matteucci</span><span>Il CV completo è un file A4 separato</span></div></section>''')
 
-pages.append(f'''<section class="pg"><div class="tag"><b>02</b> / Esperienza professionale</div><h2>Amazon · due aziende, cinque anni</h2><div class="sub">Dal reparto vendite al marchio aziendale</div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Esperienza professionale</div><h2>Amazon · due aziende, cinque anni</h2><div class="sub">Dal reparto vendite al marchio aziendale</div>
 <div class="tl"><div class="bar b1"><b>2019 – 2022 · Global Dream S.r.l.s.</b><br>E-commerce Management</div><div class="bar b2"><b>2022 – 2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account</div></div>
 <div class="cols">
 <div class="cell"><h3>Global Dream · cosa facevo</h3><ul><li>Coordinamento del nuovo reparto vendite tramite logistica Amazon</li><li>Organizzazione dei flussi operativi</li><li>Sviluppo del canale e-commerce</li></ul></div>
@@ -56,12 +59,12 @@ pages.append(f'''<section class="pg"><div class="tag"><b>02</b> / Esperienza pro
 <div class="cell"><h3>Prove disponibili</h3><p>Le schede originali non sono recuperabili e le stime interne non sono pubblicabili: qui mostro responsabilità, non cifre.</p></div></div>
 <div class="foot tag"><span>Esperienza professionale</span><span>Responsabilità, non cifre</span></div></section>''')
 
-pages.append(f'''<section class="pg"><div class="tag"><b>03</b> / Grafica e video</div><h2>Lavori freelance</h2><div class="sub">Identità visive, social e video · dal 2018</div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Grafica e video</div><h2>Lavori freelance</h2><div class="sub">Identità visive, social e video · dal 2018</div>
 <div class="g5">{shot('old-07','Gelavì · brand identity gelateria')}{shot('old-10','ClimbCity · logo e brand, palestra di arrampicata (Nola)')}{shot('old-12','ClimbCity · social pre-apertura, countdown')}{shot('old-14','Carlyno · brand identity DJ')}{shot('old-06','Backstage shooting "Forma &amp; Colore" · video per un salone')}<div class="lk">{chk('https://www.youtube.com/watch?v=ZmxdjST2TAc','▶ Video backstage')}<br>{chk('https://www.canva.com/d/dYMZpIDChh3leGh','Portfolio grafico completo')}</div></div>
 
 <div class="foot tag"><span>Identità visive, social e video</span><span>Lavori per clienti reali</span></div></section>''')
 
-pages.append(case('04','Progetto ITS · lavoro individuale · digital marketing','Casa Vico','Dalla Storia Instagram alla camera La Corte',
+CASES[len(CASES)]=(case('04','Progetto ITS · lavoro individuale · digital marketing','Casa Vico','Dalla Storia Instagram alla camera La Corte',
  [('Contesto','B&amp;B di quattro camere nel centro storico di Napoli. Il titolare: «Siamo sempre pieni, ma metà dei guadagni va in commissioni».'),
   ('Problema','Il sito rimanda a Booking e Instagram invita a scrivere in DM: l\'ospite non scopre quale camera è libera né quanto costa.'),
   ('Mio contributo','Progetto svolto da solo: strategia, piano editoriale, contenuti, rifacimento del logo e del sito, con l\'aiuto dell\'IA (dichiarato). '+todo('confermare l\'elenco')),
@@ -71,7 +74,7 @@ pages.append(case('04','Progetto ITS · lavoro individuale · digital marketing'
  chk('https://casa-vico-napoli.thoughtfultangerine16.chatgpt.site','Prototipo del sito')+chk('https://casa-vico-napoli.thoughtfultangerine16.chatgpt.site/weekend-gennaio.html','Landing del weekend'),
  'Prototipo privato: tariffe illustrative, prenotazione simulata. Logo e sito rifatti con strumenti di IA. Una fotografia proviene da Unsplash.'))
 
-pages.append(case('05','Progetto ITS · coppia · grafica e marketing','Origini','Pasta premium: la tradizione, nelle tue mani',
+CASES[len(CASES)]=(case('05','Progetto ITS · coppia · grafica e marketing','Origini','Pasta premium: la tradizione, nelle tue mani',
  [('Contesto','Pastificio Italia 1958 lancia Origini, pasta 100% italiana, trafilata al bronzo e lentamente essiccata. Piano di comunicazione da 30.000 € in tre mesi.'),
   ('Problema','Far percepire il valore premium (2,80 € per 500 g) rispetto a concorrenti come Rummo e La Molisana.'),
   ('Mio contributo','Lavoro di coppia (Dario Matteucci e un collega). '+todo('quali parti: grafica, packaging, reel, budget?')),
@@ -80,7 +83,7 @@ pages.append(case('05','Progetto ITS · coppia · grafica e marketing','Origini'
  [('orig-01','Copertina e pack di concept'),('orig-05','Reel da 25 secondi: storyboard'),('orig-07','Cofanetto «Pasta e patate» (rendering di concept)')],
  '','Visual e rendering di concept; prezzi e materiali da validare, come dichiarato nel progetto.'))
 
-pages.append(case('06','Progetto ITS · caso principale · gruppo di 6','AEGIS','Gioielli smart per la sicurezza personale',
+CASES[len(CASES)]=(case('06','Progetto ITS · caso principale · gruppo di 6','AEGIS','Gioielli smart per la sicurezza personale',
  [('Contesto','Project work ITS: bracciale Pulse, anello Sentinel, collana Halo e un\'app per controllarli.'),
   ('Problema','La paura limita scelte e occasioni quotidiane: strade evitate, uscite annullate.'),
   ('Mio contributo','Logo e identità del marchio (farfalla, scudo, lancia di Atena). '+todo('altre parti da dettagliare')),
@@ -89,7 +92,7 @@ pages.append(case('06','Progetto ITS · caso principale · gruppo di 6','AEGIS',
  [('aegis-19','Logo AEGIS e significato dei simboli'),('aegis-17','La campagna di marketing'),('aegis-11','Packaging')],
  chk('https://bucolic-faloodeh-dfc488.netlify.app','Prototipo app')+chk('https://deluxe-mermaid-d4a97f.netlify.app','Campagna interattiva')))
 
-pages.append(case('07','Hackathon IMPACT per Würth · gruppo di 8','K-PART','Il pezzo che manca · magazzino automatico con IA',
+CASES[len(CASES)]=(case('07','Hackathon IMPACT per Würth · gruppo di 8','K-PART','Il pezzo che manca · magazzino automatico con IA',
  [('Contesto','Sfida Würth: ricambi e utensili per le squadre di manutenzione delle aziende automobilistiche.'),
   ('Problema','La linea resta ferma mentre la squadra cerca ricambi e utensili.'),
   ('Mio contributo','Project manager del team. '+todo('cosa hai coordinato di preciso')),
@@ -98,7 +101,7 @@ pages.append(case('07','Hackathon IMPACT per Würth · gruppo di 8','K-PART','Il
  [('kpart-01','Pitch K-PART'),('kpart-05','Dai sensori al ritiro')],
  chk('https://k-part-impact-demo.thoughtfultangerine16.chatgpt.site','Demo interattiva'),''))
 
-pages.append(case('08','Project work ITS · idea condivisa da due persone','VIVA Frame','Assistente 3D in una stanza virtuale',
+CASES[len(CASES)]=(case('08','Project work ITS · idea condivisa da due persone','VIVA Frame','Assistente 3D in una stanza virtuale',
  [('Contesto','Piano di marketing per una startup di servizi digitali: Vera e Ivo, due assistenti 3D da usare nel browser.'),
   ('Problema','Ipotesi da validare: personaggio, stanza 3D e conversazione migliorano il coinvolgimento rispetto a una chat di solo testo.'),
   ('Mio contributo','Sviluppo del sito e implementazione dell\'assistente virtuale. '+todo('contributo al piano di marketing?')),
@@ -107,7 +110,7 @@ pages.append(case('08','Project work ITS · idea condivisa da due persone','VIVA
  [('viva-03','Prototipo web: schermata reale della homepage'),('viva-02','Copertina del piano (visual generato)'),('viva-09','Concept dei device (visual generato, non in vendita)')],
  chk('https://vivaframe.dariom4tt.workers.dev','Prova la demo')))
 
-pages.append(case('09','Project work ITS · piano pre-lancio · gruppo di 3','Vesù Hostel','Piano social e marketing per un ostello a Napoli',
+CASES[len(CASES)]=(case('09','Project work ITS · piano pre-lancio · gruppo di 3','Vesù Hostel','Piano social e marketing per un ostello a Napoli',
  [('Contesto','Ostello da 72 posti letto vicino alla Stazione Centrale, apertura prevista il 1° aprile 2027 (scenario didattico).'),
   ('Problema','Riempire un nuovo ostello in un mercato con circa 20 ostelli ben recensiti.'),
   ('Mio contributo',todo('da confermare: quali parti hai scritto')),
@@ -116,7 +119,7 @@ pages.append(case('09','Project work ITS · piano pre-lancio · gruppo di 3','Ve
  [('vesu-13','Piano social: canali e budget'),('vesu-14','Calendario editoriale'),('vesu-01','Copertina del piano')],
  ''))
 
-pages.append(case('10','Progetto ITS · internazionalizzazione · a mio nome','PUOK oltre Napoli','Il primo mercato estero di un marchio di panini',
+CASES[len(CASES)]=(case('10','Progetto ITS · internazionalizzazione · a mio nome','PUOK oltre Napoli','Il primo mercato estero di un marchio di panini',
  [('Contesto','Project work ITS (docente Gelsomina Prositto): portare il marchio PUOK fuori da Napoli.'),
   ('Problema','All\'estero il marchio deve conquistare fiducia al primo morso: quale mercato e quale prodotto?'),
   ('Mio contributo','Intero progetto firmato da me: selezione dei mercati, adattamento del menu, lancio, budget e criteri di decisione. '+todo('confermare')),
@@ -125,7 +128,7 @@ pages.append(case('10','Progetto ITS · internazionalizzazione · a mio nome','P
  [('puok-01','Copertina'),('puok-05','PUOK on the road: sei settimane di test'),('puok-08','Il lancio a Madrid: concept grafico')],
  '','Dati, calendario e budget sono ipotesi didattiche.'))
 
-pages.append(case('11','Project work ITS · export · piano in 125.000 €','EcoPack Italia','Packaging sostenibile verso Germania e Francia',
+CASES[len(CASES)]=(case('11','Project work ITS · export · piano in 125.000 €','EcoPack Italia','Packaging sostenibile verso Germania e Francia',
  [('Contesto','PMI di 35 dipendenti e 7 M€ di fatturato, export al 10%; obiettivo 35% in tre anni.'),
   ('Problema','Scegliere i mercati e organizzare un ufficio export con risorse limitate.'),
   ('Mio contributo',todo('da confermare: parti scritte e progettate')),
@@ -134,7 +137,7 @@ pages.append(case('11','Project work ITS · export · piano in 125.000 €','Eco
  [('eco-01','Copertina'),('eco-04','Analisi dei mercati'),('eco-16','Budget annuale da 125.000 €')],
  '',''))
 
-pages.append(case('12','Business simulation · piano marketing','BlueShip Yard','Crescere senza svendersi · cantieri navali',
+CASES[len(CASES)]=(case('12','Business simulation · piano marketing','BlueShip Yard','Crescere senza svendersi · cantieri navali',
  [('Contesto','Simulazione didattica: servizio premium per un cantiere navale, 500.000 € di budget, 8% di quota, 35% di margine.'),
   ('Problema','+20% di fatturato in 12 mesi senza perdere marginalità.'),
   ('Mio contributo',todo('da confermare')),
@@ -143,23 +146,29 @@ pages.append(case('12','Business simulation · piano marketing','BlueShip Yard',
  [('blue-01','Copertina'),('blue-06','Matrice percettiva'),('blue-10','Budget da 500.000 €')],
  '','Versione aggiornata del progetto.'))
 
-pages.append(f'''<section class="pg video"><div class="bigname" style="font-size:330px">VIDEO</div><div class="tag"><b>12</b> / Video</div><h2>Video e backstage</h2><div class="sub">La TV è il lettore · una VHS per ogni video</div>
+for _t in ORDER:
+    pages.append([v for v in CASES.values() if f'<h2>{_t}</h2>' in v][0])
+
+pages.append(f'''<section class="pg video"><div class="bigname" style="font-size:330px">VIDEO</div><div class="tag"><b>·</b> / Video</div><h2>Video e backstage</h2><div class="sub">La TV è il lettore · una VHS per ogni video</div>
 <div class="tvwrap"><div class="tv"><i class="ant a1"></i><i class="ant a2"></i><div class="scr"><div class="lb"><img src="{F}old-14.jpg" alt=""></div><span class="osd">▶ PLAY</span></div><div class="kn"><i></i><i></i></div></div>
 <div class="vhs"><div class="lab"><small>VHS 01</small><b>BACKSTAGE<br>FORMA &amp; COLORE</b><span>Shooting · lavoro freelance</span></div></div>
 <div class="vhs empty"><div class="lab"><small>VHS 02</small><b>—</b><span>da aggiungere</span></div></div></div>
 <div class="links" style="margin-top:20px">{chk('https://www.youtube.com/watch?v=ZmxdjST2TAc','▶ Guarda il backstage')}</div>
 <div class="foot tag"><span>Schermo 4:3 con letterbox 16:9 · tolto il sonoro</span><span>Solo i video già pubblicati o verificabili</span></div></section>''')
 
-pages.append(f'''<section class="pg"><div class="tag"><b>13</b> / Altri project work ITS</div><h2>Marketing e analisi</h2><div class="sub">Selezione compatta · lavori di gruppo con dati simulati</div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Altri project work ITS</div><h2>Altri lavori</h2><div class="sub">Selezione compatta · lavori di gruppo con dati simulati</div>
 <div class="cols two">
-<div class="cell"><h3>Vesuvio Gusto · strategia PLACE</h3><p>Scelta dei canali di vendita per un prodotto gastronomico: confronto economico, vincoli di capacità e pilot di 90 giorni con soglie proposte.</p><p>{pres("Vesuvio Gusto","Vedi su Canva")}</p></div>
-<div class="cell"><h3>CRM collaborativo</h3><p>Presentazione su come marketing, vendite e assistenza condividono i dati del cliente, con caso pratico e KPI.</p><p>{pres("CRM collaborativo","Vedi su Canva")}</p></div></div>
+<div class="cell"><h3>EcoPack Italia · export</h3><p>Packaging sostenibile verso Germania e Francia: analisi dei mercati, ufficio export da 6 persone e budget di 125.000 € l'anno. Dati didattici.</p><p>{pres("EcoPack Italia","Vedi su Canva")}</p></div>
+<div class="cell"><h3>BlueShip Yard · business simulation</h3><p>Servizio premium per un cantiere navale: SWOT, Porter, posizionamento e budget di 500.000 €. Numeri illustrativi.</p><p>{pres("BlueShip Yard","Vedi su Canva")}</p></div>
+<div class="cell"><h3>Vesuvio Gusto · strategia PLACE</h3><p>Scelta dei canali di vendita per un prodotto gastronomico: confronto economico e pilot di 90 giorni con soglie proposte.</p><p>{pres("Vesuvio Gusto","Vedi su Canva")}</p></div>
+<div class="cell"><h3>CRM collaborativo</h3><p>Come marketing, vendite e assistenza condividono i dati del cliente: caso pratico e KPI.</p><p>{pres("CRM collaborativo","Vedi su Canva")}</p></div></div>
 <div class="foot tag"><span>Selezione compatta</span><span>Dati simulati, non risultati</span></div></section>''')
 
-pages.append(f'''<section class="pg"><div class="tag"><b>14</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing e comunicazione digitale</div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing e comunicazione digitale</div>
 <a class="contact-big" style="font-size:104px" href="{SITE}"><small>Portfolio online</small>portfolio.dariom4tt.workers.dev ↗</a>
 <a class="contact-big" style="font-size:96px;margin-top:34px" href="mailto:{PRIV['email']}"><small>Email</small>{PRIV['email']}</a>
 <div class="cols" style="margin-top:50px"><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div><div class="cell"><h3>Candidato</h3><p>Marketing e comunicazione digitale · agenzie e PMI</p></div></div>
+<a class="contactqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"><span>Scansiona per il sito</span></a>
 <div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
 
 css=open('pdf/portfolio.css').read()

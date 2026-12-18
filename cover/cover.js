@@ -69,8 +69,8 @@
   ctx.fillStyle = BASE; ctx.fillRect(0, 0, W, H);
   const dimAcc = mix(BASE, ACC, 0.42), brightAcc = mix(ACC, INK, 0.25);
   ditherFn(ctx, 0, 0, W, H, 8, 6, (x, y) => {
-    const d1 = Math.hypot(x - 880, (y - 500) * 1.25) / 920;
-    const d2 = Math.hypot(x - 1535, y - 900) / 430;
+    const d1 = Math.hypot(x - 1130, (y - 500) * 1.25) / 760;
+    const d2 = Math.hypot(x - 1655, y - 900) / 430;
     const base = Math.pow(Math.max(0, 1 - d1), 1.5) * 0.5 + Math.pow(Math.max(0, 1 - d2), 1.3) * 0.62;
     const n = (Math.sin(x * 0.011 + Math.sin(y * 0.019) * 2.2) + Math.sin(y * 0.015 + x * 0.005) + 2) / 4;
     return Math.min(1, base * 1.7) * (0.45 + 0.55 * n) * (1 - (y / H) * 0.2);
@@ -87,8 +87,17 @@
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     return s;
   }
-  const nameSize = fitText('DARIO MATTEUCCI', 'Barlow Condensed', 700, 1740, 90, 455, INK, true);
-  fitText('MARKETING & COMUNICAZIONE DIGITALE', 'Barlow Condensed', 700, 1740, 90, 580, ACC, false);
+  {
+    ctx.font = '700 100px "Barlow Condensed"';
+    const nameSize = 100 * 800 / ctx.measureText('MATTEUCCI').width;
+    ctx.font = `700 ${nameSize}px "Barlow Condensed"`; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK;
+    ctx.shadowColor = rgba(hex(ACC), 0.45); ctx.shadowBlur = 36;
+    ctx.fillText('DARIO', 90, 335); ctx.fillText('MATTEUCCI', 90, 335 + nameSize * 0.86);
+    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    ctx.font = '700 66px "Barlow Condensed"'; ctx.fillStyle = ACC;
+    ctx.fillText('MARKETING E', 94, 335 + nameSize * 0.86 + 90);
+    ctx.fillText('COMUNICAZIONE DIGITALE', 94, 335 + nameSize * 0.86 + 160);
+  }
 
   /* etichette tecniche (monospaziato) */
   ctx.font = '500 15px "JetBrains Mono"'; ctx.fillStyle = rgba(hex(INK), 0.78);
@@ -97,7 +106,7 @@
   ctx.textAlign = 'right'; ctx.fillText('AMAZON E-COMMERCE · GRAFICA · VIDEO', W - 90, 96); ctx.textAlign = 'left';
   ctx.fillStyle = rgba(hex(ACC), 0.9); ctx.fillRect(90, 118, 56, 2);
   ctx.font = '400 15px "JetBrains Mono"'; ctx.fillStyle = rgba(hex(INK), 0.62);
-  ['SELEZIONE DI LAVORI', 'CV · GRAFICA E VIDEO · CASI STUDIO', 'VERSIONE PER LA TUTOR'].forEach((l, i) => ctx.fillText(l, 90, 920 + i * 26));
+  ['SCANSIONA PER APRIRE IL SITO', 'SELEZIONE DI LAVORI · CASI STUDIO', 'VERSIONE PER LA TUTOR'].forEach((l, i) => ctx.fillText(l, 300, 944 + i * 26));
   ctx.letterSpacing = '0px';
 
   /* ---------- 3. televisore CRT con retino ---------- */
@@ -106,7 +115,7 @@
   {
     const [m, c] = newMask();
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-    c.lineCap = 'round';
+    c.lineCap = 'round'; c.translate(120, 0);
     // antenne
     c.strokeStyle = gray(0.9); c.lineWidth = 7;
     c.beginPath(); c.moveTo(1535, 748); c.lineTo(1425, 612); c.moveTo(1535, 748); c.lineTo(1655, 598); c.stroke();
@@ -136,7 +145,7 @@
   }
   // schermo: video leggibile (segnaposto) + scanline leggere
   {
-    ctx.save(); rr(ctx, scr.x, scr.y, scr.w, scr.h, scr.r); ctx.clip();
+    ctx.save(); ctx.translate(120, 0); rr(ctx, scr.x, scr.y, scr.w, scr.h, scr.r); ctx.clip();
     const g = ctx.createLinearGradient(0, scr.y, 0, scr.y + scr.h);
     g.addColorStop(0, rgba(mix(BASE, ACC, 0.22))); g.addColorStop(1, rgba(mix(BASE, ACC, 0.05)));
     ctx.fillStyle = g; ctx.fillRect(scr.x, scr.y, scr.w, scr.h);
@@ -158,9 +167,9 @@
   }
 
   /* ---------- 4. custodia DVD trasparente ---------- */
-  const cs = { x: 745, y: 215, w: 430, h: 610 };
+  const cs = { x: 945, y: 200, w: 430, h: 610 };
   ctx.save();
-  ctx.translate(cs.x + cs.w / 2, cs.y + cs.h / 2 + 18); ctx.rotate(-0.028); ctx.scale(1.25, 1.25); ctx.translate(-(cs.x + cs.w / 2), -(cs.y + cs.h / 2));
+  ctx.translate(cs.x + cs.w / 2, cs.y + cs.h / 2 + 18); ctx.rotate(-0.028); ctx.scale(1.07, 1.07); ctx.translate(-(cs.x + cs.w / 2), -(cs.y + cs.h / 2));
   // bagliore sotto la custodia
   const gl = ctx.createRadialGradient(cs.x + cs.w / 2, cs.y + cs.h + 20, 10, cs.x + cs.w / 2, cs.y + cs.h + 20, 300);
   gl.addColorStop(0, rgba(hex(ACC), 0.22)); gl.addColorStop(1, rgba(hex(ACC), 0));
