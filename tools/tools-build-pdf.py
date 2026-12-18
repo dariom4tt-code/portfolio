@@ -37,7 +37,7 @@ def _pres_index():
 ANCH={'VIVA Frame':'#viva','PUOK oltre Napoli':'#puok','AEGIS':'#aegis','K-PART':'#kpart','Casa Vico':'#casa-vico','Origini':'#origini','Vesù Hostel':'#vesu'}
 def _shelf():
     order=SHELF
-    items=''.join(f'<a class="slot" href="{SITE}{ANCH.get(t,"")}">{dvd(t,"%02d"%(i+1),190,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></a>' for i,t in enumerate(order))
+    items=''.join(f'<a class="slot" href="{SITE}{ANCH.get(t,"")}">{dvd(t,"%02d"%(i+1),205,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></a>' for i,t in enumerate(order))
     return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Lavori didattici</h2><div class="sub">Otto progetti ITS · le copertine sono qui, il resto è sul sito</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
 
 pages=[]

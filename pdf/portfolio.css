@@ -226,3 +226,8 @@ a.tel{color:inherit;text-decoration:none}
 
 .tgrid{grid-template-columns:repeat(6,1fr)!important;gap:22px!important}
 .tgrid h3{font-size:12px!important;letter-spacing:1px!important}
+
+.shelf .row{grid-template-columns:repeat(4,1fr)!important;gap:34px 40px!important;margin-top:60px!important}
+.shelf .slot .tag{margin-top:14px!important;font-size:12px!important}
+.chi .dmlogo{top:128px!important;width:84px!important}
+.shelf .row{gap:18px 30px!important;margin-top:36px!important}
