@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dario · Portfolio</title>
+  <meta name="description" content="Portfolio di Dario: progetti, competenze e contatti. In evidenza VIVA FRAME, assistente virtuale con personaggi 3D.">
+  <meta property="og:title" content="Dario · Portfolio">
+  <meta property="og:description" content="Progetti, competenze e contatti. In evidenza VIVA FRAME.">
+  <meta property="og:image" content="img/viva-stanza-foto.webp">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#contenuto">Vai al contenuto</a>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="logo" href="#">Dario<span>.</span></a>
+      <nav aria-label="Sezioni">
+        <a href="#progetti">Progetti</a>
+        <a href="#competenze">Competenze</a>
+        <a href="#chi-sono">Chi sono</a>
+        <a href="#contatti">Contatti</a>
+      </nav>
+      <button class="theme" type="button" aria-label="Cambia tema chiaro o scuro" title="Tema chiaro o scuro">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="contenuto">
+    <!-- Presentazione -->
+    <section class="hero">
+      <div class="wrap hero-in">
+        <p class="kicker">Portfolio</p>
+        <h1>Ciao, sono <span class="grad">Dario</span>.</h1>
+        <!-- DA COMPLETARE: una o due frasi su di te (studi, ruolo, cosa ti piace costruire) -->
+        <p class="lead todo-text">Studente ITS. Progetto esperienze digitali che uniscono intelligenza artificiale, grafica 3D e web. <em class="todo">Da completare: due righe su di te.</em></p>
+        <div class="cta">
+          <a class="btn primary" href="#progetti">Guarda i progetti</a>
+          <a class="btn" href="#contatti">Contattami</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progetti -->
+    <section id="progetti" class="sec">
+      <div class="wrap">
+        <h2>Progetti</h2>
+
+        <article class="feature">
+          <div class="feature-media">
+            <img src="img/viva-stanza-foto.webp" width="1400" height="788" alt="VIVA FRAME: il personaggio 3D Vera in piedi al centro di un soggiorno fotografico illuminato da luci viola e blu" loading="eager">
+          </div>
+          <div class="feature-text">
+            <p class="tag">Progetto ITS · in evoluzione</p>
+            <h3>VIVA FRAME</h3>
+            <p>Assistente virtuale con due tutor 3D, <b>Vera</b> e <b>Ivo</b>, che vivono in una stanza virtuale e parlano con l'utente a voce e per iscritto. Camminano, si siedono alla scrivania, si mettono in carica e rispondono alle richieste aprendo app, giochi e strumenti di studio.</p>
+            <ul class="facts">
+              <li><b>Voce in tempo reale</b> con Gemini Live, chat con Gemini e IA di riserva gratuita (Groq, Cloudflare Workers AI)</li>
+              <li><b>VIVA Studio</b>: carica PDF, DOCX e TXT e ottieni riassunti, mappe, flashcard, quiz e un'interrogazione con correzione</li>
+              <li><b>Giochi</b>: quiz, "Più o meno" e Parola Lampo; timer, sveglie e Pomodoro</li>
+              <li><b>Stanza "Hybrid 2.5D"</b>: personaggio 3D vero dentro una fotografia, con prospettiva calibrata, ombre e percorsi tra i mobili</li>
+            </ul>
+            <ul class="chips" aria-label="Tecnologie">
+              <li>Three.js</li><li>JavaScript</li><li>Gemini API</li><li>Cloudflare Workers</li><li>Playwright</li>
+            </ul>
+            <div class="cta">
+              <a class="btn primary" href="https://vivaframe.dariom4tt.workers.dev/" target="_blank" rel="noopener">Prova VIVA FRAME</a>
+              <a class="btn" href="https://vivaframe.dariom4tt.workers.dev/app.html?scena=foto" target="_blank" rel="noopener">Stanza fotografica (prova)</a>
+            </div>
+          </div>
+        </article>
+
+        <div class="gallery">
+          <figure>
+            <img src="img/viva-personaggi.webp" width="1400" height="592" alt="Tavola del personaggio Vera vista di fronte, di tre quarti, di lato e di spalle" loading="lazy">
+            <figcaption>Vera: il personaggio 3D costruito nel codice, con proporzioni e dettagli presi dalle tavole di progetto.</figcaption>
+          </figure>
+          <figure>
+            <img src="img/viva-stanza-3d.webp" width="1400" height="787" alt="La stanza 3D classica di VIVA FRAME con menu laterale, finestre e il personaggio al centro" loading="lazy">
+            <figcaption>La stanza 3D classica con l'interfaccia: chat, voce, musica, studio, giochi.</figcaption>
+          </figure>
+          <figure>
+            <img src="img/viva-ricarica.webp" width="1400" height="788" alt="Vera sulla stazione di ricarica davanti al divano, con la sedia 3D alla scrivania" loading="lazy">
+            <figcaption>Stanza fotografica: sedia 3D che si sposta alla scrivania e stazione di ricarica.</figcaption>
+          </figure>
+          <figure class="wide">
+            <img src="img/viva-smartphone.webp" width="1400" height="457" alt="Sei schermate da smartphone della stanza fotografica: la vista segue il personaggio nei diversi punti della stanza" loading="lazy">
+            <figcaption>Su smartphone la vista scorre e segue il personaggio.</figcaption>
+          </figure>
+        </div>
+
+        <!-- DA COMPLETARE: altri progetti. Copia questo blocco per ognuno. -->
+        <div class="cards">
+          <article class="card todo-card">
+            <h3>Altro progetto</h3>
+            <p class="todo">Da completare: titolo, due righe di descrizione, tecnologie e link.</p>
+          </article>
+          <article class="card todo-card">
+            <h3>Altro progetto</h3>
+            <p class="todo">Da completare: titolo, due righe di descrizione, tecnologie e link.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Competenze -->
+    <section id="competenze" class="sec alt">
+      <div class="wrap">
+        <h2>Competenze</h2>
+        <div class="skills">
+          <div>
+            <h3>Sviluppo web</h3>
+            <p>HTML, CSS, JavaScript, interfacce responsive per computer e smartphone.</p>
+          </div>
+          <div>
+            <h3>Grafica 3D nel browser</h3>
+            <p>Three.js: personaggi costruiti nel codice, animazioni, luci e ombre, telecamere calibrate su fotografie.</p>
+          </div>
+          <div>
+            <h3>Intelligenza artificiale</h3>
+            <p>Integrazione di modelli linguistici e vocali (Gemini, Groq, Workers AI), con riserve gratuite e attenzione alla privacy.</p>
+          </div>
+          <div>
+            <h3>Pubblicazione e test</h3>
+            <p>Cloudflare Workers, GitHub, collaudi automatici nel browser con Playwright.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chi sono -->
+    <section id="chi-sono" class="sec">
+      <div class="wrap narrow">
+        <h2>Chi sono</h2>
+        <!-- DA COMPLETARE -->
+        <p class="todo">Da completare: il tuo percorso (ITS, corso, anno), cosa ti appassiona, che lavoro cerchi o che collaborazioni ti interessano.</p>
+      </div>
+    </section>
+
+    <!-- Contatti -->
+    <section id="contatti" class="sec alt">
+      <div class="wrap narrow">
+        <h2>Contatti</h2>
+        <p>Per collaborazioni, domande o per vedere una demo di VIVA FRAME.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/dariom4tt-code" target="_blank" rel="noopener">GitHub</a>
+          <!-- DA COMPLETARE: metti la tua email e/o LinkedIn e togli la classe "todo-btn" -->
+          <a class="btn todo-btn" href="#contatti" aria-disabled="true">Email · da completare</a>
+          <a class="btn todo-btn" href="#contatti" aria-disabled="true">LinkedIn · da completare</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">© <span id="anno">2026</span> Dario · Sito pubblicato con Cloudflare Workers</div>
+  </footer>
+
+  <script>
+    // tema chiaro/scuro: segue il sistema, il pulsante lo cambia e lo ricorda su questo dispositivo
+    (function () {
+      var root = document.documentElement, KEY = 'tema';
+      try { var t = localStorage.getItem(KEY); if (t) root.dataset.theme = t; } catch (e) {}
+      document.querySelector('.theme').addEventListener('click', function () {
+        var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        root.dataset.theme = dark ? 'light' : 'dark';
+        try { localStorage.setItem(KEY, root.dataset.theme); } catch (e) {}
+      });
+      document.getElementById('anno').textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
