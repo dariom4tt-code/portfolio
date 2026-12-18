@@ -36,7 +36,7 @@ h1,h2,h3{font-family:var(--fh);text-transform:uppercase;line-height:.92;font-wei
 .nav ul a:hover,.nav ul a[aria-current]{color:var(--accent)}
 
 /* hero */
-.hero{height:230vh;position:relative}
+.hero{height:380vh;position:relative}
 .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center}
 .pin:before,.sec:before{content:"";position:absolute;inset:0;background:var(--dots);opacity:.09;-webkit-mask:radial-gradient(ellipse 70% 60% at 80% 20%,#000,transparent);mask:radial-gradient(ellipse 70% 60% at 80% 20%,#000,transparent);pointer-events:none}
 .bigname{position:absolute;left:0;right:0;top:14vh;text-align:center;font:700 clamp(90px,19vw,340px)/.82 var(--fh);text-transform:uppercase;color:rgba(242,245,243,.9);letter-spacing:-.005em;pointer-events:none;mix-blend-mode:normal}
@@ -47,10 +47,11 @@ h1,h2,h3{font-family:var(--fh);text-transform:uppercase;line-height:.92;font-wei
 .hero .line{color:var(--dim);font-size:17px;margin-bottom:22px;max-width:46ch}
 .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
 .hero .hint{position:absolute;right:var(--pad);bottom:7vh;z-index:5;writing-mode:vertical-rl}
-.stage{perspective:1600px;z-index:3;width:min(30vw,380px);aspect-ratio:135/190;position:relative;margin-top:9vh;--p:0}
-.case3d{position:absolute;inset:0;transform-style:preserve-3d;transform:translateX(calc(8vw + var(--p)*10vw)) rotateZ(calc(-3deg + var(--p)*3deg))}
+.pin{--p:0;--r:0;--o:0;--c:0;--h:1}
+.stage{perspective:1600px;z-index:3;width:min(30vw,380px);aspect-ratio:135/190;position:relative;margin-top:9vh}
+.case3d{position:absolute;inset:0;transform-style:preserve-3d;transform:translateY(calc((1 - var(--r))*115vh)) translateX(calc(8vw + var(--o)*10vw)) rotateZ(calc(-3deg + var(--o)*3deg))}
 .face{position:absolute;inset:0;backface-visibility:hidden;border:1px solid rgba(255,255,255,.4);border-radius:3px;background:#0a0d0e}
-.front{transform-origin:left center;transform:rotateY(calc(var(--p)*-128deg));z-index:2}
+.front{transform-origin:left center;transform:rotateY(calc(var(--o)*-128deg));z-index:2}
 .front .art,.inner .art{position:absolute;inset:0;overflow:hidden}
 .front .art:before{content:"";position:absolute;inset:0;background:var(--dots);background-size:11px 11px;opacity:.28;-webkit-mask:radial-gradient(ellipse 90% 55% at 50% 100%,#000,transparent);mask:radial-gradient(ellipse 90% 55% at 50% 100%,#000,transparent)}
 .front .sp{position:absolute;left:0;top:0;bottom:0;width:9%;background:linear-gradient(90deg,#0b1012,#1b2528);border-right:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center}
@@ -158,7 +159,7 @@ footer{padding:30px var(--pad);border-top:1px solid var(--line);display:flex;jus
   .nav ul li:not(:nth-child(-n+5)){display:none}
   .nav ul{gap:12px}.nav ul a{font-size:10px;letter-spacing:.12em}
   .stage{position:absolute;top:calc(11vh + 38vw + 14px);right:9vw;width:34vw;margin:0}
-  .case3d{transform:translateX(calc(var(--p)*4vw)) rotateZ(-3deg)}
+  .case3d{transform:translateY(calc((1 - var(--r))*115vh)) translateX(calc(var(--o)*4vw)) rotateZ(-3deg)}
   .hero .copy{bottom:3vh}
   .hero .hint{display:none}
   .hero .copy{max-width:88vw}
@@ -172,7 +173,7 @@ footer{padding:30px var(--pad);border-top:1px solid var(--line);display:flex;jus
   .rv{opacity:1;transform:none;transition:none}
   .disc{animation:none}
   .hero{height:auto}.pin{position:relative;height:auto;min-height:100vh;padding:90px 0 40px}
-  .stage{--p:1!important}
+  .pin{--p:1!important;--r:1!important;--o:1!important;--c:1!important;--h:0!important}
 }
 
 /* --- aggiornamento: chi sono, strumenti, quaderno --- */
@@ -202,3 +203,37 @@ footer{padding:30px var(--pad);border-top:1px solid var(--line);display:flex;jus
 @media(max-width:820px){.chi{grid-template-columns:1fr}.portrait{max-width:320px;order:-1}}
 .chil h2{font-size:clamp(40px,5.4vw,78px);line-height:.95}
 @media(max-width:700px){.front .tx small{display:none}.front .tx b{font-size:24px}.front .tx em{font-size:8px;letter-spacing:.08em}}
+
+/* --- scroll: prima solo il nome, poi la custodia sale e si apre, poi il testo --- */
+.hero .copy{opacity:var(--c);transform:translateY(calc((1 - var(--c))*24px));pointer-events:none}
+.hero .copy>*{pointer-events:none}.hero .cta,.hero .cta *{pointer-events:auto}
+.hero .copy{visibility:visible}
+.hero .hint{opacity:var(--h)}
+.js .hero .copy[style]{}
+/* progetti: scena fissata, lo scroll sceglie il DVD */
+.shelfpin{display:block}
+@media (min-width:821px) and (min-height:720px) and (prefers-reduced-motion:no-preference){
+  #progetti[data-scene]{height:calc(100vh + 7*55vh);padding-top:0;padding-bottom:0}
+  #progetti .shelfpin{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;padding:70px 0 20px;overflow:hidden}
+  #progetti .shelfpin:after{content:"";position:absolute;left:var(--pad);right:var(--pad);bottom:26px;height:2px;background:linear-gradient(90deg,var(--accent) calc(var(--sp,0)*100%),var(--line) 0)}
+  #progetti .dvd{width:min(100%,300px)}
+  #progetti .pdesc{min-height:5.5em}
+}
+/* casi: entrano con lo scroll */
+.js .case,.js #altri{opacity:0;transform:translateY(70px) scale(.985);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.js .case.on,.js #altri.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .case,.js #altri{opacity:1;transform:none;transition:none}}
+#progetti[data-scene]{overflow:visible}
+.bigname{transform-origin:50% 0;transform:scale(calc(1 - var(--o)*.42))}
+@media (min-width:821px) and (min-height:720px) and (prefers-reduced-motion:no-preference){
+  #progetti .shelfpin{padding-top:64px;padding-bottom:36px}
+  #progetti .shelfpin h2{font-size:clamp(38px,6.5vh,58px);line-height:.95}
+  #progetti .shelfpin .sub{margin:4px 0 0;font-size:clamp(16px,2.4vh,22px)}
+  #progetti .shelfpin .shelf{margin-top:clamp(10px,2vh,24px)}
+  #progetti .shelfpin .note{display:none}
+  #progetti .list button{padding-top:3px;padding-bottom:3px}
+  #progetti .list button b{font-size:clamp(20px,3.2vh,30px)}
+  #progetti .list button[aria-selected=true] b{font-size:clamp(26px,4.6vh,40px)}
+  #progetti .dvd{width:min(100%,clamp(190px,30vh,270px))}
+  #progetti .pdesc{margin-top:10px;font-size:15px;min-height:4.5em}
+}
