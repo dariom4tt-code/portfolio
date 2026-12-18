@@ -26,3 +26,8 @@ Apri `public/index.html` nel browser, oppure `npx wrangler dev`.
 - `assets/` — font e immagini dei progetti (versioni web)
 
 Non versionati di proposito (repository pubblico): `private.json` (email e telefono), `cv/` e i PDF generati, le slide K-PART con marchio Würth.
+
+## Prototipo del sito (ramo `prototipo-sito`)
+
+`public/` contiene il prototipo: apertura del DVD con lo scroll, scaffale dei progetti, caso studio Casa Vico, sezione video con TV CRT e VHS, CV e contatti. Provarlo: `cd public && python3 -m http.server` e aprire http://localhost:8000.
+I video si collegano in `public/js/site.js` (array `V`); i link ai prototipi si inseriscono solo dopo averli verificati.

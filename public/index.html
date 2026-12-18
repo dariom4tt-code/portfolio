@@ -1,179 +1,185 @@
 <!doctype html>
 <html lang="it">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dario · Portfolio</title>
-  <meta name="description" content="Portfolio di Dario: progetti, competenze e contatti. In evidenza VIVA FRAME, assistente virtuale con personaggi 3D.">
-  <meta property="og:title" content="Dario · Portfolio">
-  <meta property="og:description" content="Progetti, competenze e contatti. In evidenza VIVA FRAME.">
-  <meta property="og:image" content="img/viva-stanza-foto.webp">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dario Matteucci · Marketing digitale e comunicazione visiva</title>
+<meta name="description" content="Dario Matteucci, Napoli. Marketing digitale e comunicazione visiva: Amazon e-commerce, grafica, contenuti. Progetti, video e CV.">
+<meta name="theme-color" content="#0A0D0E">
+<meta property="og:title" content="Dario Matteucci · Portfolio">
+<meta property="og:description" content="Marketing digitale e comunicazione visiva · Amazon e-commerce · grafica · contenuti">
+<meta property="og:image" content="img/p/cv-22.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip" href="#contenuto">Vai al contenuto</a>
+<a class="skip" href="#profilo">Vai al contenuto</a>
 
-  <header class="top">
-    <div class="wrap top-in">
-      <a class="logo" href="#">Dario<span>.</span></a>
-      <nav aria-label="Sezioni">
-        <a href="#progetti">Progetti</a>
-        <a href="#competenze">Competenze</a>
-        <a href="#chi-sono">Chi sono</a>
-        <a href="#contatti">Contatti</a>
-      </nav>
-      <button class="theme" type="button" aria-label="Cambia tema chiaro o scuro" title="Tema chiaro o scuro">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
-      </button>
+<header class="nav">
+  <a class="logo" href="#top" aria-label="Dario Matteucci, inizio pagina">DM</a>
+  <nav aria-label="Sezioni"><ul>
+    <li><a href="#profilo">Profilo</a></li>
+    <li><a href="#progetti">Progetti</a></li>
+    <li><a href="#video">Video</a></li>
+    <li><a href="#cv">CV</a></li>
+    <li><a href="#contatti">Contatti</a></li>
+  </ul></nav>
+</header>
+
+<main>
+<!-- PRIMA SCHERMATA -->
+<section class="hero" id="top" aria-label="Presentazione">
+  <div class="pin">
+    <h1 class="bigname"><span>Dario</span><span>Matteucci</span></h1>
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="case3d">
+        <div class="face inner"><div class="art"><div class="disc"></div><div class="disclabel">Progetti<br>↓</div></div></div>
+        <div class="face front"><div class="art">
+          <div class="tvico"></div>
+          <div class="sp"><span>DARIO MATTEUCCI</span></div>
+          <div class="tx"><small>PORTFOLIO / 2026</small><b>Dario<br>Matteucci</b><em>Marketing digitale e comunicazione visiva</em></div>
+        </div></div>
+      </div>
     </div>
-  </header>
-
-  <main id="contenuto">
-    <!-- Presentazione -->
-    <section class="hero">
-      <div class="wrap hero-in">
-        <p class="kicker">Portfolio</p>
-        <h1>Ciao, sono <span class="grad">Dario</span>.</h1>
-        <!-- DA COMPLETARE: una o due frasi su di te (studi, ruolo, cosa ti piace costruire) -->
-        <p class="lead todo-text">Studente ITS. Progetto esperienze digitali che uniscono intelligenza artificiale, grafica 3D e web. <em class="todo">Da completare: due righe su di te.</em></p>
-        <div class="cta">
-          <a class="btn primary" href="#progetti">Guarda i progetti</a>
-          <a class="btn" href="#contatti">Contattami</a>
-        </div>
+    <div class="copy">
+      <p class="mono acc">Napoli · Portfolio 2026</p>
+      <p class="role">Marketing digitale e comunicazione visiva</p>
+      <p class="line">Cinque anni su Amazon, dal reparto vendite all'account di un marchio di ricambi auto. Oggi anche grafica, contenuti e progetti di marketing.</p>
+      <div class="cta">
+        <a class="btn fill" href="#progetti">Esplora i progetti</a>
+        <a class="btn" href="#cv">Scarica il CV</a>
       </div>
-    </section>
+    </div>
+    <p class="mono hint" aria-hidden="true">Scorri ↓</p>
+  </div>
+</section>
 
-    <!-- Progetti -->
-    <section id="progetti" class="sec">
-      <div class="wrap">
-        <h2>Progetti</h2>
+<!-- PROFILO -->
+<section class="sec" id="profilo">
+  <p class="mono rv"><span class="acc">01</span> / Profilo</p>
+  <h2 class="rv">Cosa so fare</h2>
+  <p class="sub rv">Amazon e-commerce · grafica · contenuti</p>
+  <div class="tl rv">
+    <div><small>2019 – 2022 · GLOBAL DREAM S.R.L.S.</small><b>E-commerce management</b></div>
+    <div class="b"><small>2022 – 2024 · BS S.R.L.</small><b>Marketplace e brand account Amazon</b></div>
+  </div>
+  <div class="cols">
+    <div class="cell rv"><h3>BS S.r.l. · settore ricambi auto</h3>
+      <ul><li>Gestione dell'account Amazon del marchio aziendale</li><li>Ricerca di mercato e analisi dei competitor</li><li>Schede prodotto, keyword e contenuti fotografici e grafici</li><li>Sponsorizzazioni, quando il budget lo permetteva</li></ul></div>
+    <div class="cell rv"><h3>Global Dream · e-commerce</h3>
+      <ul><li>Coordinamento del reparto vendite tramite logistica Amazon</li><li>Organizzazione dei flussi operativi</li><li>Sviluppo del canale e-commerce</li></ul></div>
+    <div class="cell rv"><h3>Grafica e video · dal 2018</h3>
+      <p>Identità visive, social e video per clienti reali: gelateria, palestra di arrampicata, DJ. Qui sotto, i progetti di corso e di gruppo dell'ITS.</p></div>
+  </div>
+  <p class="note rv">Le schede Amazon originali non sono più recuperabili e le stime interne non sono pubblicabili: qui sono descritte responsabilità, non cifre.</p>
+</section>
 
-        <article class="feature">
-          <div class="feature-media">
-            <img src="img/viva-stanza-foto.webp" width="1400" height="788" alt="VIVA FRAME: il personaggio 3D Vera in piedi al centro di un soggiorno fotografico illuminato da luci viola e blu" loading="eager">
-          </div>
-          <div class="feature-text">
-            <p class="tag">Progetto ITS · in evoluzione</p>
-            <h3>VIVA FRAME</h3>
-            <p>Assistente virtuale con due tutor 3D, <b>Vera</b> e <b>Ivo</b>, che vivono in una stanza virtuale e parlano con l'utente a voce e per iscritto. Camminano, si siedono alla scrivania, si mettono in carica e rispondono alle richieste aprendo app, giochi e strumenti di studio.</p>
-            <ul class="facts">
-              <li><b>Voce in tempo reale</b> con Gemini Live, chat con Gemini e IA di riserva gratuita (Groq, Cloudflare Workers AI)</li>
-              <li><b>VIVA Studio</b>: carica PDF, DOCX e TXT e ottieni riassunti, mappe, flashcard, quiz e un'interrogazione con correzione</li>
-              <li><b>Giochi</b>: quiz, "Più o meno" e Parola Lampo; timer, sveglie e Pomodoro</li>
-              <li><b>Stanza "Hybrid 2.5D"</b>: personaggio 3D vero dentro una fotografia, con prospettiva calibrata, ombre e percorsi tra i mobili</li>
-            </ul>
-            <ul class="chips" aria-label="Tecnologie">
-              <li>Three.js</li><li>JavaScript</li><li>Gemini API</li><li>Cloudflare Workers</li><li>Playwright</li>
-            </ul>
-            <div class="cta">
-              <a class="btn primary" href="https://vivaframe.dariom4tt.workers.dev/" target="_blank" rel="noopener">Prova VIVA FRAME</a>
-              <a class="btn" href="https://vivaframe.dariom4tt.workers.dev/app.html?scena=foto" target="_blank" rel="noopener">Stanza fotografica (prova)</a>
-            </div>
-          </div>
-        </article>
+<!-- SCAFFALE -->
+<section class="sec" id="progetti">
+  <p class="mono rv"><span class="acc">02</span> / Progetti</p>
+  <h2 class="rv">Nove progetti</h2>
+  <p class="sub rv">Un DVD per progetto · lavori ITS di corso e di gruppo</p>
+  <div class="shelf">
+    <div>
+      <ul class="list" id="list" role="listbox" aria-label="Progetti" aria-orientation="vertical">
+        <li><button role="option" data-id="casa-vico" aria-selected="true"><span>01</span><b>Casa Vico</b><span>2027</span></button></li>
+        <li><button role="option" data-id="origini"><span>02</span><b>Origini</b><span>2026</span></button></li>
+        <li><button role="option" data-id="aegis"><span>03</span><b>AEGIS</b><span>2026</span></button></li>
+        <li><button role="option" data-id="kpart"><span>04</span><b>K-PART</b><span>2026</span></button></li>
+        <li><button role="option" data-id="viva"><span>05</span><b>VIVA Frame</b><span>2026</span></button></li>
+        <li><button role="option" data-id="vesu"><span>06</span><b>Vesù Hostel</b><span>2027</span></button></li>
+        <li><button role="option" data-id="puok"><span>07</span><b>PUOK oltre Napoli</b><span>2026</span></button></li>
+        <li><button role="option" data-id="eco"><span>08</span><b>EcoPack Italia</b><span>2026</span></button></li>
+        <li><button role="option" data-id="blue"><span>09</span><b>BlueShip Yard</b><span>2026</span></button></li>
+      </ul>
+      <div class="pdesc" id="pdesc" aria-live="polite"></div>
+    </div>
+    <div class="pcover"><div class="halo"></div><div class="dvd" id="dvd"></div></div>
+  </div>
+  <p class="note">Tutti i progetti qui sono casi didattici o simulazioni: obiettivi e stime sono proposte, non risultati osservati.</p>
+</section>
 
-        <div class="gallery">
-          <figure>
-            <img src="img/viva-personaggi.webp" width="1400" height="592" alt="Tavola del personaggio Vera vista di fronte, di tre quarti, di lato e di spalle" loading="lazy">
-            <figcaption>Vera: il personaggio 3D costruito nel codice, con proporzioni e dettagli presi dalle tavole di progetto.</figcaption>
-          </figure>
-          <figure>
-            <img src="img/viva-stanza-3d.webp" width="1400" height="787" alt="La stanza 3D classica di VIVA FRAME con menu laterale, finestre e il personaggio al centro" loading="lazy">
-            <figcaption>La stanza 3D classica con l'interfaccia: chat, voce, musica, studio, giochi.</figcaption>
-          </figure>
-          <figure>
-            <img src="img/viva-ricarica.webp" width="1400" height="788" alt="Vera sulla stazione di ricarica davanti al divano, con la sedia 3D alla scrivania" loading="lazy">
-            <figcaption>Stanza fotografica: sedia 3D che si sposta alla scrivania e stazione di ricarica.</figcaption>
-          </figure>
-          <figure class="wide">
-            <img src="img/viva-smartphone.webp" width="1400" height="457" alt="Sei schermate da smartphone della stanza fotografica: la vista segue il personaggio nei diversi punti della stanza" loading="lazy">
-            <figcaption>Su smartphone la vista scorre e segue il personaggio.</figcaption>
-          </figure>
+<!-- CASO STUDIO: CASA VICO -->
+<section class="sec case" id="casa-vico">
+  <div class="bg" aria-hidden="true">Casa Vico</div>
+  <p class="mono rv"><span class="acc">01</span> / Caso studio · digital marketing</p>
+  <h2 class="rv">Casa Vico</h2>
+  <p class="sub rv">Dalla Storia Instagram alla camera La Corte</p>
+  <p class="mono type rv">Progetto ITS · lavoro individuale · logo e sito rifatti con l'aiuto dell'IA</p>
+  <div class="flow rv">
+    <figure><div class="shot"><img src="img/p/cv-22.jpg" loading="lazy" alt="Storia Instagram: offerta weekend a La Corte con il pulsante Verifica disponibilità" width="1100" height="619"></div><figcaption>La Storia: offerta weekend con «Verifica disponibilità»</figcaption></figure>
+    <figure><div class="shot"><img src="img/p/cv-23.jpg" loading="lazy" alt="Landing della campagna con la camera La Corte" width="1100" height="619"></div><figcaption>La pagina della camera La Corte</figcaption></figure>
+    <figure><div class="shot"><img src="img/p/cv-21.jpg" loading="lazy" alt="Carosello Instagram «Un sabato a Napoli»" width="1100" height="619"></div><figcaption>Il carosello «Un sabato a Napoli»</figcaption></figure>
+  </div>
+  <div class="fivecols">
+    <div class="cell rv"><h3>Contesto</h3><p>B&amp;B di quattro camere nel centro storico di Napoli. Il titolare: «Siamo sempre pieni, ma metà dei guadagni va in commissioni».</p></div>
+    <div class="cell rv"><h3>Problema</h3><p>Il sito rimanda a Booking e Instagram invita a scrivere in DM: l'ospite non scopre quale camera è libera né quanto costa.</p></div>
+    <div class="cell rv"><h3>Lavoro realizzato</h3><p>Posizionamento e tono di voce, profilo Instagram, piano editoriale 15–21 gennaio 2027 (Reel, carosello, Storia con link tracciato), landing del weekend, prototipo del sito in cinque lingue; logo e sito rifatti con l'aiuto dell'IA.</p></div>
+    <div class="cell rv"><h3>Obiettivo dichiarato · proposta</h3><p>Entro 45 giorni 4 persone su 5 trovano camera, totale e cancellazione da telefono; entro 6 mesi +15 punti di notti prenotate direttamente. Caso didattico: nessun risultato osservato.</p></div>
+  </div>
+  <p style="margin-top:30px">
+    <a class="btn" href="#" aria-disabled="true" tabindex="-1">Prototipo del sito</a><span class="pending">LINK DA INSERIRE QUANDO VERIFICATO</span>
+  </p>
+  <p class="note">Prototipo privato: tariffe illustrative, prenotazione simulata. Una foto proviene da Unsplash (credito da completare).</p>
+</section>
+
+<!-- VIDEO -->
+<section class="sec video" id="video">
+  <div class="bg" aria-hidden="true">Video</div>
+  <p class="mono rv"><span class="acc">03</span> / Video</p>
+  <h2 class="rv">Video e backstage</h2>
+  <p class="sub rv">La TV è il lettore · una VHS per ogni video</p>
+  <div class="vwrap">
+    <div>
+      <div class="tv rv">
+        <i class="ant a1"></i><i class="ant a2"></i>
+        <div class="scr" id="scr" role="button" tabindex="0" aria-label="Riproduci il video selezionato">
+          <div class="lb" id="lb"><img id="poster" src="img/p/old-14.jpg" alt="Fotogramma del backstage del servizio «Forma e Colore»" width="1100" height="619"></div>
+          <span class="osd" id="osd">▶ PLAY</span><span class="osd2">4:3 · LETTERBOX 16:9</span>
+          <div class="nov" id="nov">VIDEO IN ARRIVO</div>
         </div>
-
-        <!-- DA COMPLETARE: altri progetti. Copia questo blocco per ognuno. -->
-        <div class="cards">
-          <article class="card todo-card">
-            <h3>Altro progetto</h3>
-            <p class="todo">Da completare: titolo, due righe di descrizione, tecnologie e link.</p>
-          </article>
-          <article class="card todo-card">
-            <h3>Altro progetto</h3>
-            <p class="todo">Da completare: titolo, due righe di descrizione, tecnologie e link.</p>
-          </article>
-        </div>
+        <div class="kn" aria-hidden="true"><i></i><i></i></div>
       </div>
-    </section>
-
-    <!-- Competenze -->
-    <section id="competenze" class="sec alt">
-      <div class="wrap">
-        <h2>Competenze</h2>
-        <div class="skills">
-          <div>
-            <h3>Sviluppo web</h3>
-            <p>HTML, CSS, JavaScript, interfacce responsive per computer e smartphone.</p>
-          </div>
-          <div>
-            <h3>Grafica 3D nel browser</h3>
-            <p>Three.js: personaggi costruiti nel codice, animazioni, luci e ombre, telecamere calibrate su fotografie.</p>
-          </div>
-          <div>
-            <h3>Intelligenza artificiale</h3>
-            <p>Integrazione di modelli linguistici e vocali (Gemini, Groq, Workers AI), con riserve gratuite e attenzione alla privacy.</p>
-          </div>
-          <div>
-            <h3>Pubblicazione e test</h3>
-            <p>Cloudflare Workers, GitHub, collaudi automatici nel browser con Playwright.</p>
-          </div>
-        </div>
+      <div class="vctl">
+        <button class="btn" id="playbtn" type="button">Riproduci</button>
+        <button class="btn" id="pausebtn" type="button">Pausa</button>
+        <span class="mono" style="color:var(--dim)">Anteprima muta in loop · il video completo parte solo con un clic</span>
       </div>
-    </section>
+    </div>
+    <div class="tapes" role="group" aria-label="Video disponibili">
+      <button class="vhs" type="button" data-v="0" aria-pressed="true"><span class="lab"><small>VHS 01</small><b>Backstage<br>Forma &amp; Colore</b><span>Shooting · freelance</span></span></button>
+      <button class="vhs empty" type="button" data-v="1" aria-pressed="false"><span class="lab"><small>VHS 02</small><b>—</b><span>da aggiungere</span></span></button>
+    </div>
+  </div>
+  <p class="note">Nessun audio parte da solo. Quando i file video saranno disponibili, basta indicarli in <code>js/site.js</code>.</p>
+</section>
 
-    <!-- Chi sono -->
-    <section id="chi-sono" class="sec">
-      <div class="wrap narrow">
-        <h2>Chi sono</h2>
-        <!-- DA COMPLETARE -->
-        <p class="todo">Da completare: il tuo percorso (ITS, corso, anno), cosa ti appassiona, che lavoro cerchi o che collaborazioni ti interessano.</p>
-      </div>
-    </section>
+<!-- CV -->
+<section class="sec" id="cv">
+  <p class="mono rv"><span class="acc">04</span> / CV</p>
+  <h2 class="rv">Curriculum</h2>
+  <p class="sub rv">Una pagina A4 · testo selezionabile</p>
+  <div class="cols">
+    <div class="cell rv"><h3>Esperienza</h3><p><b>2022–2024</b> · BS S.r.l. · Marketplace e brand account Amazon<br><b>2019–2022</b> · Global Dream S.r.l.s. · E-commerce management<br><b>2018–oggi</b> · Freelance · grafica, identità visive, contenuti</p></div>
+    <div class="cell rv"><h3>Formazione</h3><p><b>2026</b> · ITS, marketing e comunicazione<br><b>2025</b> · Qualifica Grafico Pubblicitario, ILAS Academy<br><b>2024–25</b> · EIPASS 7 Moduli, Certipass<br><b>2005</b> · Diploma di Ragioneria, 93/100</p></div>
+    <div class="cell rv"><h3>Strumenti</h3><ul class="chips"><li>Amazon Seller</li><li>Photoshop</li><li>Illustrator</li><li>InDesign</li><li>Premiere Pro</li><li>Excel</li></ul><p style="margin-top:12px">Inglese e spagnolo: buono.</p></div>
+  </div>
+  <p style="margin-top:34px"><a class="btn" href="#" aria-disabled="true" tabindex="-1">Scarica il CV (PDF)</a><span class="pending">PDF IN ARRIVO</span></p>
+</section>
 
-    <!-- Contatti -->
-    <section id="contatti" class="sec alt">
-      <div class="wrap narrow">
-        <h2>Contatti</h2>
-        <p>Per collaborazioni, domande o per vedere una demo di VIVA FRAME.</p>
-        <div class="cta">
-          <a class="btn primary" href="https://github.com/dariom4tt-code" target="_blank" rel="noopener">GitHub</a>
-          <!-- DA COMPLETARE: metti la tua email e/o LinkedIn e togli la classe "todo-btn" -->
-          <a class="btn todo-btn" href="#contatti" aria-disabled="true">Email · da completare</a>
-          <a class="btn todo-btn" href="#contatti" aria-disabled="true">LinkedIn · da completare</a>
-        </div>
-      </div>
-    </section>
-  </main>
+<!-- CONTATTI -->
+<section class="sec contact" id="contatti">
+  <p class="mono rv"><span class="acc">05</span> / Contatti</p>
+  <h2 class="rv">Parliamone</h2>
+  <p class="sub rv">Napoli · agenzie e PMI</p>
+  <a class="big rv" href="mailto:dariom4tt@gmail.com">dariom4tt@gmail.com</a>
+</section>
+</main>
 
-  <footer class="foot">
-    <div class="wrap">© <span id="anno">2026</span> Dario · Sito pubblicato con Cloudflare Workers</div>
-  </footer>
+<footer><span class="mono">Dario Matteucci · 2026</span><span class="mono" style="color:var(--dim)">Prototipo · alcune parti sono da completare</span></footer>
 
-  <script>
-    // tema chiaro/scuro: segue il sistema, il pulsante lo cambia e lo ricorda su questo dispositivo
-    (function () {
-      var root = document.documentElement, KEY = 'tema';
-      try { var t = localStorage.getItem(KEY); if (t) root.dataset.theme = t; } catch (e) {}
-      document.querySelector('.theme').addEventListener('click', function () {
-        var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        root.dataset.theme = dark ? 'light' : 'dark';
-        try { localStorage.setItem(KEY, root.dataset.theme); } catch (e) {}
-      });
-      document.getElementById('anno').textContent = new Date().getFullYear();
-    })();
-  </script>
+<dialog id="dlg" aria-label="Video"><div id="dlgbody"></div><p style="margin-top:14px"><button class="btn" id="dlgclose" type="button">Chiudi</button></p></dialog>
+<script src="js/site.js"></script>
 </body>
 </html>
