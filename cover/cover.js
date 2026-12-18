@@ -95,8 +95,8 @@
     ctx.fillText('DARIO', 90, 335); ctx.fillText('MATTEUCCI', 90, 335 + nameSize * 0.86);
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     ctx.font = '700 66px "Barlow Condensed"'; ctx.fillStyle = ACC;
-    ctx.fillText('MARKETING E', 94, 335 + nameSize * 0.86 + 90);
-    ctx.fillText('COMUNICAZIONE DIGITALE', 94, 335 + nameSize * 0.86 + 160);
+    ctx.fillText('MARKETING DIGITALE E', 94, 335 + nameSize * 0.86 + 90);
+    ctx.fillText('COMUNICAZIONE VISIVA', 94, 335 + nameSize * 0.86 + 160);
   }
 
   /* etichette tecniche (monospaziato) */
@@ -202,7 +202,7 @@
   ctx.font = '700 46px "Barlow Condensed"'; ctx.fillStyle = INK; ctx.fillText('DARIO MATTEUCCI', ar.x + 16, ar.y + ar.h - 66);
   ctx.fillStyle = ACC; ctx.fillRect(ar.x + 16, ar.y + ar.h - 46, 40, 2);
   ctx.font = '600 11px "Inter"'; ctx.letterSpacing = '1.6px'; ctx.fillStyle = rgba(hex(INK), .9);
-  ctx.fillText('MARKETING E COMUNICAZIONE DIGITALE', ar.x + 16, ar.y + ar.h - 24);
+  ctx.fillText('MARKETING DIGITALE E COMUNICAZIONE VISIVA', ar.x + 16, ar.y + ar.h - 24);
   ctx.restore();
   // dorso
   ctx.fillStyle = 'rgba(242,245,243,.10)'; ctx.fillRect(cs.x, cs.y, 34, cs.h);

@@ -43,7 +43,7 @@ pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt
 
 pages.append(_shelf())
 pages.append(_pres_index())
-pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing e comunicazione digitale · agenzie e PMI</div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing digitale e comunicazione visiva · agenzie e PMI</div>
 <div class="stats"><div><b>5</b><span>anni su Amazon<br>2019 – 2024</span></div><div><b>11</b><span>presentazioni online<br>ITS e simulazioni</span></div><div><b>2018</b><span>grafica e video<br>per clienti reali</span></div></div>
 <div class="cols">
 <div class="cell"><h3>Esperienza professionale</h3><p><b>2022–2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account Amazon, ricambi auto.<br><b>2019–2022 · Global Dream S.r.l.s.</b><br>E-commerce Management su logistica Amazon.<br><b>2018–oggi · Freelance</b><br>Grafica, identità visive, contenuti social e video.</p></div>
@@ -164,10 +164,10 @@ pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Altri project 
 <div class="cell"><h3>CRM collaborativo</h3><p>Come marketing, vendite e assistenza condividono i dati del cliente: caso pratico e KPI.</p><p>{pres("CRM collaborativo","Vedi su Canva")}</p></div></div>
 <div class="foot tag"><span>Selezione compatta</span><span>Dati simulati, non risultati</span></div></section>''')
 
-pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing e comunicazione digitale</div>
+pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing digitale e comunicazione visiva</div>
 <a class="contact-big" style="font-size:104px" href="{SITE}"><small>Portfolio online</small>portfolio.dariom4tt.workers.dev ↗</a>
 <a class="contact-big" style="font-size:96px;margin-top:34px" href="mailto:{PRIV['email']}"><small>Email</small>{PRIV['email']}</a>
-<div class="cols" style="margin-top:50px"><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div><div class="cell"><h3>Candidato</h3><p>Marketing e comunicazione digitale · agenzie e PMI</p></div></div>
+<div class="cols" style="margin-top:50px"><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div><div class="cell"><h3>Candidato</h3><p>Marketing digitale e comunicazione visiva · agenzie e PMI</p></div></div>
 <a class="contactqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"><span>Scansiona per il sito</span></a>
 <div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
 
@@ -184,8 +184,42 @@ def teaser(t,i):
     h,sub,a=TEA[t]
     red=''.join(f'<div class="rd"><span>{l}</span><i style="width:{w}px"></i></div>' for l,w in (('Il problema',520),('Il lavoro',430),("L'obiettivo",360)))
     return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><div class="reds">{red}</div><a class="hookgo tgo" href="{SITE}">▶ Il resto sul sito</a></div></section>'''
+YT='https://www.youtube.com/watch?v=ZmxdjST2TAc'
+def redl(rows):
+    return ''.join(f'<div class="nrd"><span>{l}</span><i style="width:{w}px"></i></div>' for l,w in rows)
+def nb(tag,title,client,line,left_extra,right):
+    return f'''<section class="pg nbpg"><div class="tag"><b>·</b> / {tag}</div>
+<div class="nb"><div class="spiral">{'<u></u>'*15}</div>
+<div class="npage l"><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div>
+<div class="npage r">{right}</div></div></section>'''
+CC=nb('Quaderno · grafica e social','ClimbCity','Cliente · palestra di arrampicata a Nola','Brand e comunicazione social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»',
+ '<div class="nrds">'+redl((('Il logo',360),('I colori',300),('Pre-lancio',420),('Post-lancio',340)))+'</div>',
+ f'<div class="tape t1"></div><img class="ph p0" src="{F}cc-logo.jpg"><img class="ph p1" src="{F}cc-pre-20.jpg"><img class="ph p2" src="{F}cc-pre-5.jpg"><img class="ph p3" src="{F}cc-post-2.jpg"><div class="tape t2"></div>')
+GE=nb('Quaderno · grafica e identità','Gelavì','Cliente · gelateria','Un\'identità visiva che racconta l\'anima artigianale della gelateria: eleganza e genuinità.',
+ '<div class="nrds">'+redl((('Il logo',340),('Il concept',420),('I colori',300)))+'</div>',
+ f'<div class="tape t1"></div><img class="ph pg1" src="{F}gelavi-logo.jpg"><div class="tape t2"></div>')
+VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / VHS · video</div>
+<div class="cassette"><div class="clabel"><img src="{F}vhs-backstage.jpg" alt=""><a class="play" href="{YT}">▶</a></div><div class="creels"><i></i><i></i></div><div class="cfoot"></div></div>
+<div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p>
+<a class="hookgo tgo" href="{YT}">▶ Guarda il video</a><a class="vlink" href="{SITE}">Altri video sul sito →</a></div></section>'''
+CHI=f'''<section class="pg chi"><div class="tag"><b>·</b> / Chi sono</div><img class="dmlogo" src="../assets/logo-dm.png" alt="">
+<blockquote>«La creatività è il modo più intelligente per risolvere un problema.»</blockquote>
+<div class="chic"><p>Mi occupo di <b>marketing digitale</b> e <b>comunicazione visiva</b>. Ho gestito su Amazon l'account di un marchio di ricambi auto, dalla ricerca di mercato alle schede prodotto.</p>
+<p>Come freelance realizzo identità visive, grafiche e video. All'ITS NewTechSi approfondisco marketing e internazionalizzazione delle imprese.</p>
+<p class="acc">Trasformo le idee in immagini, le storie in contenuti e i brand in identità riconoscibili.</p></div></section>'''
+def chip(a,b): return f'<span class="chip"><i>{a}</i>{b}</span>'
+TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div><h2>I miei complici digitali</h2><div class="sub">Quello che uso ogni giorno per grafica, video, social e marketplace</div>
+<div class="tgrid"><div class="tcol"><h3>Design e grafica</h3>{chip('Ai','Illustrator')}{chip('Ps','Photoshop')}{chip('Id','InDesign')}{chip('Fg','Figma')}{chip('Ca','Canva')}</div>
+<div class="tcol"><h3>Video editing</h3>{chip('Pr','Premiere Pro')}{chip('Ae','After Effects')}{chip('Cc','CapCut')}</div>
+<div class="tcol"><h3>Social e marketing</h3>{chip('Mb','Meta Business Suite')}{chip('Ig','Instagram')}{chip('Fb','Facebook')}{chip('Tk','TikTok')}{chip('In','LinkedIn')}{chip('Yt','YouTube')}</div>
+<div class="tcol"><h3>E-commerce</h3>{chip('Am','Amazon Seller Central')}{chip('Xl','Excel')}</div></div>
+<a class="hookgo tgo" style="position:absolute!important;left:100px;bottom:110px" href="{SITE}">▶ Vedi cosa ho fatto con questi strumenti</a></section>'''
+SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><h2>Tre supporti. <em>Tre modi di raccontare.</em></h2>
+<div class="srow"><div class="sitem"><div class="mini nbk"><u></u><u></u><u></u><u></u><b>QUADERNO</b></div><h3>Quaderno</h3><p>Grafica, loghi e social per clienti reali</p></div>
+<div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
+<div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Sette progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
-pages=[_c,_sh]+[teaser(t,i+1) for i,t in enumerate(ORDER)]+[_ct]
+pages=[_c,CHI,SUP,CC,GE,VHS,_sh]+[teaser(t,i+1) for i,t in enumerate(ORDER)]+[TOOLS,_ct]
 pages.insert(1,f'''<section class="pg hook"><div class="tag"><b>·</b> / Trailer</div>
 <div class="beats"><p>5 anni su <em>Amazon</em>.</p><p>Grafica e video <em>dal 2018</em>.</p><p>7 progetti, <em>un DVD ciascuno</em>.</p></div>
 <a class="hookgo" href="{SITE}">▶ Guarda il portfolio online <span>portfolio.dariom4tt.workers.dev</span></a></section>''')
