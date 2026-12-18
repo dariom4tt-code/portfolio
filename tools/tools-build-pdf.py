@@ -6,7 +6,7 @@ def todo(t): return f'<span class="todo">{t}</span>'
 def shot(n,cap,cls=''): return f'<figure class="{cls}"><div class="shot"><img src="{F}{n}.jpg" alt="{html.escape(cap)}"></div><figcaption>{cap}</figcaption></figure>'
 def block(h,b): return f'<div class="cell"><h3>{h}</h3><p>{b}</p></div>'
 
-COV={'Casa Vico':('cv-11','50%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-logo','50%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-robot','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
+COV={'Reflecto':('reflecto-01','50%','2026'),'Casa Vico':('cv-11','50%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-logo','50%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-robot','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
 def dvd(title,num,w=520,tilt=-3):
     f,pos,yr=COV[title]
     return f'''<div class="dvd" style="--w:{w}px;transform:rotate({tilt}deg)"><div class="spine"><span>{title.upper()}</span><i>{num}</i></div><div class="art"><img src="{F}{f}.jpg" alt=""><div class="ht"></div><div class="ct"><small>{yr}</small><b>{title.upper()}</b></div></div><div class="gloss"></div></div>'''
@@ -14,6 +14,7 @@ CANVA={'Casa Vico':'https://www.canva.com/d/eYfro0nElHgMI6Z','Origini':'https://
 SITE='https://portfolio.dariom4tt.workers.dev/'
 def pres(t,label='Vedi la presentazione su Canva'): return f'<a class="btn" href="{CANVA[t]}">{label}</a>'
 ORDER=['VIVA Frame','PUOK oltre Napoli','AEGIS','K-PART','Casa Vico','Origini','Vesù Hostel']
+SHELF=ORDER+['Reflecto']
 CASES={}
 def case(num,tag,title,sub,blocks,shots,links,note=''):
     num='%02d'%(ORDER.index(title)+1) if title in ORDER else num
@@ -34,9 +35,9 @@ def _pres_index():
     return f'<section class="pg"><div class="tag"><b>·</b> / Presentazioni</div><h2>Tutte le presentazioni</h2><div class="sub">Un clic per vedere ogni presentazione completa · anche dal sito</div><div class="plist">{items}</div><div class="foot tag"><span>Sito: {SITE}</span><span>I link si aprono in Canva</span></div></section>'
 
 def _shelf():
-    order=ORDER
-    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+1),220,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></div>' for i,t in enumerate(order))
-    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Lavori didattici</h2><div class="sub">Sette progetti ITS · le copertine sono qui, il resto è sul sito</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
+    order=SHELF
+    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+1),190,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></div>' for i,t in enumerate(order))
+    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Lavori didattici</h2><div class="sub">Otto progetti ITS · le copertine sono qui, il resto è sul sito</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
 
 pages=[]
 pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"><a class="coverlink" href="{SITE}" aria-label="Vai al sito"></a><a class="coverqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"></a></section>')
@@ -212,7 +213,7 @@ TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div>
 SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><h2>Tre supporti. <em>Tre modi di raccontare.</em></h2>
 <div class="srow"><div class="sitem"><div class="mini nbk"><u></u><u></u><u></u><u></u><b>QUADERNO</b></div><h3>Quaderno</h3><p>Grafica, loghi e social per clienti reali</p></div>
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
-<div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Sette progetti di marketing, uno per disco</p></div></div></section>'''
+<div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Otto progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
 pages=[_c,CHI,TOOLS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[QB,VHS,_ct]
 _n=len(pages)
