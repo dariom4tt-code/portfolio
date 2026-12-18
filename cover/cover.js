@@ -122,22 +122,10 @@
   // inserto artwork (semi-opaco: la tipografia dietro resta percepibile)
   const ar = { x: cs.x + 44, y: cs.y + 16, w: cs.w - 60, h: cs.h - 32 };
   ctx.fillStyle = 'rgba(10,13,14,.52)'; ctx.fillRect(ar.x, ar.y, ar.w, ar.h);
-  // artwork originale: disco + onde, retinati
-  {
-    const [m, c] = newMask(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-    const cx = ar.x + ar.w / 2, cy = ar.y + 330;
-    const rg = c.createRadialGradient(cx - 30, cy - 40, 8, cx, cy, 112);
-    rg.addColorStop(0, gray(1)); rg.addColorStop(0.65, gray(0.55)); rg.addColorStop(1, gray(0.22));
-    c.fillStyle = rg; c.beginPath(); c.arc(cx, cy, 112, 0, 7); c.fill();
-    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(cx, cy, 26, 0, 7); c.fill();
-    c.globalCompositeOperation = 'source-over';
-    c.strokeStyle = gray(0.8); c.lineWidth = 3;
-    for (let r = 56; r < 112; r += 19) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
-    c.fillStyle = gray(0.5); for (let i = 0; i < 4; i++) c.fillRect(ar.x, cy + 128 + i * 9, ar.w, 3 + i);
-    ctx.save(); ctx.beginPath(); ctx.rect(ar.x, ar.y, ar.w, ar.h); ctx.clip();
-    ditherMask(ctx, m, 4, 3, t => rgba(mix(mix(BASE, ACC, 0.8), mix(INK, ACC, 0.2), t), 0.75 + t * 0.25));
-    ctx.restore();
-  }
+  // artwork: foto pixelata
+  { const im = new Image(); im.src = '../assets/foto-cover-pixel.png'; await im.decode();
+    ctx.save(); ctx.beginPath(); ctx.rect(ar.x, ar.y, ar.w, ar.h); ctx.clip(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, ar.x, ar.y, ar.w, ar.h); ctx.restore(); }
   ctx.save(); ctx.textBaseline = 'alphabetic';
   ctx.font = '500 11px "JetBrains Mono"'; ctx.letterSpacing = '2px'; ctx.fillStyle = rgba(hex(INK), .8);
   ctx.fillText('FRAME_01', ar.x + 16, ar.y + 28); ctx.textAlign = 'right'; ctx.fillText('2026', ar.x + ar.w - 16, ar.y + 28); ctx.textAlign = 'left';

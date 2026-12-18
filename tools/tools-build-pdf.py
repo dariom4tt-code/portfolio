@@ -209,7 +209,7 @@ TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div>
 <div class="tcol"><h3>Video editing</h3>{chip('Pr','Premiere Pro')}{chip('Ae','After Effects')}{chip('Cc','CapCut')}</div>
 <div class="tcol"><h3>Social e marketing</h3>{chip('Mb','Meta Business Suite')}{chip('Ig','Instagram')}{chip('Fb','Facebook')}{chip('Tk','TikTok')}{chip('In','LinkedIn')}{chip('Yt','YouTube')}</div>
 <div class="tcol"><h3>E-commerce</h3>{chip('Am','Amazon Seller Central')}{chip('Xl','Excel')}</div></div>
-<a class="hookgo tgo" style="position:absolute!important;left:100px;bottom:110px" href="{SITE}">▶ Vedi cosa ho fatto con questi strumenti</a></section>'''
+</section>'''
 SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><h2>Tre supporti. <em>Tre modi di raccontare.</em></h2>
 <div class="srow"><div class="sitem"><div class="mini nbk"><u></u><u></u><u></u><u></u><b>QUADERNO</b></div><h3>Quaderno</h3><p>Grafica, loghi e social per clienti reali</p></div>
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>

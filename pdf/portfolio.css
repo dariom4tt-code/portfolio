@@ -207,3 +207,8 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .chi .chic{left:100px;top:700px;width:1100px;column-count:2;column-gap:60px}
 .chi .chic p{font-size:25px;line-height:1.45;margin:0 0 20px;break-inside:avoid}
 .chi .chic{top:560px}
+
+.nbpg .nb{background:#E8EEE8!important;box-shadow:0 0 0 2px #3f6b46,22px 24px 0 #17261b!important}
+.nbpg .npage{background-color:#E8EEE8!important;background-image:repeating-linear-gradient(#E8EEE8 0 47px,#CDD6CD 47px 48px)!important}
+.nbpg .npage.r{box-shadow:none!important;background-image:repeating-linear-gradient(#E8EEE8 0 47px,#CDD6CD 47px 48px)!important}
+.nbpg .tape{background:#A7E8A1!important}
