@@ -6,7 +6,7 @@ def todo(t): return f'<span class="todo">{t}</span>'
 def shot(n,cap,cls=''): return f'<figure class="{cls}"><div class="shot"><img src="{F}{n}.jpg" alt="{html.escape(cap)}"></div><figcaption>{cap}</figcaption></figure>'
 def block(h,b): return f'<div class="cell"><h3>{h}</h3><p>{b}</p></div>'
 
-COV={'Casa Vico':('cv-11','50%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-logo','50%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-03','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
+COV={'Casa Vico':('cv-11','50%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-logo','50%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-robot','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
 def dvd(title,num,w=520,tilt=-3):
     f,pos,yr=COV[title]
     return f'''<div class="dvd" style="--w:{w}px;transform:rotate({tilt}deg)"><div class="spine"><span>{title.upper()}</span><i>{num}</i></div><div class="art"><img src="{F}{f}.jpg" alt=""><div class="ht"></div><div class="ct"><small>{yr}</small><b>{title.upper()}</b></div></div><div class="gloss"></div></div>'''
@@ -197,7 +197,7 @@ VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / I miei lavori · 
 <div class="cassette"><div class="clabel"><img src="{F}vhs-backstage.jpg" alt=""><a class="play" href="{YT}">▶</a></div><div class="creels"><i></i><i></i></div><div class="cfoot"></div></div>
 <div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p>
 <a class="hookgo tgo" href="{YT}">▶ Guarda il video</a><a class="vlink" href="{SITE}">Altri video sul sito →</a></div></section>'''
-CHI=f'''<section class="pg chi"><div class="tag"><b>·</b> / Chi sono</div><img class="dmlogo" src="../assets/logo-dm.png" alt="">
+CHI=f'''<section class="pg chi"><div class="tag"><b>·</b> / Chi sono</div><img class="dmlogo" src="../assets/logo-dm.png" alt=""><img class="dmfoto" src="../assets/foto-dm-pixel.png" alt="Dario Matteucci">
 <h2 class="chih">Dall'e-commerce alla <em>comunicazione visiva</em></h2>
 <div class="chic"><p>Ho lavorato cinque anni nell'e-commerce su Amazon. Nel reparto vendite mi occupavo anche di spedizioni e controllo dei margini. Poi ho gestito l'account di un marchio di ricambi auto, seguendo la ricerca di mercato e la creazione delle schede, dalle foto alle parole chiave.</p>
 <p>Dal 2018 lavoro anche come freelance su identità visive, grafiche per i social e video. All'ITS NewTechSi sto approfondendo marketing e internazionalizzazione.</p>

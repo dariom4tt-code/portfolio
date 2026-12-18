@@ -200,3 +200,10 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .qb .glogo{width:560px;border:10px solid #fff;box-shadow:0 8px 20px rgba(10,13,14,.3);transform:rotate(-2deg);margin-top:20px}
 .qb .nbtn{right:60px;left:auto}
 .qb .glogo{width:420px;margin-top:10px}.qb .nbtn{bottom:40px}
+
+.chi .dmfoto{position:absolute;left:1290px;top:120px;width:530px;border:2px solid rgba(167,232,161,.5)}
+.chi .dmlogo{left:100px;right:auto;top:100px;width:90px;opacity:.9}
+.chi .chih{top:230px;width:1100px;font-size:112px}
+.chi .chic{left:100px;top:700px;width:1100px;column-count:2;column-gap:60px}
+.chi .chic p{font-size:25px;line-height:1.45;margin:0 0 20px;break-inside:avoid}
+.chi .chic{top:560px}
