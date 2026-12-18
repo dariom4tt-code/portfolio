@@ -177,7 +177,7 @@ css=open('pdf/portfolio.css').read()
 
 TEA={'VIVA Frame':("E se l'assistente di un sito vivesse in una stanza 3D?",'Ho sviluppato un prototipo in cui puoi scegliere un personaggio e parlargli dal browser.','▶ Prova VIVA Frame','https://vivaframe.dariom4tt.workers.dev/'),
 'PUOK oltre Napoli':('Un panino napoletano può conquistare Madrid?','Ho proposto sei settimane di test con un food truck prima di valutare l\'apertura di un locale.','▶ Scopri il piano per Madrid',SITE+'#puok'),
-'Casa Vico':('Come portare chi ti scopre su Instagram a prenotare direttamente?','Ho progettato il percorso dalla Storia Instagram alla pagina della camera, fino alla verifica della disponibilità. Logo e sito sono rifatti con l\'aiuto dell\'IA.','▶ Apri il caso Casa Vico',SITE+'#casa-vico')}
+'Casa Vico':('Sempre pieni, ma metà dei guadagni va in commissioni.','Ho progettato il percorso dalla Storia Instagram alla verifica della disponibilità, per portare le prenotazioni sul sito. Logo e sito sono rifatti con l\'aiuto dell\'IA.','▶ Apri il caso Casa Vico',SITE+'#casa-vico')}
 def teaser(t):
     h,det,lab,url=TEA[t]; i=ORDER.index(t)+1
     return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><p>{det}</p><a class="hookgo tgo" href="{url}">{lab}</a></div></section>'''
