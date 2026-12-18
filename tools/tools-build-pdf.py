@@ -172,4 +172,10 @@ pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Contatti</div>
 <div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
 
 css=open('pdf/portfolio.css').read()
+pages.insert(1,f'''<section class="pg hook"><div class="tag"><b>·</b> / Trailer</div>
+<div class="beats"><p>5 anni su <em>Amazon</em>.</p><p>Grafica e video <em>dal 2018</em>.</p><p>7 progetti, <em>un DVD ciascuno</em>.</p></div>
+<a class="hookgo" href="{SITE}">▶ Guarda il portfolio online <span>portfolio.dariom4tt.workers.dev</span></a></section>''')
+_n=len(pages)
+for _i in range(1,_n):
+    pages[_i]=pages[_i].replace('<section class="pg',f'<section class="pg',1).rstrip()[:-len('</section>')]+f'<a class="rec" href="{SITE}"><i>●</i> {_i+1:02d}/{_n:02d} <b>▶ Guarda sul sito ↗</b></a></section>'
 open('pdf/portfolio.html','w').write(f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Portfolio — Dario Matteucci</title><link rel="stylesheet" href="../system/tokens.css"><style>{css}</style></head><body>{"".join(pages)}</body></html>')
