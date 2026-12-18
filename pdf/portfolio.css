@@ -107,3 +107,10 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .hook .beats em{font-style:normal;color:var(--accent)}
 .hookgo{position:absolute!important;left:100px;bottom:110px;font:700 56px var(--f-head);text-transform:uppercase;color:#0A0D0E;background:var(--accent);padding:18px 34px;text-decoration:none;display:block}
 .hookgo span{display:block;font:500 20px var(--f-mono);letter-spacing:3px;margin-top:6px}
+
+.teaser .tdvd{position:absolute;left:150px;top:170px}
+.teaser .tcopy{position:absolute;left:880px;top:250px;width:900px}
+.teaser .tcopy h2{font:700 118px/1.02 var(--f-head);text-transform:uppercase;margin:0 0 28px}
+.teaser .tcopy p{font:400 30px/1.4 var(--f-body);color:var(--ink-dim);margin:0 0 60px;max-width:760px}
+.teaser .tgo{position:static!important;display:inline-block}
+.teaser .tsub{margin-top:30px}
