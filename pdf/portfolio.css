@@ -63,3 +63,8 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .vhs .lab{background:var(--ink);color:var(--base);padding:14px;width:100%}
 .vhs .lab small{font:500 12px var(--f-mono);letter-spacing:2px}.vhs .lab b{display:block;font:700 30px/.95 var(--f-head);margin:6px 0}.vhs .lab span{font:400 12px var(--f-mono)}
 .vhs.empty{opacity:.45}.vhs.empty .lab{background:transparent;color:var(--ink);border:1px dashed var(--ink-dim)}
+
+.plist{margin-top:22px;border-top:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:70px 420px 1fr auto;align-items:center;gap:20px;padding:5px 0;border-bottom:1px solid var(--line)}
+.prow .pn{font:700 38px/1 var(--f-head);text-transform:uppercase}.prow .pd{font:400 15px var(--f-mono);color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase}
+.prow .btn{margin:0;font-size:20px;padding:4px 16px}

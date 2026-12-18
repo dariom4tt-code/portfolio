@@ -10,6 +10,9 @@ COV={'Casa Vico':('cv-22','12%','2027'),'Origini':('orig-01','88%','2026'),'AEGI
 def dvd(title,num,w=520,tilt=-3):
     f,pos,yr=COV[title]
     return f'''<div class="dvd" style="--w:{w}px;transform:rotate({tilt}deg)"><div class="spine"><span>{title.upper()}</span><i>{num}</i></div><div class="art"><img src="{F}{f}.jpg" alt=""><div class="ht"></div><div class="ct"><small>{yr}</small><b>{title.upper()}</b></div></div><div class="gloss"></div></div>'''
+CANVA={'Casa Vico':'https://www.canva.com/d/eYfro0nElHgMI6Z','Origini':'https://www.canva.com/d/9K5fpdeZepNs7xv','AEGIS':'https://www.canva.com/d/3nxxiA3jHdUXFgo','K-PART':'https://www.canva.com/d/srnObalFgbMIgNl','VIVA Frame':'https://www.canva.com/d/YTM87ApVPXn3fq2','Vesù Hostel':'https://www.canva.com/d/zho4C-_Ii5Du6ha','PUOK oltre Napoli':'https://www.canva.com/d/1tsD6oi7b2L9QgF','EcoPack Italia':'https://www.canva.com/d/4WXszd5JjU90zwA','BlueShip Yard':'https://www.canva.com/d/F15l64iWnQfzp7U','Vesuvio Gusto':'https://www.canva.com/d/wenhWUJD3wOtg0p','CRM collaborativo':'https://www.canva.com/d/E_x3uxoGyXPjBDY'}
+SITE='https://portfolio.dariom4tt.workers.dev/'
+def pres(t,label='Vedi la presentazione su Canva'): return f'<a class="btn" href="{CANVA[t]}">{label}</a><span class="chk">si apre in Canva</span>'
 def case(num,tag,title,sub,blocks,shots,links,note=''):
     blocks=[x for x in blocks if x[0]!='Mio contributo']
     n=len(title); fs=min(330,int(3300/max(n,1)))
@@ -17,9 +20,15 @@ def case(num,tag,title,sub,blocks,shots,links,note=''):
 <div class="dv">{dvd(title,num)}</div>
 <div class="mid"><div class="tag"><b>{num}</b> / {tag}</div><h2>{title}</h2><div class="sub">{sub}</div>
 <div class="blocks">{''.join(block(*x) for x in blocks)}</div>
-<div class="links">{links}</div><div class="note">{note}</div></div>
+<div class="links">{links}{pres(title)}</div><div class="note">{note}</div></div>
 <div class="right">{''.join(shot(*x) for x in shots[:3])}</div></section>'''
 
+
+
+def _pres_index():
+    rows=[('Casa Vico','Digital marketing · lavoro individuale'),('Origini','Grafica e marketing · coppia'),('AEGIS','Identità e prodotto · gruppo di 6'),('K-PART','Hackathon IMPACT · gruppo di 8'),('VIVA Frame','Prototipo web e piano marketing'),('Vesù Hostel','Piano social · gruppo di 3'),('PUOK oltre Napoli','Internazionalizzazione'),('EcoPack Italia','Export Germania e Francia'),('BlueShip Yard','Business simulation'),('Vesuvio Gusto','Strategia PLACE · compatto'),('CRM collaborativo','Presentazione · compatto')]
+    items=''.join(f'<div class="prow"><span class="tag"><b>{i+1:02d}</b></span><b class="pn">{t}</b><span class="pd">{d}</span><a class="btn" href="{CANVA[t]}">Apri su Canva</a></div>' for i,(t,d) in enumerate(rows))
+    return f'<section class="pg"><div class="tag"><b>00</b> / Presentazioni</div><h2>Tutte le presentazioni</h2><div class="sub">Un clic per vedere ogni presentazione completa · anche dal sito</div><div class="plist">{items}</div><div class="foot tag"><span>Sito: {SITE}</span><span>I link si aprono in Canva</span></div></section>'
 
 def _shelf():
     order=['Casa Vico','Origini','AEGIS','K-PART','VIVA Frame','Vesù Hostel','PUOK oltre Napoli','EcoPack Italia','BlueShip Yard']
@@ -30,11 +39,12 @@ pages=[]
 pages.append('<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"></section>')
 
 pages.append(_shelf())
+pages.append(_pres_index())
 pages.append(f'''<section class="pg"><div class="tag"><b>01</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing e comunicazione digitale · agenzie e PMI</div>
 <div class="cols">
 <div class="cell"><h3>Esperienza professionale</h3><p><b>2022–2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account Amazon, ricambi auto.<br><b>2019–2022 · Global Dream S.r.l.s.</b><br>E-commerce Management su logistica Amazon.<br><b>2018–oggi · Freelance</b><br>Grafica, identità visive, contenuti social e video.</p></div>
 <div class="cell"><h3>Competenze</h3><ul><li>Amazon Marketplace, schede prodotto, keyword</li><li>Ricerca di mercato e analisi competitor</li><li>Brand identity, social media design</li><li>Photoshop · Illustrator · InDesign · Premiere Pro</li><li>Inglese e spagnolo: buono</li></ul></div>
-<div class="cell"><h3>Formazione</h3><p><b>2026 · ITS</b> {todo("corso e sede")}<br><b>2025</b> · Qualifica Professionale di Grafico Pubblicitario, ILAS Academy<br><b>2024–25</b> · EIPASS 7 Moduli, Certipass<br><b>2005</b> · Diploma di Ragioneria, 93/100</p></div></div>
+<div class="cell"><h3>Formazione</h3><p><b>2026 · ITS NewTechSI Academy</b> · Tecnico Superiore per il marketing, la comunicazione e l'internazionalizzazione delle imprese<br><b>2025</b> · Qualifica Professionale di Grafico Pubblicitario, ILAS Academy<br><b>2024–25</b> · EIPASS 7 Moduli, Certipass<br><b>2005</b> · Diploma di Ragioneria, 93/100</p></div></div>
 <div class="foot tag"><span>Dario Matteucci</span><span>Il CV completo è un file A4 separato · Bozza</span></div></section>''')
 
 pages.append(f'''<section class="pg"><div class="tag"><b>02</b> / Esperienza professionale</div><h2>Amazon · due aziende, cinque anni</h2><div class="sub">Dal reparto vendite al marchio aziendale</div>
@@ -141,14 +151,14 @@ pages.append(f'''<section class="pg video"><div class="bigname" style="font-size
 
 pages.append(f'''<section class="pg"><div class="tag"><b>13</b> / Altri project work ITS</div><h2>Marketing e analisi</h2><div class="sub">Selezione compatta · lavori di gruppo con dati simulati</div>
 <div class="cols">
-<div class="cell"><h3>Vesuvio Gusto · strategia PLACE</h3><p>Scelta dei canali di vendita per un prodotto gastronomico: confronto economico, vincoli di capacità e pilot di 90 giorni con soglie proposte.<br>{todo("mio contributo")}</p></div>
-<div class="cell"><h3>CRM collaborativo</h3><p>Presentazione su come marketing, vendite e assistenza condividono i dati del cliente, con caso pratico e KPI.<br>{todo("mio contributo")}</p></div></div>
+<div class="cell"><h3>Vesuvio Gusto · strategia PLACE</h3><p>Scelta dei canali di vendita per un prodotto gastronomico: confronto economico, vincoli di capacità e pilot di 90 giorni con soglie proposte.</p><p>{pres("Vesuvio Gusto","Vedi su Canva")}</p></div>
+<div class="cell"><h3>CRM collaborativo</h3><p>Presentazione su come marketing, vendite e assistenza condividono i dati del cliente, con caso pratico e KPI.</p><p>{pres("CRM collaborativo","Vedi su Canva")}</p></div></div>
 <div class="cell" style="margin-top:44px"><h3>Nel CV, non nel portfolio</h3><p>Audit di processo (Design &amp; Arredo), analisi cause radice, identikit export (Emirati), reti di vendita, export management. Mostrano metodo, ma non il marketing: li lascerei fuori dalle pagine.</p></div>
 <div class="foot tag"><span>Nomi dei colleghi non pubblicati senza il loro consenso</span><span>Dati simulati, non risultati</span></div></section>''')
 
 pages.append(f'''<section class="pg"><div class="tag"><b>14</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing e comunicazione digitale</div>
 <div class="cols" style="margin-top:60px"><div class="cell"><h3>Email</h3><p>{PRIV['email']}</p></div><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div></div>
-<div class="cell" style="margin-top:44px"><h3>Portfolio online</h3><p>{todo("URL da inserire quando il sito è online")}</p></div>
+<div class="cell" style="margin-top:44px"><h3>Portfolio online</h3><p><a class="btn" href="{SITE}">portfolio.dariom4tt.workers.dev</a></p></div>
 <div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
 
 css=open('pdf/portfolio.css').read()
