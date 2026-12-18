@@ -191,7 +191,7 @@ def nb(tag,title,client,line,left_extra,right):
 <div class="npage r">{right}</div></div></section>'''
 QB=f'''<section class="pg nbpg qb"><div class="tag"><b>·</b> / I miei lavori · quaderno</div>
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
-<div class="npage l"><div class="rules">{"<b></b>"*17}</div><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p><p class="role"><b>Il mio lavoro</b> Logo, identità e contenuti social di lancio.</p>
+<div class="npage l"><div class="rules">{"<b></b>"*17}</div><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p><p class="role"><b>Il mio lavoro</b> Logo, identità e social di lancio.</p>
 <div class="qimgs"><img src="{F}cc-logo.jpg"><img src="{F}cc-pre-20.jpg"><img src="{F}cc-post-2.jpg"></div></div>
 <div class="npage r"><div class="rules">{"<b></b>"*17}</div><small>Cliente · gelateria</small><h2>Gelavì</h2><p>Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.</p><p class="role"><b>Il mio lavoro</b> Logo e identità visiva.</p>
 <img class="glogo" src="{F}gelavi-logo.jpg"><a class="nbtn" href="{SITE}">Scopri di più →</a></div></div></section>'''

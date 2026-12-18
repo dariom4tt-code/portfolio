@@ -106,7 +106,7 @@
   ctx.textAlign = 'right'; ctx.fillText('GRAFICA · MARKETING · VIDEO', W - 90, 96); ctx.textAlign = 'left';
   ctx.fillStyle = rgba(hex(ACC), 0.9); ctx.fillRect(90, 118, 56, 2);
   ctx.font = '400 15px "JetBrains Mono"'; ctx.fillStyle = rgba(hex(INK), 0.62);
-  ['SCANSIONA PER APRIRE IL SITO', 'SELEZIONE DI LAVORI · CASI STUDIO', 'VERSIONE PER LA TUTOR'].forEach((l, i) => ctx.fillText(l, 300, 944 + i * 26));
+  ['SCANSIONA PER APRIRE IL SITO', 'SELEZIONE DI LAVORI · CASI STUDIO'].forEach((l, i) => ctx.fillText(l, 300, 944 + i * 26));
   ctx.letterSpacing = '0px';
 
   /* ---------- 4. custodia DVD trasparente ---------- */
