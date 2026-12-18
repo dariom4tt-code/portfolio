@@ -173,17 +173,12 @@ pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Contatti</div>
 
 css=open('pdf/portfolio.css').read()
 
-TEA={'VIVA Frame':('E se l\'assistente di un sito vivesse in una stanza 3D?','Prototipo web con due personaggi 3D e un piano marketing','viva'),
-'PUOK oltre Napoli':('Un panino napoletano può conquistare la Spagna?','Il primo mercato estero di un marchio di panini','puok'),
-'AEGIS':('E se un gioiello ti facesse sentire al sicuro?','Gioielli smart per la sicurezza personale: logo, packaging, app e campagna','aegis'),
-'K-PART':('Il pezzo che manca può fermare una linea intera.','Hackathon IMPACT: un magazzino automatico con IA per la manutenzione','kpart'),
-'Casa Vico':('Sempre pieni, ma metà dei guadagni va in commissioni.','Dalla Storia Instagram alla camera La Corte: un B&B nel centro di Napoli','casa-vico'),
-'Origini':('2,80 € per 500 g di pasta: come si racconta il valore?','Pasta premium: identità, reel e cofanetti','origini'),
-'Vesù Hostel':('Riempire un ostello nuovo tra 20 concorrenti.','Piano social e marketing per un ostello vicino alla Stazione Centrale','vesu')}
-def teaser(t,i):
-    h,sub,a=TEA[t]
-    red=''.join(f'<div class="rd"><span>{l}</span><i style="width:{w}px"></i></div>' for l,w in (('Il problema',520),('Il lavoro',430),("L'obiettivo",360)))
-    return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><div class="reds">{red}</div><a class="hookgo tgo" href="{SITE}">▶ Il resto sul sito</a></div></section>'''
+TEA={'VIVA Frame':("E se l'assistente di un sito vivesse in una stanza 3D?",'Ho sviluppato un prototipo in cui puoi scegliere un personaggio e parlargli dal browser.','▶ Prova VIVA Frame','https://vivaframe.dariom4tt.workers.dev/'),
+'PUOK oltre Napoli':('Un panino napoletano può conquistare Madrid?','Ho proposto sei settimane di test con un food truck prima di valutare l\'apertura di un locale.','▶ Scopri il piano per Madrid',SITE+'#puok'),
+'Casa Vico':('Sempre pieni, ma metà dei guadagni va in commissioni.','Ho progettato il percorso dalla Storia Instagram alla verifica della disponibilità, con logo e sito rifatti con l\'aiuto dell\'IA.','▶ Apri il caso Casa Vico',SITE+'#casa-vico')}
+def teaser(t):
+    h,det,lab,url=TEA[t]; i=ORDER.index(t)+1
+    return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><p>{det}</p><a class="hookgo tgo" href="{url}">{lab}</a></div></section>'''
 YT='https://www.youtube.com/watch?v=ZmxdjST2TAc'
 def redl(rows):
     return ''.join(f'<div class="nrd"><span>{l}</span><i style="width:{w}px"></i></div>' for l,w in rows)
@@ -203,10 +198,10 @@ VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / VHS · video</div
 <div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p>
 <a class="hookgo tgo" href="{YT}">▶ Guarda il video</a><a class="vlink" href="{SITE}">Altri video sul sito →</a></div></section>'''
 CHI=f'''<section class="pg chi"><div class="tag"><b>·</b> / Chi sono</div><img class="dmlogo" src="../assets/logo-dm.png" alt="">
-<blockquote>«La creatività è il modo più intelligente per risolvere un problema.»</blockquote>
-<div class="chic"><p>Mi occupo di <b>marketing digitale</b> e <b>comunicazione visiva</b>. Ho gestito su Amazon l'account di un marchio di ricambi auto, dalla ricerca di mercato alle schede prodotto.</p>
-<p>Come freelance realizzo identità visive, grafiche e video. All'ITS NewTechSi approfondisco marketing e internazionalizzazione delle imprese.</p>
-<p class="acc">Trasformo le idee in immagini, le storie in contenuti e i brand in identità riconoscibili.</p></div></section>'''
+<h2 class="chih">Dall'e-commerce alla <em>comunicazione visiva</em></h2>
+<div class="chic"><p>Ho lavorato cinque anni nell'e-commerce su Amazon. Nel reparto vendite mi occupavo anche di spedizioni e controllo dei margini. Poi ho gestito l'account di un marchio di ricambi auto, seguendo la ricerca di mercato e la creazione delle schede, dalle foto alle parole chiave.</p>
+<p>Dal 2018 lavoro anche come freelance su identità visive, grafiche per i social e video. All'ITS NewTechSi sto approfondendo marketing e internazionalizzazione.</p>
+<p class="acc">In questo portfolio trovi lavori per clienti, progetti ITS e prototipi digitali.</p></div></section>'''
 def chip(a,b): return f'<span class="chip"><i>{a}</i>{b}</span>'
 TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div><h2>I miei complici digitali</h2><div class="sub">Quello che uso ogni giorno per grafica, video, social e marketplace</div>
 <div class="tgrid"><div class="tcol"><h3>Design e grafica</h3>{chip('Ai','Illustrator')}{chip('Ps','Photoshop')}{chip('Id','InDesign')}{chip('Fg','Figma')}{chip('Ca','Canva')}</div>
@@ -219,7 +214,7 @@ SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
 <div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Sette progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
-pages=[_c,CHI,SUP,CC,GE,VHS,_sh]+[teaser(t,i+1) for i,t in enumerate(ORDER)]+[TOOLS,_ct]
+pages=[_c,CHI,SUP,CC,GE,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[TOOLS,_ct]
 pages.insert(1,f'''<section class="pg hook"><div class="tag"><b>·</b> / Trailer</div>
 <div class="beats"><p>5 anni su <em>Amazon</em>.</p><p>Grafica e video <em>dal 2018</em>.</p><p>7 progetti, <em>un DVD ciascuno</em>.</p></div>
 <a class="hookgo" href="{SITE}">▶ Guarda il portfolio online <span>portfolio.dariom4tt.workers.dev</span></a></section>''')

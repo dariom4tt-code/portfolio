@@ -182,3 +182,12 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .chip{font-size:36px;margin-bottom:24px}.chip i{width:68px;height:68px;line-height:66px;font-size:24px}.tcol h3{font-size:24px}
 .tgrid{top:300px}.chip{font-size:32px;margin-bottom:16px}.chip i{width:58px;height:58px;line-height:56px;font-size:22px}
 .mini.dsc{margin-left:30px}
+
+.chi blockquote{display:none}
+.chi .dmlogo{left:auto;right:100px;top:130px;width:150px}
+.chi .chih{position:absolute;left:100px;top:200px;width:1000px;margin:0;font:700 138px/1 var(--f-head);text-transform:uppercase}
+.chi .chih em{font-style:normal;color:var(--accent)}
+.chi .chic{left:1170px;top:330px;width:650px}.chi .chic p{font-size:27px}
+.teaser .tcopy h2{font-size:100px}
+.teaser .tcopy p{font:400 32px/1.45 var(--f-body);color:var(--ink);margin:0 0 56px;max-width:800px}
+.teaser .tdvd .art:after{content:"";position:absolute;left:8%;right:8%;top:50%;height:60px;background:repeating-linear-gradient(90deg,rgba(242,245,243,.3) 0 6px,transparent 6px 9px) 0 0/62% 14px no-repeat,repeating-linear-gradient(90deg,rgba(242,245,243,.3) 0 6px,transparent 6px 9px) 0 24px/84% 14px no-repeat,repeating-linear-gradient(90deg,rgba(242,245,243,.3) 0 6px,transparent 6px 9px) 0 48px/48% 14px no-repeat}
