@@ -68,3 +68,28 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .prow{display:grid;grid-template-columns:70px 420px 1fr auto;align-items:center;gap:20px;padding:5px 0;border-bottom:1px solid var(--line)}
 .prow .pn{font:700 38px/1 var(--f-head);text-transform:uppercase}.prow .pd{font:400 15px var(--f-mono);color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase}
 .prow .btn{margin:0;font-size:20px;padding:4px 16px}
+
+.cover a.coverlink{position:absolute;left:1230px;top:1016px;width:600px;height:44px;display:block}
+/* profilo / pagine di testo piu' piene */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:56px}
+.stats div{border-top:2px solid var(--accent);padding-top:10px}
+.stats b{display:block;font:700 170px/.9 var(--f-head);color:var(--accent)}
+.stats span{font:500 16px/1.6 var(--f-mono);letter-spacing:2px;text-transform:uppercase;color:var(--ink-dim)}
+.pg .cols .cell p,.pg .cols .cell li{font-size:26px;line-height:1.45}
+.pg .cols .cell h3{font-size:16px}
+.tl .bar{font-size:30px}
+.g5{grid-template-columns:repeat(3,1fr);gap:30px}
+.shelf .row{display:grid;grid-template-columns:repeat(5,1fr);gap:20px 10px;margin:48px 0 0;margin-left:0}
+.shelf .slot{width:auto;display:flex;flex-direction:column;align-items:center}
+.shelf .slot .tag{font-size:13px;margin-top:18px;text-align:center}
+.prow{padding:9px 0}.prow .pn{font-size:44px}.prow .pd{font-size:16px}.prow .btn{font-size:22px;padding:5px 18px}
+.blocks .cell p{font-size:21px;line-height:1.4}
+.case h2{font-size:96px}.case .sub{font-size:32px}
+.dv .dvd{--w:560px!important}
+.contact-big{display:block;font:700 130px/.95 var(--f-head);text-transform:uppercase;text-decoration:none;color:var(--ink);margin-top:60px}
+.contact-big small{display:block;font:500 16px var(--f-mono);letter-spacing:3px;color:var(--accent);margin-bottom:10px}
+
+.g5{grid-template-columns:repeat(3,470px);gap:34px 40px;margin-top:40px}
+.g5 .lk{align-self:center}.g5 .lk .btn{margin:6px 0;font-size:28px;padding:9px 26px}
+.cols.two{grid-template-columns:repeat(2,1fr);margin-top:80px;gap:80px}
+.cols.two .cell p{font-size:32px;line-height:1.4}.cols.two .cell h3{font-size:18px}.cols.two .btn{font-size:28px;padding:8px 24px}

@@ -1,7 +1,7 @@
 import html,json,os
 PRIV=json.load(open('private.json')) if os.path.exists('private.json') else {'email':'email da inserire','phone':'telefono da inserire'}
 F='../assets/frames/web/'
-def chk(url,label): return f'<a class="btn" href="{url}">{label}</a><span class="chk">link da testare</span>'
+def chk(url,label): return f'<a class="btn" href="{url}">{label}</a>'
 def todo(t): return f'<span class="todo">{t}</span>'
 def shot(n,cap,cls=''): return f'<figure class="{cls}"><div class="shot"><img src="{F}{n}.jpg" alt="{html.escape(cap)}"></div><figcaption>{cap}</figcaption></figure>'
 def block(h,b): return f'<div class="cell"><h3>{h}</h3><p>{b}</p></div>'
@@ -12,7 +12,7 @@ def dvd(title,num,w=520,tilt=-3):
     return f'''<div class="dvd" style="--w:{w}px;transform:rotate({tilt}deg)"><div class="spine"><span>{title.upper()}</span><i>{num}</i></div><div class="art"><img src="{F}{f}.jpg" alt=""><div class="ht"></div><div class="ct"><small>{yr}</small><b>{title.upper()}</b></div></div><div class="gloss"></div></div>'''
 CANVA={'Casa Vico':'https://www.canva.com/d/eYfro0nElHgMI6Z','Origini':'https://www.canva.com/d/9K5fpdeZepNs7xv','AEGIS':'https://www.canva.com/d/3nxxiA3jHdUXFgo','K-PART':'https://www.canva.com/d/srnObalFgbMIgNl','VIVA Frame':'https://www.canva.com/d/YTM87ApVPXn3fq2','Vesù Hostel':'https://www.canva.com/d/zho4C-_Ii5Du6ha','PUOK oltre Napoli':'https://www.canva.com/d/1tsD6oi7b2L9QgF','EcoPack Italia':'https://www.canva.com/d/4WXszd5JjU90zwA','BlueShip Yard':'https://www.canva.com/d/F15l64iWnQfzp7U','Vesuvio Gusto':'https://www.canva.com/d/wenhWUJD3wOtg0p','CRM collaborativo':'https://www.canva.com/d/E_x3uxoGyXPjBDY'}
 SITE='https://portfolio.dariom4tt.workers.dev/'
-def pres(t,label='Vedi la presentazione su Canva'): return f'<a class="btn" href="{CANVA[t]}">{label}</a><span class="chk">si apre in Canva</span>'
+def pres(t,label='Vedi la presentazione su Canva'): return f'<a class="btn" href="{CANVA[t]}">{label}</a>'
 def case(num,tag,title,sub,blocks,shots,links,note=''):
     blocks=[x for x in blocks if x[0]!='Mio contributo']
     n=len(title); fs=min(330,int(3300/max(n,1)))
@@ -32,32 +32,33 @@ def _pres_index():
 
 def _shelf():
     order=['Casa Vico','Origini','AEGIS','K-PART','VIVA Frame','Vesù Hostel','PUOK oltre Napoli','EcoPack Italia','BlueShip Yard']
-    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+4),186,-2 if i%2 else 2)}<div class="tag"><b>{i+4:02d}</b> {t}</div></div>' for i,t in enumerate(order))
+    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+4),196,-2 if i%2 else 2)}<div class="tag"><b>{i+4:02d}</b> {t}</div></div>' for i,t in enumerate(order))
     return f'<section class="pg shelf"><div class="tag"><b>00</b> / Scaffale</div><h2>Nove progetti</h2><div class="sub">Un DVD per progetto · selezione di lavori</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Tipo di lavoro dichiarato in ogni pagina</span></div></section>'
 
 pages=[]
-pages.append('<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"></section>')
+pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"><a class="coverlink" href="{SITE}" aria-label="Vai al sito"></a></section>')
 
 pages.append(_shelf())
 pages.append(_pres_index())
 pages.append(f'''<section class="pg"><div class="tag"><b>01</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing e comunicazione digitale · agenzie e PMI</div>
+<div class="stats"><div><b>5</b><span>anni su Amazon<br>2019 – 2024</span></div><div><b>9</b><span>progetti selezionati<br>ITS e simulazioni</span></div><div><b>2018</b><span>grafica e video<br>per clienti reali</span></div></div>
 <div class="cols">
 <div class="cell"><h3>Esperienza professionale</h3><p><b>2022–2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account Amazon, ricambi auto.<br><b>2019–2022 · Global Dream S.r.l.s.</b><br>E-commerce Management su logistica Amazon.<br><b>2018–oggi · Freelance</b><br>Grafica, identità visive, contenuti social e video.</p></div>
 <div class="cell"><h3>Competenze</h3><ul><li>Amazon Marketplace, schede prodotto, keyword</li><li>Ricerca di mercato e analisi competitor</li><li>Brand identity, social media design</li><li>Photoshop · Illustrator · InDesign · Premiere Pro</li><li>Inglese e spagnolo: buono</li></ul></div>
 <div class="cell"><h3>Formazione</h3><p><b>2026 · ITS NewTechSI Academy</b> · Tecnico Superiore per il marketing, la comunicazione e l'internazionalizzazione delle imprese<br><b>2025</b> · Qualifica Professionale di Grafico Pubblicitario, ILAS Academy<br><b>2024–25</b> · EIPASS 7 Moduli, Certipass<br><b>2005</b> · Diploma di Ragioneria, 93/100</p></div></div>
-<div class="foot tag"><span>Dario Matteucci</span><span>Il CV completo è un file A4 separato · Bozza</span></div></section>''')
+<div class="foot tag"><span>Dario Matteucci</span><span>Il CV completo è un file A4 separato</span></div></section>''')
 
 pages.append(f'''<section class="pg"><div class="tag"><b>02</b> / Esperienza professionale</div><h2>Amazon · due aziende, cinque anni</h2><div class="sub">Dal reparto vendite al marchio aziendale</div>
 <div class="tl"><div class="bar b1"><b>2019 – 2022 · Global Dream S.r.l.s.</b><br>E-commerce Management</div><div class="bar b2"><b>2022 – 2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account</div></div>
 <div class="cols">
 <div class="cell"><h3>Global Dream · cosa facevo</h3><ul><li>Coordinamento del nuovo reparto vendite tramite logistica Amazon</li><li>Organizzazione dei flussi operativi</li><li>Sviluppo del canale e-commerce</li></ul></div>
 <div class="cell"><h3>BS · cosa facevo</h3><ul><li>Gestione dell'account Amazon del marchio aziendale (ricambi auto)</li><li>Ricerca di mercato e analisi competitor</li><li>Schede prodotto, keyword, contenuti fotografici e grafiche</li><li>Sponsorizzazioni quando c'era budget</li></ul></div>
-<div class="cell"><h3>Prove disponibili</h3><p>Le schede originali non sono recuperabili e le stime interne non sono pubblicabili: qui mostro responsabilità, non cifre. {todo("foto o grafiche di prodotto conservate?")}</p></div></div>
-<div class="foot tag"><span>Esperienza professionale</span><span>Nessun link: schede non più online</span></div></section>''')
+<div class="cell"><h3>Prove disponibili</h3><p>Le schede originali non sono recuperabili e le stime interne non sono pubblicabili: qui mostro responsabilità, non cifre.</p></div></div>
+<div class="foot tag"><span>Esperienza professionale</span><span>Responsabilità, non cifre</span></div></section>''')
 
 pages.append(f'''<section class="pg"><div class="tag"><b>03</b> / Grafica e video</div><h2>Lavori freelance</h2><div class="sub">Identità visive, social e video · dal 2018</div>
-<div class="g5">{shot('old-07','Gelavì · brand identity gelateria')}{shot('old-10','ClimbCity · logo e brand, palestra di arrampicata (Nola)')}{shot('old-12','ClimbCity · social pre-apertura, countdown')}{shot('old-14','Carlyno · brand identity DJ')}{shot('old-06','Backstage shooting "Forma &amp; Colore" · video per un salone')}</div>
-<div class="links" style="margin-top:22px">{chk('https://www.youtube.com/watch?v=ZmxdjST2TAc','▶ Video backstage')}{chk('https://www.canva.com/d/dYMZpIDChh3leGh','Portfolio grafico completo')}</div>
+<div class="g5">{shot('old-07','Gelavì · brand identity gelateria')}{shot('old-10','ClimbCity · logo e brand, palestra di arrampicata (Nola)')}{shot('old-12','ClimbCity · social pre-apertura, countdown')}{shot('old-14','Carlyno · brand identity DJ')}{shot('old-06','Backstage shooting "Forma &amp; Colore" · video per un salone')}<div class="lk">{chk('https://www.youtube.com/watch?v=ZmxdjST2TAc','▶ Video backstage')}<br>{chk('https://www.canva.com/d/dYMZpIDChh3leGh','Portfolio grafico completo')}</div></div>
+
 <div class="foot tag"><span>Identità visive, social e video</span><span>Lavori per clienti reali</span></div></section>''')
 
 pages.append(case('04','Progetto ITS · lavoro individuale · digital marketing','Casa Vico','Dalla Storia Instagram alla camera La Corte',
@@ -68,7 +69,7 @@ pages.append(case('04','Progetto ITS · lavoro individuale · digital marketing'
   ('Obiettivo dichiarato · proposta','Entro 45 giorni 4 persone su 5 trovano camera, totale e cancellazione da telefono; entro 6 mesi +15 punti di notti prenotate direttamente. Caso didattico: nessun risultato osservato.')],
  [('cv-22','La Storia: offerta weekend a La Corte con «Verifica disponibilità»'),('cv-23','La landing della campagna'),('cv-21','Il carosello «Un sabato a Napoli»')],
  chk('https://casa-vico-napoli.thoughtfultangerine16.chatgpt.site','Prototipo del sito')+chk('https://casa-vico-napoli.thoughtfultangerine16.chatgpt.site/weekend-gennaio.html','Landing del weekend'),
- 'Prototipo privato: tariffe illustrative, prenotazione simulata. Logo e sito rifatti con strumenti di IA. Foto: da verificare fonte e crediti (una arriva da Unsplash).'))
+ 'Prototipo privato: tariffe illustrative, prenotazione simulata. Logo e sito rifatti con strumenti di IA. Una fotografia proviene da Unsplash.'))
 
 pages.append(case('05','Progetto ITS · coppia · grafica e marketing','Origini','Pasta premium: la tradizione, nelle tue mani',
  [('Contesto','Pastificio Italia 1958 lancia Origini, pasta 100% italiana, trafilata al bronzo e lentamente essiccata. Piano di comunicazione da 30.000 € in tre mesi.'),
@@ -95,7 +96,7 @@ pages.append(case('07','Hackathon IMPACT per Würth · gruppo di 8','K-PART','Il
   ('Lavoro realizzato','Concept: avviso anticipato dell\'IA, un solo vassoio di ritiro, demo interattiva con dati simulati e pitch di 7 pagine.'),
   ('Obiettivo dichiarato · proposta','Test sul nastro N-04: falsi allarmi, tempo di ritiro, percentuale di kit completi. Nessun risultato osservato.')],
  [('kpart-01','Pitch K-PART'),('kpart-05','Dai sensori al ritiro')],
- chk('https://k-part-impact-demo.thoughtfultangerine16.chatgpt.site','Demo interattiva'),'Marchio Würth presente nelle slide: da confermare l\'uso in pubblico.'))
+ chk('https://k-part-impact-demo.thoughtfultangerine16.chatgpt.site','Demo interattiva'),''))
 
 pages.append(case('08','Project work ITS · idea condivisa da due persone','VIVA Frame','Assistente 3D in una stanza virtuale',
  [('Contesto','Piano di marketing per una startup di servizi digitali: Vera e Ivo, due assistenti 3D da usare nel browser.'),
@@ -104,7 +105,7 @@ pages.append(case('08','Project work ITS · idea condivisa da due persone','VIVA
   ('Lavoro realizzato','Prototipo web funzionante con scelta del personaggio, chat, voce e gesti; piano di marketing con 7P e budget ipotetico.'),
   ('Obiettivo dichiarato · proposta','5.000 visite, 1.000 demo avviate e 100 abbonati Plus in 12 mesi. Ipotesi, non risultati.')],
  [('viva-03','Prototipo web: schermata reale della homepage'),('viva-02','Copertina del piano (visual generato)'),('viva-09','Concept dei device (visual generato, non in vendita)')],
- chk('https://vivaframe.dariom4tt.workers.dev','Prova la demo'),'Due indirizzi nei file: vivaframe.dariom4tt.workers.dev e vivaassistant.netlify.app. Quale è quello definitivo?'))
+ chk('https://vivaframe.dariom4tt.workers.dev','Prova la demo')))
 
 pages.append(case('09','Project work ITS · piano pre-lancio · gruppo di 3','Vesù Hostel','Piano social e marketing per un ostello a Napoli',
  [('Contesto','Ostello da 72 posti letto vicino alla Stazione Centrale, apertura prevista il 1° aprile 2027 (scenario didattico).'),
@@ -150,15 +151,15 @@ pages.append(f'''<section class="pg video"><div class="bigname" style="font-size
 <div class="foot tag"><span>Schermo 4:3 con letterbox 16:9 · tolto il sonoro</span><span>Solo i video già pubblicati o verificabili</span></div></section>''')
 
 pages.append(f'''<section class="pg"><div class="tag"><b>13</b> / Altri project work ITS</div><h2>Marketing e analisi</h2><div class="sub">Selezione compatta · lavori di gruppo con dati simulati</div>
-<div class="cols">
+<div class="cols two">
 <div class="cell"><h3>Vesuvio Gusto · strategia PLACE</h3><p>Scelta dei canali di vendita per un prodotto gastronomico: confronto economico, vincoli di capacità e pilot di 90 giorni con soglie proposte.</p><p>{pres("Vesuvio Gusto","Vedi su Canva")}</p></div>
 <div class="cell"><h3>CRM collaborativo</h3><p>Presentazione su come marketing, vendite e assistenza condividono i dati del cliente, con caso pratico e KPI.</p><p>{pres("CRM collaborativo","Vedi su Canva")}</p></div></div>
-<div class="cell" style="margin-top:44px"><h3>Nel CV, non nel portfolio</h3><p>Audit di processo (Design &amp; Arredo), analisi cause radice, identikit export (Emirati), reti di vendita, export management. Mostrano metodo, ma non il marketing: li lascerei fuori dalle pagine.</p></div>
-<div class="foot tag"><span>Nomi dei colleghi non pubblicati senza il loro consenso</span><span>Dati simulati, non risultati</span></div></section>''')
+<div class="foot tag"><span>Selezione compatta</span><span>Dati simulati, non risultati</span></div></section>''')
 
 pages.append(f'''<section class="pg"><div class="tag"><b>14</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing e comunicazione digitale</div>
-<div class="cols" style="margin-top:60px"><div class="cell"><h3>Email</h3><p>{PRIV['email']}</p></div><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div></div>
-<div class="cell" style="margin-top:44px"><h3>Portfolio online</h3><p><a class="btn" href="{SITE}">portfolio.dariom4tt.workers.dev</a></p></div>
+<a class="contact-big" style="font-size:104px" href="{SITE}"><small>Portfolio online</small>portfolio.dariom4tt.workers.dev ↗</a>
+<a class="contact-big" style="font-size:96px;margin-top:34px" href="mailto:{PRIV['email']}"><small>Email</small>{PRIV['email']}</a>
+<div class="cols" style="margin-top:50px"><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div><div class="cell"><h3>Candidato</h3><p>Marketing e comunicazione digitale · agenzie e PMI</p></div></div>
 <div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
 
 css=open('pdf/portfolio.css').read()

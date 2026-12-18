@@ -101,7 +101,7 @@
   ctx.letterSpacing = '0px';
 
   /* ---------- 3. televisore CRT con retino ---------- */
-  const tv = { x: 1300, y: 745, w: 470, h: 290 };
+  const tv = { x: 1300, y: 695, w: 470, h: 290 };
   const scr = { x: 1325, y: 772, w: 330, h: 236, r: 30 };
   {
     const [m, c] = newMask();
@@ -145,11 +145,11 @@
       return Math.max(0, 1 - d) * 0.8;
     }, t => rgba(mix(ACC, INK, 0.3), 0.25 + t * 0.55));
     ctx.fillStyle = rgba(hex(INK), 0.95);
-    ctx.font = '700 64px "Barlow Condensed"'; ctx.textAlign = 'center'; ctx.fillText('DEMO REEL', scr.x + scr.w / 2, scr.y + scr.h / 2 + 14);
+    ctx.font = '700 58px "Barlow Condensed"'; ctx.textAlign = 'center'; ctx.fillText('PORTFOLIO', scr.x + scr.w / 2, scr.y + scr.h / 2 + 14);
     ctx.font = '500 12px "JetBrains Mono"'; ctx.letterSpacing = '2px'; ctx.fillStyle = rgba(hex(ACC), 1);
-    ctx.fillText('FRAME SEGNAPOSTO', scr.x + scr.w / 2, scr.y + scr.h / 2 + 40);
+    ctx.fillText('ONLINE · 2026', scr.x + scr.w / 2, scr.y + scr.h / 2 + 40);
     ctx.textAlign = 'left'; ctx.fillStyle = rgba(hex(INK), 0.9);
-    ctx.fillText('▶ PLAY', scr.x + 22, scr.y + 34); ctx.textAlign = 'right'; ctx.fillText('00:00:00', scr.x + scr.w - 22, scr.y + scr.h - 22);
+    ctx.fillText('▶ ON AIR', scr.x + 22, scr.y + 34); ctx.textAlign = 'right'; ctx.fillText('REC ●', scr.x + scr.w - 22, scr.y + scr.h - 22);
     ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
     ctx.fillStyle = 'rgba(0,0,0,.20)'; for (let y = scr.y; y < scr.y + scr.h; y += 3) ctx.fillRect(scr.x, y, scr.w, 1);
     const vg = ctx.createRadialGradient(scr.x + scr.w / 2, scr.y + scr.h / 2, 60, scr.x + scr.w / 2, scr.y + scr.h / 2, 230);
@@ -213,5 +213,18 @@
 
   /* ---------- 5. rifinitura ---------- */
   ctx.fillStyle = 'rgba(0,0,0,.07)'; for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+
+  /* ---------- 6. link al sito (in basso a destra) ---------- */
+  (function(){
+    const px = 1230, py = 1016, pw = 600, ph = 44;
+    ctx.save();
+    ctx.fillStyle = rgba(hex(ACC), 1); rr(ctx, px, py, 210, ph, 4); ctx.fill();
+    ctx.fillStyle = rgba(hex(BASE), 1); ctx.font = '700 26px "Barlow Condensed"'; ctx.letterSpacing = '2px'; ctx.textAlign = 'left';
+    ctx.fillText('VAI AL SITO  ↗', px + 18, py + 31);
+    ctx.strokeStyle = rgba(hex(ACC), 1); ctx.lineWidth = 2; rr(ctx, px, py, pw, ph, 4); ctx.stroke();
+    ctx.fillStyle = rgba(hex(INK), 0.95); ctx.font = '500 16px "JetBrains Mono"'; ctx.letterSpacing = '1px';
+    ctx.fillText('portfolio.dariom4tt.workers.dev', px + 228, py + 28);
+    ctx.restore();
+  })();
   document.body.dataset.ready = '1';
 })();
