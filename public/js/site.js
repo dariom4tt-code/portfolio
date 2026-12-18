@@ -54,16 +54,15 @@ select('viva');
 /* ---- video: TV CRT + VHS ---- */
 /* Quando un file video sarà disponibile, indicarlo in "src" (e, se si vuole, "url" per il link esterno). */
 var V=[
- {title:'Backstage «Forma e Colore»',poster:'img/p/old-14.jpg',src:null,alt:'Fotogramma del backstage del servizio «Forma e Colore»'},
- {title:'',poster:null,src:null}
+ {title:'Backstage «Forma e Colore»',poster:'img/p/vhs-backstage.jpg',src:null,url:'https://www.youtube.com/watch?v=ZmxdjST2TAc',alt:'Fotogramma del backstage del servizio «Forma e Colore»'}
 ];
 var cur=0,scr=document.getElementById('scr'),lb=document.getElementById('lb'),nov=document.getElementById('nov'),osd=document.getElementById('osd'),vid=null,inView=false;
 function load(i){
   cur=i;var v=V[i];
   document.querySelectorAll('.vhs').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.v===i)});
   lb.innerHTML=v.poster?'<img id="poster" src="'+v.poster+'" alt="'+esc(v.alt||'')+'" width="1100" height="619">':'';
-  vid=null;nov.hidden=!!v.src;osd.textContent=v.src?'▶ PLAY':'■ NESSUN SEGNALE';
-  nov.textContent=v.poster?'VIDEO IN ARRIVO':'NESSUN SEGNALE';
+  vid=null;nov.hidden=!!v.src;osd.textContent=(v.src||v.url)?'▶ PLAY':'■ NESSUN SEGNALE';
+  nov.textContent=v.url?'▶ GUARDA SU YOUTUBE':'VIDEO IN ARRIVO';nov.hidden=true;
   if(v.src&&inView)preview();
 }
 function preview(){
@@ -76,14 +75,13 @@ new IntersectionObserver(function(es){inView=es[0].isIntersecting;if(vid){inView
 var dlg=document.getElementById('dlg'),dlgbody=document.getElementById('dlgbody');
 function play(){
   var v=V[cur];
+  if(!v.src&&v.url){window.open(v.url,'_blank','noopener');return}
   if(!v.src){dlgbody.innerHTML='<p class="mono acc">Video in arrivo</p><p style="margin-top:8px">Questo video non è ancora stato caricato nel sito.</p>'}
   else{dlgbody.innerHTML='<video controls autoplay playsinline src="'+v.src+'" poster="'+(v.poster||'')+'"></video>'}
   dlg.showModal();
 }
 dlg.addEventListener('close',function(){dlgbody.innerHTML=''});
 document.getElementById('dlgclose').onclick=function(){dlg.close()};
-document.getElementById('playbtn').onclick=play;
-document.getElementById('pausebtn').onclick=function(){if(vid)vid.pause()};
 scr.addEventListener('click',play);
 scr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play()}});
 load(0);
