@@ -26,7 +26,7 @@ var P={
  'puok':{t:'PUOK oltre Napoli',y:'2026',img:'img/p/puok-01.jpg',tag:'Project work ITS · internazionalizzazione',d:'Il primo mercato estero di un marchio di panini: scelta del paese, menu, test di sei settimane e budget a fasi. Scenari simulati.',page:'#puok'},
  'aegis':{t:'AEGIS',y:'2026',img:'img/p/aegis-logo.jpg',tag:'Progetto ITS · gruppo di 6',d:'Gioielli smart per la sicurezza personale: identità del marchio, packaging, prototipo dell\'app e campagna.',page:'#aegis'},
  'kpart':{t:'K-PART',y:'2026',img:null,tag:'Hackathon IMPACT · gruppo di 8',d:'Magazzino automatico con IA per le squadre di manutenzione: concept, demo interattiva con dati simulati e pitch.',page:'#kpart'},
- 'casa-vico':{t:'Casa Vico',y:'2027',img:'img/p/cv-11.jpg',tag:'Progetto ITS · lavoro individuale',d:'Digital marketing per un B&B nel centro di Napoli: dalla Storia Instagram alla verifica della disponibilità. Logo e sito rifatti con l\'aiuto dell\'IA.',page:'#casa-vico'},
+ 'casa-vico':{t:'Casa Vico',y:'2027',img:'img/p/cv-11.jpg',tag:'Progetto ITS · lavoro individuale',d:'Digital marketing per un B&B nel centro di Napoli: dalla Storia Instagram alla verifica della disponibilità.',page:'#casa-vico'},
  'origini':{t:'Origini',y:'2026',img:'img/p/orig-01.jpg',tag:'Progetto ITS · lavoro di coppia',d:'Pasta premium di un pastificio: posizionamento, reel da 25 secondi, cofanetti e piano da 30.000 € in tre mesi.',page:'#origini'},
  'vesu':{t:'Vesù Hostel',y:'2027',img:'img/p/vesu-01.jpg',tag:'Project work ITS · gruppo di 3',d:'Piano social e marketing per un ostello di 72 posti a Napoli: canali, calendario editoriale, KPI e budget.',page:'#vesu'}
 };
