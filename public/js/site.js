@@ -22,15 +22,13 @@ document.querySelectorAll('main section[id]').forEach(function(s){so.observe(s)}
 
 /* ---- scaffale dei progetti ---- */
 var P={
- 'casa-vico':{t:'Casa Vico',y:'2027',img:'img/p/cv-22.jpg',tag:'Progetto ITS · lavoro individuale',d:'Digital marketing per un B&B nel centro di Napoli: dalla Storia Instagram alla verifica della disponibilità. Logo e sito rifatti con l\'aiuto dell\'IA.',page:'#casa-vico'},
- 'origini':{t:'Origini',y:'2026',img:'img/p/orig-01.jpg',tag:'Progetto ITS · lavoro di coppia',d:'Pasta premium di un pastificio: posizionamento, reel da 25 secondi, cofanetti e piano da 30.000 € in tre mesi.',page:'#origini'},
- 'aegis':{t:'AEGIS',y:'2026',img:'img/p/aegis-19.jpg',tag:'Progetto ITS · gruppo di 6',d:'Gioielli smart per la sicurezza personale: identità del marchio, packaging, prototipo dell\'app e campagna.',page:'#aegis'},
- 'kpart':{t:'K-PART',y:'2026',img:null,tag:'Hackathon IMPACT · gruppo di 8',d:'Magazzino automatico con IA per le squadre di manutenzione: concept, demo interattiva con dati simulati e pitch.',page:'#kpart'},
  'viva':{t:'VIVA Frame',y:'2026',img:'img/viva-stanza-foto.webp',tag:'Project work ITS · idea condivisa da due persone',d:'Assistente virtuale con due personaggi 3D in una stanza virtuale: prototipo web funzionante e piano di marketing.',link:'https://vivaframe.dariom4tt.workers.dev/',lt:'Prova VIVA Frame',page:'#viva'},
- 'vesu':{t:'Vesù Hostel',y:'2027',img:'img/p/vesu-01.jpg',tag:'Project work ITS · gruppo di 3',d:'Piano social e marketing per un ostello di 72 posti a Napoli: canali, calendario editoriale, KPI e budget.',page:'#vesu'},
  'puok':{t:'PUOK oltre Napoli',y:'2026',img:'img/p/puok-01.jpg',tag:'Project work ITS · internazionalizzazione',d:'Il primo mercato estero di un marchio di panini: scelta del paese, menu, test di sei settimane e budget a fasi. Scenari simulati.',page:'#puok'},
- 'eco':{t:'EcoPack Italia',y:'2026',img:'img/p/eco-01.jpg',tag:'Project work ITS · export',d:'Packaging sostenibile verso Germania e Francia: analisi dei mercati, ufficio export e budget da 125.000 € l\'anno.',page:'#eco'},
- 'blue':{t:'BlueShip Yard',y:'2026',img:'img/p/blue-01.jpg',tag:'Business simulation · piano marketing',d:'Servizio premium per un cantiere navale: SWOT, Porter, posizionamento, budget da 500.000 € e KPI.',page:'#blue'}
+ 'aegis':{t:'AEGIS',y:'2026',img:'img/p/aegis-logo.jpg',tag:'Progetto ITS · gruppo di 6',d:'Gioielli smart per la sicurezza personale: identità del marchio, packaging, prototipo dell\'app e campagna.',page:'#aegis'},
+ 'kpart':{t:'K-PART',y:'2026',img:null,tag:'Hackathon IMPACT · gruppo di 8',d:'Magazzino automatico con IA per le squadre di manutenzione: concept, demo interattiva con dati simulati e pitch.',page:'#kpart'},
+ 'casa-vico':{t:'Casa Vico',y:'2027',img:'img/p/cv-11.jpg',tag:'Progetto ITS · lavoro individuale',d:'Digital marketing per un B&B nel centro di Napoli: dalla Storia Instagram alla verifica della disponibilità. Logo e sito rifatti con l\'aiuto dell\'IA.',page:'#casa-vico'},
+ 'origini':{t:'Origini',y:'2026',img:'img/p/orig-01.jpg',tag:'Progetto ITS · lavoro di coppia',d:'Pasta premium di un pastificio: posizionamento, reel da 25 secondi, cofanetti e piano da 30.000 € in tre mesi.',page:'#origini'},
+ 'vesu':{t:'Vesù Hostel',y:'2027',img:'img/p/vesu-01.jpg',tag:'Project work ITS · gruppo di 3',d:'Piano social e marketing per un ostello di 72 posti a Napoli: canali, calendario editoriale, KPI e budget.',page:'#vesu'}
 };
 var order=Object.keys(P),btns=[].slice.call(document.querySelectorAll('#list button')),dvd=document.getElementById('dvd'),pdesc=document.getElementById('pdesc');
 function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -51,7 +49,7 @@ btns.forEach(function(b,i){
     if(d){e.preventDefault();select(order[(i+d+order.length)%order.length],true)}
   });
 });
-select('casa-vico');
+select('viva');
 
 /* ---- video: TV CRT + VHS ---- */
 /* Quando un file video sarà disponibile, indicarlo in "src" (e, se si vuole, "url" per il link esterno). */
