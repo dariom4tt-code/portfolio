@@ -218,7 +218,7 @@ SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
 <div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Otto progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
-pages=[_c,CHI,QB,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[TOOLS,_ct]
+pages=[_c,CHI,TOOLS,QB,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[_ct]
 _n=len(pages)
 for _i in range(1,_n):
     pages[_i]=pages[_i].replace('<section class="pg',f'<section class="pg',1).rstrip()[:-len('</section>')]+f'<a class="rec" href="{SITE}"><i>●</i> {_i+1:02d}/{_n:02d} <b>▶ Guarda sul sito ↗</b></a></section>'
