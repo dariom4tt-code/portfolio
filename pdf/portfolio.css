@@ -114,3 +114,9 @@ figcaption{font:400 14px/1.4 var(--f-mono);letter-spacing:1px;color:var(--ink-di
 .teaser .tcopy p{font:400 30px/1.4 var(--f-body);color:var(--ink-dim);margin:0 0 60px;max-width:760px}
 .teaser .tgo{position:static!important;display:inline-block}
 .teaser .tsub{margin-top:30px}
+
+.teaser .tcopy h2{font-size:104px}
+.teaser .reds{margin:0 0 56px}
+.teaser .rd{display:flex;align-items:center;gap:26px;margin:0 0 16px;font:500 20px var(--f-mono);letter-spacing:4px;text-transform:uppercase;color:var(--ink-dim)}
+.teaser .rd span{width:230px}
+.teaser .rd i{display:block;height:22px;background:repeating-linear-gradient(90deg,rgba(242,245,243,.28) 0 6px,transparent 6px 9px)}

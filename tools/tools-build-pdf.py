@@ -36,7 +36,7 @@ def _pres_index():
 def _shelf():
     order=ORDER
     items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+1),220,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></div>' for i,t in enumerate(order))
-    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Sette progetti</h2><div class="sub">Un DVD per progetto · selezione di lavori</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
+    return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Sette progetti</h2><div class="sub">Le copertine sono qui. Il resto è sul sito.</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
 
 pages=[]
 pages.append(f'<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"><a class="coverlink" href="{SITE}" aria-label="Vai al sito"></a><a class="coverqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"></a></section>')
@@ -182,9 +182,10 @@ TEA={'VIVA Frame':('E se l\'assistente di un sito vivesse in una stanza 3D?','Pr
 'Vesù Hostel':('Riempire un ostello nuovo tra 20 concorrenti.','Piano social e marketing per un ostello vicino alla Stazione Centrale','vesu')}
 def teaser(t,i):
     h,sub,a=TEA[t]
-    return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><p>{sub}</p><a class="hookgo tgo" href="{SITE}#{a}">▶ Scopri come sul sito</a><div class="tsub">{pres(t,"Presentazione completa su Canva")}</div></div></section>'''
-_c,_sh,_st,_ct=pages[0],pages[1],pages[3],pages[-1]
-pages=[_c,_sh,_st]+[teaser(t,i+1) for i,t in enumerate(ORDER)]+[_ct]
+    red=''.join(f'<div class="rd"><span>{l}</span><i style="width:{w}px"></i></div>' for l,w in (('Il problema',520),('Il lavoro',430),("L'obiettivo",360)))
+    return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><div class="reds">{red}</div><a class="hookgo tgo" href="{SITE}">▶ Il resto sul sito</a></div></section>'''
+_c,_sh,_ct=pages[0],pages[1],pages[-1]
+pages=[_c,_sh]+[teaser(t,i+1) for i,t in enumerate(ORDER)]+[_ct]
 pages.insert(1,f'''<section class="pg hook"><div class="tag"><b>·</b> / Trailer</div>
 <div class="beats"><p>5 anni su <em>Amazon</em>.</p><p>Grafica e video <em>dal 2018</em>.</p><p>7 progetti, <em>un DVD ciascuno</em>.</p></div>
 <a class="hookgo" href="{SITE}">▶ Guarda il portfolio online <span>portfolio.dariom4tt.workers.dev</span></a></section>''')
