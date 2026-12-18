@@ -1,0 +1,14 @@
+/* Sistema grafico comune — sito, portfolio PDF, CV. Accento scelto: verde fosforo. */
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(../assets/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../assets/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;src:url(../assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url(../assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:500;src:url(../assets/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+:root{
+  --base:#0A0D0E; --ink:#F2F5F3; --accent:#A7E8A1;
+  --ink-dim:rgba(242,245,243,.66); --line:rgba(242,245,243,.18);
+  --f-head:"Barlow Condensed",sans-serif; --f-body:"Inter",sans-serif; --f-mono:"JetBrains Mono",monospace;
+  /* retino: quadrato 6px in cella 8px */
+  --dots:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect x='1' y='1' width='6' height='6' fill='%23A7E8A1'/></svg>");
+}

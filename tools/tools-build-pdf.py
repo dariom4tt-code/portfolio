@@ -1,0 +1,155 @@
+import html,json,os
+PRIV=json.load(open('private.json')) if os.path.exists('private.json') else {'email':'email da inserire','phone':'telefono da inserire'}
+F='../assets/frames/web/'
+def chk(url,label): return f'<a class="btn" href="{url}">{label}</a><span class="chk">link da testare</span>'
+def todo(t): return f'<span class="todo">{t}</span>'
+def shot(n,cap,cls=''): return f'<figure class="{cls}"><div class="shot"><img src="{F}{n}.jpg" alt="{html.escape(cap)}"></div><figcaption>{cap}</figcaption></figure>'
+def block(h,b): return f'<div class="cell"><h3>{h}</h3><p>{b}</p></div>'
+
+COV={'Casa Vico':('cv-22','12%','2027'),'Origini':('orig-01','88%','2026'),'AEGIS':('aegis-19','92%','2026'),'K-PART':('kpart-01','22%','2026'),'VIVA Frame':('viva-03','50%','2026'),'Vesù Hostel':('vesu-01','45%','2027'),'PUOK oltre Napoli':('puok-01','28%','2026'),'EcoPack Italia':('eco-01','10%','2026'),'BlueShip Yard':('blue-01','28%','2026')}
+def dvd(title,num,w=520,tilt=-3):
+    f,pos,yr=COV[title]
+    return f'''<div class="dvd" style="--w:{w}px;transform:rotate({tilt}deg)"><div class="spine"><span>{title.upper()}</span><i>{num}</i></div><div class="art"><img src="{F}{f}.jpg" alt=""><div class="ht"></div><div class="ct"><small>{yr}</small><b>{title.upper()}</b></div></div><div class="gloss"></div></div>'''
+def case(num,tag,title,sub,blocks,shots,links,note=''):
+    blocks=[x for x in blocks if x[0]!='Mio contributo']
+    n=len(title); fs=min(330,int(3300/max(n,1)))
+    return f'''<section class="pg case"><div class="bigname" style="font-size:{fs}px">{title}</div>
+<div class="dv">{dvd(title,num)}</div>
+<div class="mid"><div class="tag"><b>{num}</b> / {tag}</div><h2>{title}</h2><div class="sub">{sub}</div>
+<div class="blocks">{''.join(block(*x) for x in blocks)}</div>
+<div class="links">{links}</div><div class="note">{note}</div></div>
+<div class="right">{''.join(shot(*x) for x in shots[:3])}</div></section>'''
+
+
+def _shelf():
+    order=['Casa Vico','Origini','AEGIS','K-PART','VIVA Frame','Vesù Hostel','PUOK oltre Napoli','EcoPack Italia','BlueShip Yard']
+    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+4),186,-2 if i%2 else 2)}<div class="tag"><b>{i+4:02d}</b> {t}</div></div>' for i,t in enumerate(order))
+    return f'<section class="pg shelf"><div class="tag"><b>00</b> / Scaffale</div><h2>Nove progetti</h2><div class="sub">Un DVD per progetto · selezione di lavori</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Tipo di lavoro dichiarato in ogni pagina</span></div></section>'
+
+pages=[]
+pages.append('<section class="pg cover"><img src="../cover/cover-verde.png" alt="Copertina"></section>')
+
+pages.append(_shelf())
+pages.append(f'''<section class="pg"><div class="tag"><b>01</b> / Profilo e CV</div><h2>Cosa so fare</h2><div class="sub">Marketing e comunicazione digitale · agenzie e PMI</div>
+<div class="cols">
+<div class="cell"><h3>Esperienza professionale</h3><p><b>2022–2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account Amazon, ricambi auto.<br><b>2019–2022 · Global Dream S.r.l.s.</b><br>E-commerce Management su logistica Amazon.<br><b>2018–oggi · Freelance</b><br>Grafica, identità visive, contenuti social e video.</p></div>
+<div class="cell"><h3>Competenze</h3><ul><li>Amazon Marketplace, schede prodotto, keyword</li><li>Ricerca di mercato e analisi competitor</li><li>Brand identity, social media design</li><li>Photoshop · Illustrator · InDesign · Premiere Pro</li><li>Inglese e spagnolo: buono</li></ul></div>
+<div class="cell"><h3>Formazione</h3><p><b>2026 · ITS</b> {todo("corso e sede")}<br><b>2025</b> · Qualifica Professionale di Grafico Pubblicitario, ILAS Academy<br><b>2024–25</b> · EIPASS 7 Moduli, Certipass<br><b>2005</b> · Diploma di Ragioneria, 93/100</p></div></div>
+<div class="foot tag"><span>Dario Matteucci</span><span>Il CV completo è un file A4 separato · Bozza</span></div></section>''')
+
+pages.append(f'''<section class="pg"><div class="tag"><b>02</b> / Esperienza professionale</div><h2>Amazon · due aziende, cinque anni</h2><div class="sub">Dal reparto vendite al marchio aziendale</div>
+<div class="tl"><div class="bar b1"><b>2019 – 2022 · Global Dream S.r.l.s.</b><br>E-commerce Management</div><div class="bar b2"><b>2022 – 2024 · BS S.r.l.</b><br>Marketplace &amp; Brand Account</div></div>
+<div class="cols">
+<div class="cell"><h3>Global Dream · cosa facevo</h3><ul><li>Coordinamento del nuovo reparto vendite tramite logistica Amazon</li><li>Organizzazione dei flussi operativi</li><li>Sviluppo del canale e-commerce</li></ul></div>
+<div class="cell"><h3>BS · cosa facevo</h3><ul><li>Gestione dell'account Amazon del marchio aziendale (ricambi auto)</li><li>Ricerca di mercato e analisi competitor</li><li>Schede prodotto, keyword, contenuti fotografici e grafiche</li><li>Sponsorizzazioni quando c'era budget</li></ul></div>
+<div class="cell"><h3>Prove disponibili</h3><p>Le schede originali non sono recuperabili e le stime interne non sono pubblicabili: qui mostro responsabilità, non cifre. {todo("foto o grafiche di prodotto conservate?")}</p></div></div>
+<div class="foot tag"><span>Esperienza professionale</span><span>Nessun link: schede non più online</span></div></section>''')
+
+pages.append(f'''<section class="pg"><div class="tag"><b>03</b> / Grafica e video</div><h2>Lavori freelance</h2><div class="sub">Identità visive, social e video · dal 2018</div>
+<div class="g5">{shot('old-07','Gelavì · brand identity gelateria')}{shot('old-10','ClimbCity · logo e brand, palestra di arrampicata (Nola)')}{shot('old-12','ClimbCity · social pre-apertura, countdown')}{shot('old-14','Carlyno · brand identity DJ')}{shot('old-06','Backstage shooting "Forma &amp; Colore" · video per un salone')}</div>
+<div class="links" style="margin-top:22px">{chk('https://www.youtube.com/watch?v=ZmxdjST2TAc','▶ Video backstage')}{chk('https://www.canva.com/d/dYMZpIDChh3leGh','Portfolio grafico completo')}</div>
+<div class="foot tag"><span>Identità visive, social e video</span><span>Lavori per clienti reali</span></div></section>''')
+
+pages.append(case('04','Progetto ITS · lavoro individuale · digital marketing','Casa Vico','Dalla Storia Instagram alla camera La Corte',
+ [('Contesto','B&amp;B di quattro camere nel centro storico di Napoli. Il titolare: «Siamo sempre pieni, ma metà dei guadagni va in commissioni».'),
+  ('Problema','Il sito rimanda a Booking e Instagram invita a scrivere in DM: l\'ospite non scopre quale camera è libera né quanto costa.'),
+  ('Mio contributo','Progetto svolto da solo: strategia, piano editoriale, contenuti, rifacimento del logo e del sito, con l\'aiuto dell\'IA (dichiarato). '+todo('confermare l\'elenco')),
+  ('Lavoro realizzato','Posizionamento e tono di voce, profilo Instagram, piano editoriale 15–21 gennaio 2027 (Reel, carosello, Storia con link tracciato), landing del weekend, prototipo del nuovo sito in cinque lingue; logo e sito rifatti con l\'aiuto dell\'IA.'),
+  ('Obiettivo dichiarato · proposta','Entro 45 giorni 4 persone su 5 trovano camera, totale e cancellazione da telefono; entro 6 mesi +15 punti di notti prenotate direttamente. Caso didattico: nessun risultato osservato.')],
+ [('cv-22','La Storia: offerta weekend a La Corte con «Verifica disponibilità»'),('cv-23','La landing della campagna'),('cv-21','Il carosello «Un sabato a Napoli»')],
+ chk('https://casa-vico-napoli.thoughtfultangerine16.chatgpt.site','Prototipo del sito')+chk('https://casa-vico-napoli.thoughtfultangerine16.chatgpt.site/weekend-gennaio.html','Landing del weekend'),
+ 'Prototipo privato: tariffe illustrative, prenotazione simulata. Logo e sito rifatti con strumenti di IA. Foto: da verificare fonte e crediti (una arriva da Unsplash).'))
+
+pages.append(case('05','Progetto ITS · coppia · grafica e marketing','Origini','Pasta premium: la tradizione, nelle tue mani',
+ [('Contesto','Pastificio Italia 1958 lancia Origini, pasta 100% italiana, trafilata al bronzo e lentamente essiccata. Piano di comunicazione da 30.000 € in tre mesi.'),
+  ('Problema','Far percepire il valore premium (2,80 € per 500 g) rispetto a concorrenti come Rummo e La Molisana.'),
+  ('Mio contributo','Lavoro di coppia (Dario Matteucci e un collega). '+todo('quali parti: grafica, packaging, reel, budget?')),
+  ('Lavoro realizzato','Target e profili ipotetici, posizionamento, reel da 25 secondi, linea di cofanetti, shopper, piano su tre canali, budget e KPI.'),
+  ('Obiettivo dichiarato · proposta','900 pacchi in 8 settimane in sei negozi, +15 punti di percezione premium. Obiettivi stimati, non risultati.')],
+ [('orig-01','Copertina e pack di concept'),('orig-05','Reel da 25 secondi: storyboard'),('orig-07','Cofanetto «Pasta e patate» (rendering di concept)')],
+ '','Visual e rendering di concept; prezzi e materiali da validare, come dichiarato nel progetto.'))
+
+pages.append(case('06','Progetto ITS · caso principale · gruppo di 6','AEGIS','Gioielli smart per la sicurezza personale',
+ [('Contesto','Project work ITS: bracciale Pulse, anello Sentinel, collana Halo e un\'app per controllarli.'),
+  ('Problema','La paura limita scelte e occasioni quotidiane: strade evitate, uscite annullate.'),
+  ('Mio contributo','Logo e identità del marchio (farfalla, scudo, lancia di Atena). '+todo('altre parti da dettagliare')),
+  ('Lavoro realizzato','Logo, packaging premium, prototipo web dell\'app e campagna interattiva con QR su cartelloni (proposta).'),
+  ('Obiettivo dichiarato · proposta','Lancio app con campagna nel Q3–Q4 2026, poi monitoraggio e investimento nel 2027–2028. Nessun risultato osservato.')],
+ [('aegis-19','Logo AEGIS e significato dei simboli'),('aegis-17','La campagna di marketing'),('aegis-11','Packaging')],
+ chk('https://bucolic-faloodeh-dfc488.netlify.app','Prototipo app')+chk('https://deluxe-mermaid-d4a97f.netlify.app','Campagna interattiva')))
+
+pages.append(case('07','Hackathon IMPACT per Würth · gruppo di 8','K-PART','Il pezzo che manca · magazzino automatico con IA',
+ [('Contesto','Sfida Würth: ricambi e utensili per le squadre di manutenzione delle aziende automobilistiche.'),
+  ('Problema','La linea resta ferma mentre la squadra cerca ricambi e utensili.'),
+  ('Mio contributo','Project manager del team. '+todo('cosa hai coordinato di preciso')),
+  ('Lavoro realizzato','Concept: avviso anticipato dell\'IA, un solo vassoio di ritiro, demo interattiva con dati simulati e pitch di 7 pagine.'),
+  ('Obiettivo dichiarato · proposta','Test sul nastro N-04: falsi allarmi, tempo di ritiro, percentuale di kit completi. Nessun risultato osservato.')],
+ [('kpart-01','Pitch K-PART'),('kpart-05','Dai sensori al ritiro')],
+ chk('https://k-part-impact-demo.thoughtfultangerine16.chatgpt.site','Demo interattiva'),'Marchio Würth presente nelle slide: da confermare l\'uso in pubblico.'))
+
+pages.append(case('08','Project work ITS · idea condivisa da due persone','VIVA Frame','Assistente 3D in una stanza virtuale',
+ [('Contesto','Piano di marketing per una startup di servizi digitali: Vera e Ivo, due assistenti 3D da usare nel browser.'),
+  ('Problema','Ipotesi da validare: personaggio, stanza 3D e conversazione migliorano il coinvolgimento rispetto a una chat di solo testo.'),
+  ('Mio contributo','Sviluppo del sito e implementazione dell\'assistente virtuale. '+todo('contributo al piano di marketing?')),
+  ('Lavoro realizzato','Prototipo web funzionante con scelta del personaggio, chat, voce e gesti; piano di marketing con 7P e budget ipotetico.'),
+  ('Obiettivo dichiarato · proposta','5.000 visite, 1.000 demo avviate e 100 abbonati Plus in 12 mesi. Ipotesi, non risultati.')],
+ [('viva-03','Prototipo web: schermata reale della homepage'),('viva-02','Copertina del piano (visual generato)'),('viva-09','Concept dei device (visual generato, non in vendita)')],
+ chk('https://vivaframe.dariom4tt.workers.dev','Prova la demo'),'Due indirizzi nei file: vivaframe.dariom4tt.workers.dev e vivaassistant.netlify.app. Quale è quello definitivo?'))
+
+pages.append(case('09','Project work ITS · piano pre-lancio · gruppo di 3','Vesù Hostel','Piano social e marketing per un ostello a Napoli',
+ [('Contesto','Ostello da 72 posti letto vicino alla Stazione Centrale, apertura prevista il 1° aprile 2027 (scenario didattico).'),
+  ('Problema','Riempire un nuovo ostello in un mercato con circa 20 ostelli ben recensiti.'),
+  ('Mio contributo',todo('da confermare: quali parti hai scritto')),
+  ('Lavoro realizzato','Piano social su quattro canali, calendario editoriale, rubriche fisse, KPI e budget marketing.'),
+  ('Obiettivo dichiarato · proposta','1.500 iscritti alla newsletter prima dell\'apertura; 30% di prenotazioni dirette entro marzo 2028. Nessun risultato osservato.')],
+ [('vesu-13','Piano social: canali e budget'),('vesu-14','Calendario editoriale'),('vesu-01','Copertina del piano')],
+ ''))
+
+pages.append(case('10','Progetto ITS · internazionalizzazione · a mio nome','PUOK oltre Napoli','Il primo mercato estero di un marchio di panini',
+ [('Contesto','Project work ITS (docente Gelsomina Prositto): portare il marchio PUOK fuori da Napoli.'),
+  ('Problema','All\'estero il marchio deve conquistare fiducia al primo morso: quale mercato e quale prodotto?'),
+  ('Mio contributo','Intero progetto firmato da me: selezione dei mercati, adattamento del menu, lancio, budget e criteri di decisione. '+todo('confermare')),
+  ('Lavoro realizzato','Confronto Spagna, Francia, Germania con punteggio pesato (Spagna 86/100), test con roulotte per sei settimane, menu 4+4, carosello di lancio, budget a fasi.'),
+  ('Obiettivo dichiarato · proposta','Test da 33.000 €; apertura solo con 1.500 acquisti e 20% di ritorni. Scenari e immagini simulati con IA: nessun accordo reale con PUOK.')],
+ [('puok-01','Copertina'),('puok-05','PUOK on the road: sei settimane di test'),('puok-08','Il lancio a Madrid: concept grafico')],
+ '','Dati, calendario e budget sono ipotesi didattiche.'))
+
+pages.append(case('11','Project work ITS · export · piano in 125.000 €','EcoPack Italia','Packaging sostenibile verso Germania e Francia',
+ [('Contesto','PMI di 35 dipendenti e 7 M€ di fatturato, export al 10%; obiettivo 35% in tre anni.'),
+  ('Problema','Scegliere i mercati e organizzare un ufficio export con risorse limitate.'),
+  ('Mio contributo',todo('da confermare: parti scritte e progettate')),
+  ('Lavoro realizzato','Analisi di mercato e rischio paese (fonte SACE), SWOT, ufficio export da 6 persone, canali, strategia commerciale, logistica e budget.'),
+  ('Obiettivo dichiarato · proposta','35% di export in tre anni con 125.000 € l\'anno. Azienda e dati didattici.')],
+ [('eco-01','Copertina'),('eco-04','Analisi dei mercati'),('eco-16','Budget annuale da 125.000 €')],
+ '',''))
+
+pages.append(case('12','Business simulation · piano marketing','BlueShip Yard','Crescere senza svendersi · cantieri navali',
+ [('Contesto','Simulazione didattica: servizio premium per un cantiere navale, 500.000 € di budget, 8% di quota, 35% di margine.'),
+  ('Problema','+20% di fatturato in 12 mesi senza perdere marginalità.'),
+  ('Mio contributo',todo('da confermare')),
+  ('Lavoro realizzato','SWOT, 5 forze di Porter, mappa di posizionamento, value proposition, budget, roadmap, KPI e ROI.'),
+  ('Obiettivo dichiarato · proposta','Posizionamento premium; break-even di marketing a 1,43 M€ di fatturato aggiuntivo. Numeri illustrativi.')],
+ [('blue-01','Copertina'),('blue-06','Matrice percettiva'),('blue-10','Budget da 500.000 €')],
+ '','Versione aggiornata del progetto.'))
+
+pages.append(f'''<section class="pg video"><div class="bigname" style="font-size:330px">VIDEO</div><div class="tag"><b>12</b> / Video</div><h2>Video e backstage</h2><div class="sub">La TV è il lettore · una VHS per ogni video</div>
+<div class="tvwrap"><div class="tv"><i class="ant a1"></i><i class="ant a2"></i><div class="scr"><div class="lb"><img src="{F}old-14.jpg" alt=""></div><span class="osd">▶ PLAY</span></div><div class="kn"><i></i><i></i></div></div>
+<div class="vhs"><div class="lab"><small>VHS 01</small><b>BACKSTAGE<br>FORMA &amp; COLORE</b><span>Shooting · lavoro freelance</span></div></div>
+<div class="vhs empty"><div class="lab"><small>VHS 02</small><b>—</b><span>da aggiungere</span></div></div></div>
+<div class="links" style="margin-top:20px">{chk('https://www.youtube.com/watch?v=ZmxdjST2TAc','▶ Guarda il backstage')}</div>
+<div class="foot tag"><span>Schermo 4:3 con letterbox 16:9 · tolto il sonoro</span><span>Solo i video già pubblicati o verificabili</span></div></section>''')
+
+pages.append(f'''<section class="pg"><div class="tag"><b>13</b> / Altri project work ITS</div><h2>Marketing e analisi</h2><div class="sub">Selezione compatta · lavori di gruppo con dati simulati</div>
+<div class="cols">
+<div class="cell"><h3>Vesuvio Gusto · strategia PLACE</h3><p>Scelta dei canali di vendita per un prodotto gastronomico: confronto economico, vincoli di capacità e pilot di 90 giorni con soglie proposte.<br>{todo("mio contributo")}</p></div>
+<div class="cell"><h3>CRM collaborativo</h3><p>Presentazione su come marketing, vendite e assistenza condividono i dati del cliente, con caso pratico e KPI.<br>{todo("mio contributo")}</p></div></div>
+<div class="cell" style="margin-top:44px"><h3>Nel CV, non nel portfolio</h3><p>Audit di processo (Design &amp; Arredo), analisi cause radice, identikit export (Emirati), reti di vendita, export management. Mostrano metodo, ma non il marketing: li lascerei fuori dalle pagine.</p></div>
+<div class="foot tag"><span>Nomi dei colleghi non pubblicati senza il loro consenso</span><span>Dati simulati, non risultati</span></div></section>''')
+
+pages.append(f'''<section class="pg"><div class="tag"><b>14</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing e comunicazione digitale</div>
+<div class="cols" style="margin-top:60px"><div class="cell"><h3>Email</h3><p>{PRIV['email']}</p></div><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div></div>
+<div class="cell" style="margin-top:44px"><h3>Portfolio online</h3><p>{todo("URL da inserire quando il sito è online")}</p></div>
+<div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
+
+css=open('pdf/portfolio.css').read()
+open('pdf/portfolio.html','w').write(f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Portfolio — Dario Matteucci</title><link rel="stylesheet" href="../system/tokens.css"><style>{css}</style></head><body>{"".join(pages)}</body></html>')

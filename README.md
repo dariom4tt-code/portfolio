@@ -17,3 +17,12 @@ Sito statico (HTML e CSS, nessuna libreria da installare), pubblicato con Cloudf
 ## Provarlo sul computer
 
 Apri `public/index.html` nel browser, oppure `npx wrangler dev`.
+
+## Materiali del portfolio (cartelle fuori da `public/`)
+
+- `cover/` — copertina 1920×1080 generata in canvas (`cover.html`, `cover.js`) e PNG di prova
+- `system/tokens.css` — colori, font e mezzatinta condivisi da sito, PDF e CV
+- `pdf/portfolio.css` + `tools/tools-build-pdf.py` — generano il portfolio PDF 16:9 (`python3 tools/tools-build-pdf.py`, poi `tools/tools-pdf.js` con Playwright)
+- `assets/` — font e immagini dei progetti (versioni web)
+
+Non versionati di proposito (repository pubblico): `private.json` (email e telefono), `cv/` e i PDF generati, le slide K-PART con marchio Würth.
