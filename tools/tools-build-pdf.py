@@ -1,4 +1,4 @@
-import html,json,os
+import html,json,os,re
 PRIV=json.load(open('private.json')) if os.path.exists('private.json') else {'email':'email da inserire','phone':'telefono da inserire'}
 F='../assets/frames/web/'
 def chk(url,label): return f'<a class="btn" href="{url}">{label}</a>'
@@ -34,9 +34,10 @@ def _pres_index():
     items=''.join(f'<div class="prow"><span class="tag"><b>{i+1:02d}</b></span><b class="pn">{t}</b><span class="pd">{d}</span><a class="btn" href="{CANVA[t]}">Apri su Canva</a></div>' for i,(t,d) in enumerate(rows))
     return f'<section class="pg"><div class="tag"><b>·</b> / Presentazioni</div><h2>Tutte le presentazioni</h2><div class="sub">Un clic per vedere ogni presentazione completa · anche dal sito</div><div class="plist">{items}</div><div class="foot tag"><span>Sito: {SITE}</span><span>I link si aprono in Canva</span></div></section>'
 
+ANCH={'VIVA Frame':'#viva','PUOK oltre Napoli':'#puok','AEGIS':'#aegis','K-PART':'#kpart','Casa Vico':'#casa-vico','Origini':'#origini','Vesù Hostel':'#vesu'}
 def _shelf():
     order=SHELF
-    items=''.join(f'<div class="slot">{dvd(t,"%02d"%(i+1),190,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></div>' for i,t in enumerate(order))
+    items=''.join(f'<a class="slot" href="{SITE}{ANCH.get(t,"")}">{dvd(t,"%02d"%(i+1),190,-2 if i%2 else 2)}<div class="tag"><b>{i+1:02d}</b> {t}</div></a>' for i,t in enumerate(order))
     return f'<section class="pg shelf"><div class="tag"><b>·</b> / Scaffale</div><h2>Lavori didattici</h2><div class="sub">Otto progetti ITS · le copertine sono qui, il resto è sul sito</div><div class="row">{items}</div><div class="foot tag"><span>Selezione di lavori</span><span>Ogni progetto continua sul sito</span></div></section>'
 
 pages=[]
@@ -168,7 +169,7 @@ pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Altri project 
 pages.append(f'''<section class="pg"><div class="tag"><b>·</b> / Contatti</div><h2>Parliamone</h2><div class="sub">Marketing digitale e comunicazione visiva</div>
 <a class="contact-big" style="font-size:104px" href="{SITE}"><small>Portfolio online</small>portfolio.dariom4tt.workers.dev ↗</a>
 <a class="contact-big" style="font-size:96px;margin-top:34px" href="mailto:{PRIV['email']}"><small>Email</small>{PRIV['email']}</a>
-<div class="cols" style="margin-top:50px"><div class="cell"><h3>Telefono</h3><p>{PRIV['phone']}</p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div><div class="cell"><h3>Candidato</h3><p>Marketing digitale e comunicazione visiva · agenzie e PMI</p></div></div>
+<div class="cols" style="margin-top:50px"><div class="cell"><h3>Telefono</h3><p><a class="tel" href="tel:{re.sub(r'[^0-9+]','',PRIV['phone'])}">{PRIV['phone']}</a></p></div><div class="cell"><h3>Città</h3><p>Napoli</p></div></div>
 <a class="contactqr" href="{SITE}"><img src="../assets/qr-portfolio.png" alt="QR code del portfolio"><span>Scansiona per il sito</span></a>
 <div class="foot tag"><span>Dario Matteucci</span><span>Portfolio 2026</span></div></section>''')
 
@@ -176,7 +177,7 @@ css=open('pdf/portfolio.css').read()
 
 TEA={'VIVA Frame':("E se l'assistente di un sito vivesse in una stanza 3D?",'Ho sviluppato un prototipo in cui puoi scegliere un personaggio e parlargli dal browser.','▶ Prova VIVA Frame','https://vivaframe.dariom4tt.workers.dev/'),
 'PUOK oltre Napoli':('Un panino napoletano può conquistare Madrid?','Ho proposto sei settimane di test con un food truck prima di valutare l\'apertura di un locale.','▶ Scopri il piano per Madrid',SITE+'#puok'),
-'Casa Vico':('Sempre pieni, ma metà dei guadagni va in commissioni.','Ho progettato il percorso dalla Storia Instagram alla verifica della disponibilità, con logo e sito rifatti con l\'aiuto dell\'IA.','▶ Apri il caso Casa Vico',SITE+'#casa-vico')}
+'Casa Vico':('Come portare chi ti scopre su Instagram a prenotare direttamente?','Ho progettato il percorso dalla Storia Instagram alla pagina della camera, fino alla verifica della disponibilità. Logo e sito sono rifatti con l\'aiuto dell\'IA.','▶ Apri il caso Casa Vico',SITE+'#casa-vico')}
 def teaser(t):
     h,det,lab,url=TEA[t]; i=ORDER.index(t)+1
     return f'''<section class="pg teaser"><div class="tag"><b>{i:02d}</b> / Dal portfolio</div><div class="tdvd">{dvd(t,f"{i:02d}",560,-3)}</div><div class="tcopy"><h2>{h}</h2><p>{det}</p><a class="hookgo tgo" href="{url}">{lab}</a></div></section>'''
@@ -186,28 +187,29 @@ def redl(rows):
 def nb(tag,title,client,line,left_extra,right):
     return f'''<section class="pg nbpg"><div class="tag"><b>·</b> / {tag}</div>
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
-<div class="npage l"><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div>
+<div class="npage l"><div class="rules">{"<b></b>"*17}</div><small>{client}</small><h2>{title}</h2><p>{line}</p>{left_extra}<a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div>
 <div class="npage r">{right}</div></div></section>'''
 QB=f'''<section class="pg nbpg qb"><div class="tag"><b>·</b> / I miei lavori · quaderno</div>
 <div class="nb"><div class="spiral">{'<u></u>'*15}</div>
-<div class="npage l"><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p>
+<div class="npage l"><small>Cliente · palestra di arrampicata a Nola</small><h2>ClimbCity</h2><p>Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»</p><p class="role"><b>Il mio lavoro</b> Logo, identità e contenuti social di lancio.</p>
 <div class="qimgs"><img src="{F}cc-logo.jpg"><img src="{F}cc-pre-20.jpg"><img src="{F}cc-post-2.jpg"></div></div>
-<div class="npage r"><small>Cliente · gelateria</small><h2>Gelavì</h2><p>Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.</p>
+<div class="npage r"><div class="rules">{"<b></b>"*17}</div><small>Cliente · gelateria</small><h2>Gelavì</h2><p>Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.</p><p class="role"><b>Il mio lavoro</b> Logo e identità visiva.</p>
 <img class="glogo" src="{F}gelavi-logo.jpg"><a class="nbtn" href="{SITE}">Sfoglia il quaderno sul sito →</a></div></div></section>'''
 VHS=f'''<section class="pg vhspg"><div class="tag"><b>·</b> / I miei lavori · VHS</div>
 <div class="cassette"><div class="clabel"><img src="{F}vhs-backstage.jpg" alt=""><a class="play" href="{YT}">▶</a></div><div class="creels"><i></i><i></i></div><div class="cfoot"></div></div>
-<div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p>
-<a class="hookgo tgo" href="{YT}">▶ Guarda il video</a><a class="vlink" href="{SITE}">Altri video sul sito →</a></div></section>'''
+<div class="vcopy"><h2>Backstage <em>«Forma &amp; Colore»</em></h2><p>Cliente · salone di parrucchieri</p><p class="vs">Il dietro le quinte dello shooting annuale di un salone: il lavoro del team, la creatività, la cura dei dettagli.</p><p class="vs role2"><b>Il mio lavoro</b> Il video backstage dello shooting.</p>
+<a class="hookgo tgo" href="{YT}">▶ Guarda il video</a><a class="vlink" href="{SITE}#video">Altri video sul sito →</a></div></section>'''
 CHI=f'''<section class="pg chi"><div class="tag"><b>·</b> / Chi sono</div><img class="dmlogo" src="../assets/logo-dm.png" alt=""><img class="dmfoto" src="../assets/foto-dm-pixel.png" alt="Dario Matteucci">
 <h2 class="chih">Dall'e-commerce alla <em>comunicazione visiva</em></h2>
 <div class="chic"><p>Ho lavorato cinque anni nell'e-commerce su Amazon. Nel reparto vendite mi occupavo anche di spedizioni e controllo dei margini. Poi ho gestito l'account di un marchio di ricambi auto, seguendo la ricerca di mercato e la creazione delle schede, dalle foto alle parole chiave.</p>
 <p>Dal 2018 lavoro anche come freelance su identità visive, grafiche per i social e video. All'ITS NewTechSi sto approfondendo marketing e internazionalizzazione.</p>
 <p class="acc">In questo portfolio trovi lavori per clienti, progetti ITS e prototipi digitali.</p></div></section>'''
 def chip(a,b): return f'<span class="chip"><i>{a}</i>{b}</span>'
-TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div><h2>I miei complici digitali</h2><div class="sub">Quello che uso ogni giorno per grafica, video, social e marketplace</div>
+TOOLS=f'''<section class="pg tools"><div class="tag"><b>·</b> / Strumenti</div><h2>I miei complici digitali</h2><div class="sub">Strumenti che uso per grafica, video, social ed e-commerce</div>
 <div class="tgrid"><div class="tcol"><h3>Design e grafica</h3>{chip('Ai','Illustrator')}{chip('Ps','Photoshop')}{chip('Id','InDesign')}{chip('Fg','Figma')}{chip('Ca','Canva')}</div>
 <div class="tcol"><h3>Video editing</h3>{chip('Pr','Premiere Pro')}{chip('Ae','After Effects')}{chip('Cc','CapCut')}</div>
-<div class="tcol"><h3>Social e marketing</h3>{chip('Mb','Meta Business Suite')}{chip('Ig','Instagram')}{chip('Fb','Facebook')}{chip('Tk','TikTok')}{chip('In','LinkedIn')}{chip('Yt','YouTube')}</div>
+<div class="tcol"><h3>Gestione social</h3>{chip('Mb','Meta Business Suite')}</div>
+<div class="tcol"><h3>Dove pubblico</h3>{chip('Ig','Instagram')}{chip('Fb','Facebook')}{chip('Tk','TikTok')}{chip('In','LinkedIn')}{chip('Yt','YouTube')}</div>
 <div class="tcol"><h3>E-commerce</h3>{chip('Am','Amazon Seller Central')}{chip('Xl','Excel')}</div></div>
 </section>'''
 SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><h2>Tre supporti. <em>Tre modi di raccontare.</em></h2>
@@ -215,7 +217,7 @@ SUP=f'''<section class="pg sup"><div class="tag"><b>·</b> / Il portfolio</div><
 <div class="sitem"><div class="mini vh"><div class="vl"></div><i></i><i></i></div><h3>VHS</h3><p>Il video, dal set al montaggio</p></div>
 <div class="sitem"><div class="mini dsc">{dvd("AEGIS","",190,-3)}</div><h3>DVD</h3><p>Otto progetti di marketing, uno per disco</p></div></div></section>'''
 _c,_sh,_ct=pages[0],pages[1],pages[-1]
-pages=[_c,CHI,TOOLS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[QB,VHS,_ct]
+pages=[_c,CHI,QB,VHS,_sh]+[teaser(t) for t in ('VIVA Frame','PUOK oltre Napoli','Casa Vico')]+[TOOLS,_ct]
 _n=len(pages)
 for _i in range(1,_n):
     pages[_i]=pages[_i].replace('<section class="pg',f'<section class="pg',1).rstrip()[:-len('</section>')]+f'<a class="rec" href="{SITE}"><i>●</i> {_i+1:02d}/{_n:02d} <b>▶ Guarda sul sito ↗</b></a></section>'
