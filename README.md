@@ -1,22 +1,33 @@
 # Portfolio di Dario
 
-Sito statico (HTML e CSS, nessuna libreria da installare), pubblicato con Cloudflare Workers.
+Sito one-page in **React + TypeScript + Vite**, animazioni con **GSAP + ScrollTrigger** (scroll nativo), pubblicato come sito statico su Cloudflare Workers.
 
-- `public/index.html` — la pagina; le parti **da completare** sono segnate con il commento `DA COMPLETARE` e appaiono in arancione nel sito
-- `public/style.css` — stile, tema chiaro e scuro, impaginazione per smartphone
-- `public/img/` — immagini dei progetti
-- `wrangler.jsonc` — configurazione di Cloudflare (nome del Worker: `portfolio`)
+## Comandi
 
-## Pubblicazione su Cloudflare (una volta sola)
+```bash
+npm install
+npm run dev        # sviluppo: http://localhost:5173
+npm run build      # controllo TypeScript + build di produzione in dist/
+npm run preview    # anteprima della build: http://localhost:4173
+```
 
-1. Cloudflare → **Workers & Pages → Create → Import a repository**, scegli `dariom4tt-code/portfolio`.
-2. Nome del progetto: **portfolio** (l'indirizzo diventa `portfolio.<tuo-sottodominio>.workers.dev`).
-3. Build command: vuoto. Deploy command: `npx wrangler deploy`.
-4. Da lì ogni modifica su `main` viene pubblicata da sola.
+## Struttura
 
-## Provarlo sul computer
+- `src/data/site.ts` — **tutti i contenuti**: testi, immagini, ruolo personale, stato del progetto, link. Un campo `null` non viene mostrato (nessun "link da inserire" pubblico). `documents.cvPdf` attiva "Scarica il CV".
+- `src/components/` — `Hero` (prima schermata), `DvdCase` (custodia CSS 3D a livelli), `Header`, `sections/` (Chi sono, Quaderno, Video, Progetti, CV, Contatti)
+- `src/animations/heroTimeline.ts` — timeline legata allo scroll: rotazione → apertura → disco → primo progetto. Versioni desktop/telefono con `gsap.matchMedia`; con movimento ridotto nessuna sequenza.
+- `src/scenes/` — il palco unico: `layout.ts` (lunghezza di ogni scena e delle transizioni), `Stage.tsx` (scroll nativo con palco fisso, scena attiva, transizione a retino, binario numerato), `nav.ts` (menu e link interni portano alla scena con un avanti veloce; Indietro/Avanti del browser; `#viva`, `#puok`… aprono il caso sullo scaffale)
+- `src/styles/` — token, base e stili per sezione
+- `public/` — immagini, font locali, favicon, `_headers`, `404.html` (copiati così come sono in `dist/`)
+- `legacy/` — il sito statico precedente, tenuto come riferimento
 
-Apri `public/index.html` nel browser, oppure `npx wrangler dev`.
+Anchor condivisi: `#profilo #quaderno #video #progetti #viva #puok #casa-vico #aegis #kpart #origini #vesu #cv #contatti`.
+
+## Pubblicazione su Cloudflare
+
+`wrangler.jsonc` serve la cartella `./dist`. Nelle impostazioni del Worker **portfolio** (Workers Builds):
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
 
 ## Materiali del portfolio (cartelle fuori da `public/`)
 
@@ -27,7 +38,6 @@ Apri `public/index.html` nel browser, oppure `npx wrangler dev`.
 
 Non versionati di proposito (repository pubblico): `private.json` (email e telefono), `cv/` e i PDF generati, le slide K-PART con marchio Würth.
 
-## Prototipo del sito (ramo `prototipo-sito`)
+## Prototipo precedente (ramo `prototipo-sito`)
 
-`public/` contiene il prototipo: apertura del DVD con lo scroll, scaffale dei progetti, caso studio Casa Vico, sezione video con TV CRT e VHS, CV e contatti. Provarlo: `cd public && python3 -m http.server` e aprire http://localhost:8000.
-I video si collegano in `public/js/site.js` (array `V`); i link ai prototipi si inseriscono solo dopo averli verificati.
+Il sito statico pubblicato fino a oggi è in `legacy/` (`legacy/index.html`, `legacy/style.css`, `legacy/js/`); `tools/build-site.py` ora scrive lì.

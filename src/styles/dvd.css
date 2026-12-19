@@ -1,0 +1,78 @@
+/* CUSTODIA DVD · CSS 3D. --w larghezza, --h altezza, --t spessore (proporzioni reali 135 × 190 × 14 mm) */
+.dvd{position:absolute;inset:0;transform-style:preserve-3d;
+  --plastic:linear-gradient(115deg,rgba(255,255,255,.20),rgba(255,255,255,.03) 30%,rgba(255,255,255,0) 62%,rgba(191,216,230,.10));
+  --edge:linear-gradient(90deg,rgba(191,216,230,.30),rgba(242,245,243,.12) 50%,rgba(191,216,230,.26))}
+.dvd__face{position:absolute;inset:0;border-radius:5px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+
+/* retro */
+.dvd__back{transform:translateZ(calc(var(--t) * -.5)) rotateY(180deg);background:#0c1113;border:1px solid rgba(242,245,243,.3)}
+.dvd__backart{position:absolute;inset:6%;display:flex;flex-direction:column;gap:6%}
+.dvd__backart ol,.dvd__liner ol{list-style:none;padding:0;font:700 calc(var(--w) * .085)/1.15 var(--fh);text-transform:uppercase}
+.dvd__backart li span,.dvd__liner li span{font:500 calc(var(--w) * .03) var(--fm);color:var(--accent);margin-right:.8em;vertical-align:middle}
+.dvd__barcode{margin-top:auto;height:12%;width:42%;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px)}
+.dvd__mono{font:500 calc(var(--w) * .032)/1.3 var(--fm);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.dvd__tiny{color:var(--dim);font-size:calc(var(--w) * .026)}
+
+/* vassoio interno: plastica scura, incavo del disco, clip e mozzo */
+.dvd__tray{transform:translateZ(calc(var(--t) * -.5 + 1px));border:1px solid rgba(191,216,230,.28);
+  background:radial-gradient(circle at 50% 50%,transparent 0 41%,rgba(191,216,230,.06) 41.5% 43%,transparent 43.5%),linear-gradient(160deg,#121a1d,#0b1012 60%,#10171a)}
+.dvd__recess{position:absolute;left:50%;top:50%;width:90%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
+  box-shadow:inset 0 0 0 1px rgba(191,216,230,.18),inset 0 8px 24px rgba(0,0,0,.6)}
+.dvd__hub{position:absolute;left:50%;top:50%;width:16%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(rgba(191,216,230,.45) 0 8deg,rgba(191,216,230,.1) 8deg 22.5deg);box-shadow:0 0 0 2px rgba(191,216,230,.25)}
+.dvd__clip{position:absolute;left:4%;width:6%;height:9%;border-radius:2px;background:rgba(191,216,230,.2);border:1px solid rgba(191,216,230,.3)}
+.dvd__clip--a{top:8%}.dvd__clip--b{bottom:8%}
+
+/* dorso e bordi: plastica trasparente */
+.dvd__spine,.dvd__edge{position:absolute;background:var(--edge);border:1px solid rgba(242,245,243,.25);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.dvd__spine{left:0;top:0;width:var(--t);height:100%;transform-origin:0 50%;transform:translateZ(calc(var(--t) * -.5)) rotateY(-90deg);
+  display:grid;place-items:center;overflow:hidden;background:linear-gradient(90deg,#1a2427,#0d1315 45%,#1a2427)}
+.dvd__spine span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font:500 calc(var(--t) * .42) var(--fm);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.dvd__edge--r{left:100%;top:0;width:var(--t);height:100%;transform-origin:0 50%;transform:translateZ(calc(var(--t) * .5)) rotateY(90deg)}
+.dvd__edge--t{left:0;top:0;width:100%;height:var(--t);transform-origin:50% 0;transform:translateZ(calc(var(--t) * -.5)) rotateX(90deg)}
+.dvd__edge--b{left:0;top:100%;width:100%;height:var(--t);transform-origin:50% 0;transform:translateZ(calc(var(--t) * .5)) rotateX(-90deg)}
+
+/* disco */
+.dvd__discmount{position:absolute;left:5%;top:calc(50% - var(--w) * .45);width:90%;aspect-ratio:1;transform-style:preserve-3d;transform:translateZ(calc(var(--t) * -.5 + 3px))}
+.dvd__disc{position:absolute;inset:0;border-radius:50%;will-change:transform;visibility:hidden;
+  background:
+    radial-gradient(circle,transparent 0 7.5%,rgba(242,245,243,.85) 7.5% 8.2%,rgba(191,216,230,.35) 8.2% 15.5%,transparent 15.5%),
+    conic-gradient(from 20deg,#d9e6ea,#9fb6c0 12%,#eaf2ef 22%,#b5d8c4 34%,#8ea4ae 48%,#e6eef0 60%,#a9c8d6 74%,#dbe9df 86%,#d9e6ea);
+  box-shadow:0 0 0 1px rgba(242,245,243,.6),0 10px 30px rgba(0,0,0,.45)}
+.dvd__discart{position:absolute;inset:3%;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle,transparent 0 17%,var(--base) 17.4% 100%);
+  -webkit-mask:radial-gradient(circle,transparent 0 16.5%,#000 17%);mask:radial-gradient(circle,transparent 0 16.5%,#000 17%)}
+.dvd__discart::before{content:"";position:absolute;inset:0;background:var(--dots);background-size:calc(var(--w) * .026) calc(var(--w) * .026);opacity:.75;
+  -webkit-mask:radial-gradient(circle,transparent 0 40%,#000 41% 63%,transparent 63.5% 78%,rgba(0,0,0,.4) 79%);mask:radial-gradient(circle,transparent 0 40%,#000 41% 63%,transparent 63.5% 78%,rgba(0,0,0,.4) 79%)}
+.dvd__disclabel{position:absolute;left:50%;top:21%;transform:translateX(-50%);white-space:nowrap;font:700 calc(var(--w) * .085)/1 var(--fh);text-transform:uppercase;color:var(--ink);letter-spacing:.04em}
+.dvd__discsub{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);white-space:nowrap;font:500 calc(var(--w) * .028) var(--fm);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+
+/* anta frontale: cerniera sul bordo sinistro */
+.dvd__hinge{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(calc(var(--t) * .5))}
+.dvd__front{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:0 50%;will-change:transform}
+.dvd__front-out,.dvd__front-in{background:rgba(12,17,19,.94)}
+.dvd__front-in{transform:rotateY(180deg)}
+.dvd__insert{position:absolute;inset:2.5% 2.5% 2.5% 7%;overflow:hidden;background:var(--base);border-radius:2px}
+.dvd__insert img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.dvd__insert::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,13,14,.95) 0,rgba(10,13,14,.5) 28%,transparent 48%)}
+.dvd__meta{position:absolute;left:8%;right:8%;top:5%;z-index:1;display:flex;align-items:center;gap:.6em;font:500 calc(var(--w) * .03) var(--fm);letter-spacing:.16em;color:var(--ink)}
+.dvd__meta i{width:.8em;height:.8em;background:var(--accent)}
+.dvd__meta span{margin-left:auto}
+.dvd__title{position:absolute;left:8%;right:8%;bottom:6%;z-index:1}
+.dvd__title b{display:block;font:700 calc(var(--w) * .135)/.88 var(--fh);text-transform:uppercase;letter-spacing:.01em}
+.dvd__title i{display:block;width:18%;height:2px;background:var(--accent);margin:7% 0 5%}
+.dvd__title span{display:block;font:500 calc(var(--w) * .03)/1.4 var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.dvd__liner{position:absolute;inset:2.5% 7% 2.5% 2.5%;padding:9%;display:flex;flex-direction:column;gap:7%;background:#0e1416;
+  background-image:var(--dots);background-size:calc(var(--w) * .03) calc(var(--w) * .03);background-blend-mode:normal}
+.dvd__liner::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0e1416 0,rgba(14,20,22,.92) 60%,rgba(14,20,22,.6))}
+.dvd__liner>*{position:relative}
+.dvd__liner .dvd__tiny{margin-top:auto}
+
+/* plastica trasparente sopra l'inserto, con riflesso freddo che scorre */
+.dvd__plastic{position:absolute;inset:0;border-radius:5px;overflow:hidden;background:var(--plastic);
+  box-shadow:inset 0 0 0 1px rgba(242,245,243,.38),inset 0 0 0 3px rgba(191,216,230,.08),inset 0 0 30px rgba(191,216,230,.08)}
+.dvd__plastic::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6.5%;background:linear-gradient(90deg,rgba(191,216,230,.16),rgba(191,216,230,.04));border-right:1px solid rgba(242,245,243,.22)}
+.dvd__plastic--in::before{left:auto;right:0;border-right:0;border-left:1px solid rgba(242,245,243,.22)}
+.dvd__sheen{position:absolute;top:-10%;bottom:-10%;left:30%;width:38%;transform:translateX(-130%) skewX(-14deg);
+  background:linear-gradient(90deg,transparent,rgba(230,242,248,.16) 45%,rgba(255,255,255,.26) 50%,rgba(230,242,248,.12) 56%,transparent)}
+.dvd__liner .dvd__tiny{align-self:flex-start;background:#0e1416;padding:.5em .7em;color:var(--ink)}

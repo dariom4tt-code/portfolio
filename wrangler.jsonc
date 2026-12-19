@@ -1,11 +1,12 @@
 // Portfolio pubblicato su Cloudflare Workers come sito di soli file statici (nessun codice server).
+// Il sito React viene compilato con `npm run build` in ./dist; Cloudflare serve quella cartella.
 // Indirizzo: https://portfolio.<sottodominio>.workers.dev (il nome del Worker è "portfolio").
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "portfolio",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "./public",
+    "directory": "./dist",
     "not_found_handling": "404-page"
   }
 }

@@ -1,0 +1,18 @@
+/* Sistema grafico: stessi valori di system/tokens.css (sito, PDF e CV). Font locali in /public/fonts. */
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url(/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+:root{
+  --base:#0A0D0E; --ink:#F2F5F3; --accent:#A7E8A1;
+  --dim:rgba(242,245,243,.68); --faint:rgba(242,245,243,.42); --line:rgba(242,245,243,.16);
+  --cold:#BFD8E6;
+  --fh:"Barlow Condensed","Arial Narrow",sans-serif; --fb:"Inter",system-ui,sans-serif; --fm:"JetBrains Mono",ui-monospace,monospace;
+  /* retino ordinato: quadrato 6px in cella 8px */
+  --dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='6' height='6' fill='%23A7E8A1'/%3E%3C/svg%3E");
+  --dots-ink:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='5' height='5' fill='%23F2F5F3'/%3E%3C/svg%3E");
+  --pad:clamp(20px,5vw,88px);
+  --head:64px;
+}
