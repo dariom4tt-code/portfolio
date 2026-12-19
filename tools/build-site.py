@@ -1,4 +1,4 @@
-# Genera le pagine progetto del sito e le inserisce in public/index.html tra i marcatori CASI:INIZIO / CASI:FINE.
+# Genera le pagine progetto del sito e le inserisce in legacy/index.html tra i marcatori CASI:INIZIO / CASI:FINE.
 import html,re
 E=html.escape
 def p(id,n,tag,title,sub,tipo,shots,blocks,links,note):
@@ -61,10 +61,10 @@ altri='''<section class="sec" id="altri">
 </section>
 '''
 out='<!-- CASI:INIZIO -->\n'+''.join(S)+altri+'<!-- CASI:FINE -->'
-s=open('public/index.html').read()
+s=open('legacy/index.html').read()
 if 'CASI:INIZIO' in s: s=re.sub(r'<!-- CASI:INIZIO -->.*<!-- CASI:FINE -->',lambda m:out,s,flags=re.S)
 else:
     a=s.index('<!-- CASO STUDIO: CASA VICO -->'); b=s.index('<!-- VIDEO -->')
     s=s[:a]+out+'\n\n'+s[b:]
-open('public/index.html','w').write(s)
+open('legacy/index.html','w').write(s)
 print(len(S),'progetti')
