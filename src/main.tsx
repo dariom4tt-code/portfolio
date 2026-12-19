@@ -8,7 +8,7 @@ import './styles/hero.css';
 import './styles/dvd.css';
 import './styles/sections.css';
 import './styles/notebook.css';
-import './styles/crt.css';
+import './styles/desk.css';
 import './styles/shelf.css';
 import './styles/stage.css';
 

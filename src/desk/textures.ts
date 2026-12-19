@@ -1,0 +1,413 @@
+/*
+ * Texture disegnate in codice (canvas 2D): niente immagini nuove da scaricare.
+ * Copertine DVD della "collana", etichetta della cassetta scritta a mano, fascicolo, quaderno, schermi.
+ * Le copertine servono anche all'HTML (scaffale senza 3D).
+ */
+import { person, profile, projects, videos, cv, type Project } from '../data/site';
+
+const C = { base: '#0A0D0E', ink: '#F2F5F3', acc: '#A7E8A1', dim: 'rgba(242,245,243,.62)', cold: '#BFD8E6' };
+const F = { h: '"Barlow Condensed", "Arial Narrow", sans-serif', b: 'Inter, system-ui, sans-serif', m: '"JetBrains Mono", ui-monospace, monospace', hand: '"Permanent Marker", cursive' };
+
+let fontsReady: Promise<unknown> | null = null;
+export function loadFonts() {
+  fontsReady ??= Promise.all([
+    document.fonts.load(`700 40px ${F.h}`), document.fonts.load(`600 40px ${F.h}`),
+    document.fonts.load(`400 20px ${F.b}`), document.fonts.load(`600 20px ${F.b}`),
+    document.fonts.load(`400 20px ${F.m}`), document.fonts.load(`500 20px ${F.m}`),
+    document.fonts.load(`400 40px ${F.hand}`),
+  ]).catch(() => undefined);
+  return fontsReady;
+}
+
+const imgCache = new Map<string, Promise<HTMLImageElement | null>>();
+export function loadImage(src: string) {
+  if (!imgCache.has(src)) {
+    imgCache.set(src, new Promise((res) => {
+      const i = new Image();
+      i.decoding = 'async';
+      i.onload = () => res(i);
+      i.onerror = () => res(null);
+      i.src = src;
+    }));
+  }
+  return imgCache.get(src)!;
+}
+
+export function canvas(w: number, h: number) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')!] as const;
+}
+
+/** disegna un'immagine come object-fit: cover nel rettangolo dato */
+function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, fx = 0.5, fy = 0.5) {
+  const s = Math.max(w / img.width, h / img.height);
+  const sw = w / s, sh = h / s;
+  g.drawImage(img, (img.width - sw) * fx, (img.height - sh) * fy, sw, sh, x, y, w, h);
+}
+
+/** retino ordinato: quadrati in griglia, con intensità data da una funzione */
+function halftone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cell: number, color: string, amount: (u: number, v: number) => number) {
+  g.fillStyle = color;
+  for (let j = 0; j < h; j += cell) for (let i = 0; i < w; i += cell) {
+    const a = amount(i / w, j / h);
+    if (a <= 0.02) continue;
+    const s = cell * Math.min(1, a) * 0.8;
+    g.fillRect(x + i + (cell - s) / 2, y + j + (cell - s) / 2, s, s);
+  }
+}
+
+/** testo su una riga ridotto finché entra nella larghezza */
+function fit(g: CanvasRenderingContext2D, text: string, font: (px: number) => string, max: number, start: number) {
+  let px = start;
+  g.font = font(px);
+  while (g.measureText(text).width > max && px > 10) { px -= 2; g.font = font(px); }
+  return px;
+}
+
+function grain(g: CanvasRenderingContext2D, w: number, h: number, alpha: number) {
+  const d = g.getImageData(0, 0, w, h);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 255 * alpha;
+    d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
+  }
+  g.putImageData(d, 0, 0);
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/* ------------------------------------------------------------------ copertine DVD */
+
+const coverCache = new Map<string, Promise<HTMLCanvasElement>>();
+
+/** Copertina verticale 135:190, stessa grafica per tutta la collana. */
+export function projectCover(p: Project): Promise<HTMLCanvasElement> {
+  if (!coverCache.has(p.id)) coverCache.set(p.id, drawCover(p));
+  return coverCache.get(p.id)!;
+}
+
+async function drawCover(p: Project) {
+  await loadFonts();
+  const W = 540, H = 760;
+  const [c, g] = canvas(W, H);
+  const n = projects.indexOf(p) + 1;
+  const img = p.cover ? await loadImage(p.cover) : null;
+
+  g.fillStyle = '#0E1416'; g.fillRect(0, 0, W, H);
+
+  // fascia immagine: ritaglio verticale dell'immagine orizzontale del progetto
+  const iy = 56, ih = 430;
+  if (img) {
+    cover(g, img, 0, iy, W, ih, 0.5, 0.45);
+    const fade = g.createLinearGradient(0, iy, 0, iy + ih);
+    fade.addColorStop(0, 'rgba(14,20,22,.35)'); fade.addColorStop(0.55, 'rgba(14,20,22,0)'); fade.addColorStop(1, 'rgba(14,20,22,1)');
+    g.fillStyle = fade; g.fillRect(0, iy, W, ih);
+  } else {
+    // nessuna immagine: titolo come texture a retino
+    halftone(g, 0, iy, W, ih, 12, 'rgba(167,232,161,.55)', (u, v) => 0.9 - Math.hypot(u - 0.55, v - 0.5) * 1.4);
+    g.save(); g.globalAlpha = 0.12; g.fillStyle = C.ink;
+    g.font = `700 210px ${F.h}`; g.textBaseline = 'middle';
+    g.fillText(p.title.toUpperCase(), 20, iy + ih / 2); g.restore();
+  }
+  // retino sulla parte bassa dell'immagine
+  halftone(g, 0, iy + ih - 150, W, 150, 9, 'rgba(10,13,14,.9)', (_u, v) => v * 1.1);
+
+  // testata
+  g.fillStyle = C.base; g.fillRect(0, 0, W, iy);
+  g.fillStyle = C.acc; g.fillRect(28, 24, 10, 10);
+  g.font = `500 15px ${F.m}`; g.fillStyle = C.ink; g.textBaseline = 'middle';
+  g.fillText(`DM · FRAME ${pad2(n)}`, 48, 30);
+  g.textAlign = 'right'; g.fillStyle = C.dim; g.fillText(p.year, W - 28, 30); g.textAlign = 'left';
+
+  // titolo
+  g.textBaseline = 'alphabetic';
+  const words = p.title.toUpperCase();
+  const px = fit(g, words, (s) => `700 ${s}px ${F.h}`, W - 56, 118);
+  g.fillStyle = C.ink;
+  g.fillText(words, 28, H - 150);
+  g.fillStyle = C.acc; g.fillRect(28, H - 132, 64, 4);
+  g.font = `500 17px ${F.m}`; g.fillStyle = C.dim;
+  g.fillText(p.kind.toUpperCase(), 28, H - 98);
+  g.fillText(p.context.toUpperCase().slice(0, 34), 28, H - 72);
+  g.font = `500 64px ${F.m}`; g.fillStyle = 'rgba(167,232,161,.9)'; g.textAlign = 'right';
+  g.fillText(pad2(n), W - 26, H - 160 - px * 0.78);
+  g.textAlign = 'left';
+  if (p.featured) {
+    g.strokeStyle = C.acc; g.lineWidth = 2; g.strokeRect(W - 150, H - 46, 122, 26);
+    g.font = `500 12px ${F.m}`; g.fillStyle = C.acc; g.fillText('IN EVIDENZA', W - 140, H - 28);
+  }
+  g.strokeStyle = 'rgba(242,245,243,.14)'; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2);
+  return c;
+}
+
+/** dorso: titolo in verticale */
+export async function projectSpine(p: Project) {
+  await loadFonts();
+  // orizzontale: sulla faccia laterale della custodia la larghezza corre lungo il lato lungo
+  const [c, g] = canvas(760, 64);
+  g.fillStyle = '#121A1C'; g.fillRect(0, 0, 760, 64);
+  g.fillStyle = p.featured ? C.acc : 'rgba(242,245,243,.3)'; g.fillRect(20, 22, 20, 20);
+  g.font = `700 36px ${F.h}`; g.fillStyle = C.ink; g.textBaseline = 'middle';
+  g.fillText(p.title.toUpperCase(), 60, 34);
+  g.font = `500 18px ${F.m}`; g.fillStyle = C.dim; g.textAlign = 'right';
+  g.fillText(pad2(projects.indexOf(p) + 1), 740, 34);
+  return c;
+}
+
+/* ------------------------------------------------------------------ cassetta VHS */
+
+/** faccia superiore della cassetta (18,7 × 10,3 cm): plastica nera, etichetta scritta a mano, finestre */
+export async function cassetteTop() {
+  await loadFonts();
+  const W = 748, H = 412;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#141617'; g.fillRect(0, 0, W, H);
+  grain(g, W, H, 0.05);
+  // finestra delle bobine
+  g.fillStyle = '#060708'; g.beginPath(); g.roundRect(W / 2 - 150, H - 150, 300, 92, 12); g.fill();
+  for (const x of [W / 2 - 95, W / 2 + 95]) {
+    g.fillStyle = '#2b2f31'; g.beginPath(); g.arc(x, H - 104, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d9dcdc'; g.beginPath(); g.arc(x, H - 104, 13, 0, Math.PI * 2); g.fill();
+  }
+  // etichetta di carta
+  const lx = 70, ly = 34, lw = W - 140, lh = 190;
+  g.fillStyle = '#ECEDE6'; g.fillRect(lx, ly, lw, lh);
+  g.strokeStyle = 'rgba(30,60,90,.22)'; g.lineWidth = 2;
+  for (let y = ly + 70; y < ly + lh - 10; y += 36) { g.beginPath(); g.moveTo(lx + 14, y); g.lineTo(lx + lw - 14, y); g.stroke(); }
+  g.fillStyle = '#C8352E'; g.fillRect(lx, ly, lw, 16);
+  g.font = `500 15px ${F.m}`; g.fillStyle = '#5b6066'; g.fillText('VHS · E-180 · SP', lx + 16, ly + 42);
+  // scritta a pennarello
+  g.save(); g.translate(lx + 40, ly + 128); g.rotate(-0.035);
+  g.font = `400 66px ${F.hand}`; g.fillStyle = '#16181c';
+  g.fillText(videos[0].title, 0, 0);
+  g.font = `400 26px ${F.hand}`; g.fillStyle = '#2b3b8f';
+  g.fillText('backstage · shooting', 8, 44);
+  g.restore();
+  return c;
+}
+
+/** dorso lungo della cassetta, quello che si vede entrando nel lettore */
+export async function cassetteSpine() {
+  await loadFonts();
+  const [c, g] = canvas(748, 100);
+  g.fillStyle = '#141617'; g.fillRect(0, 0, 748, 100);
+  g.fillStyle = '#ECEDE6'; g.fillRect(60, 18, 628, 64);
+  g.save(); g.translate(84, 66); g.rotate(-0.02);
+  g.font = `400 40px ${F.hand}`; g.fillStyle = '#16181c'; g.fillText(videos[0].title, 0, 0);
+  g.restore();
+  return c;
+}
+
+/* ------------------------------------------------------------------ fascicolo */
+
+/** fascicolo aperto visto dall'alto: foto con graffetta a sinistra, scheda dati a destra */
+export async function folderTexture() {
+  await loadFonts();
+  const W = 1200, H = 820;
+  const [c, g] = canvas(W, H);
+  const photo = await loadImage(person.portrait.src);
+  // cartellina
+  g.fillStyle = '#B9C4BF'; g.fillRect(0, 0, W, H);
+  grain(g, W, H, 0.04);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(W / 2 - 3, 0, 6, H);
+  // foglio dati a destra
+  const sx = W / 2 + 40, sy = 46, sw = W / 2 - 90, sh = H - 90;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(sx + 8, sy + 10, sw, sh);
+  g.fillStyle = '#F1F3EF'; g.fillRect(sx, sy, sw, sh);
+  g.fillStyle = '#14201B';
+  g.font = `500 16px ${F.m}`; g.fillText('SCHEDA · PORTFOLIO ' + person.year, sx + 34, sy + 52);
+  g.fillStyle = '#2f7a3a'; g.fillRect(sx + 34, sy + 66, 60, 4);
+  g.fillStyle = '#14201B'; g.font = `700 72px ${F.h}`;
+  g.fillText(person.first.toUpperCase(), sx + 34, sy + 150); g.fillText(person.last.toUpperCase(), sx + 34, sy + 214);
+  g.font = `600 22px ${F.b}`; g.fillStyle = '#2f5a3f';
+  wrap(g, person.role, sx + 34, sy + 262, sw - 68, 28);
+  g.font = `500 15px ${F.m}`; g.fillStyle = '#4A5A53';
+  let y = sy + 340;
+  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, y); y += 34;
+  for (const s of profile.path.slice(0, 4)) {
+    g.fillStyle = '#4A5A53'; g.font = `500 14px ${F.m}`;
+    g.fillText(s.when, sx + 34, y);
+    g.fillStyle = '#14201B'; g.font = `600 18px ${F.b}`;
+    g.fillText(s.where, sx + 140, y);
+    y += 40;
+  }
+  // timbro
+  g.save(); g.translate(sx + sw - 150, sy + sh - 90); g.rotate(-0.16);
+  g.strokeStyle = 'rgba(47,122,58,.75)'; g.lineWidth = 4; g.strokeRect(-90, -30, 180, 60);
+  g.font = `500 18px ${F.m}`; g.fillStyle = 'rgba(47,122,58,.85)'; g.textAlign = 'center'; g.fillText('CHI SONO', 0, 7);
+  g.restore();
+  // foto a sinistra, leggermente ruotata, con graffetta
+  g.save(); g.translate(W / 4 + 10, H / 2 + 6); g.rotate(-0.05);
+  const pw = 400, ph = 520;
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-pw / 2 + 10, -ph / 2 + 12, pw, ph);
+  g.fillStyle = '#F4F5F1'; g.fillRect(-pw / 2, -ph / 2, pw, ph);
+  if (photo) { g.filter = 'grayscale(1) contrast(1.08)'; cover(g, photo, -pw / 2 + 18, -ph / 2 + 18, pw - 36, ph - 90, 0.5, 0.3); g.filter = 'none'; }
+  g.font = `400 30px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(person.name, -pw / 2 + 26, ph / 2 - 26);
+  // graffetta
+  g.strokeStyle = '#9AA6AB'; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.roundRect(-40, -ph / 2 - 30, 44, 110, 22); g.stroke();
+  g.beginPath(); g.roundRect(-30, -ph / 2 - 14, 26, 80, 13); g.stroke();
+  g.restore();
+  return c;
+}
+
+function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    const t = line ? line + ' ' + w : w;
+    if (g.measureText(t).width > max && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t;
+  }
+  if (line) g.fillText(line, x, y);
+  return y;
+}
+
+/* ------------------------------------------------------------------ quaderno */
+
+export async function notebookCover() {
+  await loadFonts();
+  const W = 640, H = 860;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#22302B'; g.fillRect(0, 0, W, H);
+  grain(g, W, H, 0.05);
+  halftone(g, 0, 0, W, H, 14, 'rgba(167,232,161,.10)', (u, v) => (u + v) * 0.6 - 0.25);
+  // etichetta adesiva
+  g.save(); g.translate(W / 2, H * 0.42); g.rotate(0.025);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-206, -106, 420, 228);
+  g.fillStyle = '#EEF1EC'; g.fillRect(-210, -114, 420, 228);
+  g.font = `400 70px ${F.hand}`; g.fillStyle = '#14201B'; g.textAlign = 'center';
+  g.fillText('Quaderno', 0, -6);
+  g.font = `400 30px ${F.hand}`; g.fillStyle = '#2b3b8f';
+  g.fillText('lavori per clienti', 0, 52);
+  g.restore();
+  g.font = `500 18px ${F.m}`; g.fillStyle = 'rgba(242,245,243,.6)'; g.textAlign = 'left';
+  g.fillText('CLIMBCITY · GELAVÌ', 46, H - 54);
+  // fori della spirale
+  for (let y = 40; y < H - 20; y += 46) { g.fillStyle = '#0A0D0E'; g.beginPath(); g.arc(30, y, 7, 0, Math.PI * 2); g.fill(); }
+  return c;
+}
+
+/* ------------------------------------------------------------------ monitor CRT */
+
+export async function monitorScreen() {
+  await loadFonts();
+  const W = 640, H = 480;
+  const [c, g] = canvas(W, H);
+  const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
+  bg.addColorStop(0, '#0d2014'); bg.addColorStop(1, '#030806');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.font = `500 22px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
+  const lines = [
+    'C:\\PORTFOLIO> type cv.txt', '',
+    person.name.toUpperCase(),
+    person.role.toUpperCase().slice(0, 40), '',
+    '> ESPERIENZA',
+    ...cv.experience.slice(0, 3).map((e) => `  ${e.when}  ${e.what}`.slice(0, 44)),
+    '', '> FORMAZIONE',
+    ...cv.education.slice(0, 2).map((e) => `  ${e.when}  ${e.what}`.slice(0, 44)),
+    '', 'C:\\PORTFOLIO> _',
+  ];
+  lines.forEach((l, i) => g.fillText(l, 34, 48 + i * 26));
+  g.shadowBlur = 0;
+  for (let y = 0; y < H; y += 4) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y, W, 2); }
+  return c;
+}
+
+/* ------------------------------------------------------------------ superfici */
+
+export function deskTexture() {
+  const W = 1024, H = 512;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#1A2023'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) {
+    const y = Math.random() * H;
+    g.strokeStyle = `rgba(${Math.random() > 0.5 ? '255,255,255' : '0,0,0'},${0.015 + Math.random() * 0.03})`;
+    g.lineWidth = 1 + Math.random() * 3;
+    g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= W; x += 64) g.lineTo(x, y + Math.sin(x * 0.01 + i) * 3);
+    g.stroke();
+  }
+  grain(g, W, H, 0.035);
+  return c;
+}
+
+/** muro a retino: punti verdi più fitti al centro, come lo sfondo della prima schermata */
+export function wallTexture() {
+  const W = 1024, H = 640;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#0B1011'; g.fillRect(0, 0, W, H);
+  halftone(g, 0, 0, W, H, 10, 'rgba(167,232,161,.55)', (u, v) => 0.62 - Math.hypot((u - 0.68) * 1.5, (v - 0.52) * 1.2));
+  halftone(g, 0, 0, W, H, 14, 'rgba(242,245,243,.05)', (u) => u * 0.8);
+  return c;
+}
+
+export function backdropTexture() {
+  const W = 1024, H = 512;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#0A0D0E'; g.fillRect(0, 0, W, H);
+  halftone(g, 0, 0, W, H, 12, 'rgba(167,232,161,.28)', (u, v) => 0.5 - Math.hypot((u - 0.32) * 1.6, (v - 0.55) * 1.4));
+  return c;
+}
+
+/* ------------------------------------------------------------------ schermo TV (animato) */
+
+export class TvScreen {
+  readonly canvas: HTMLCanvasElement;
+  private g: CanvasRenderingContext2D;
+  private noise: HTMLCanvasElement;
+  private poster: HTMLImageElement | null = null;
+  constructor() {
+    [this.canvas, this.g] = canvas(512, 384);
+    const [n] = canvas(128, 96);
+    this.noise = n;
+    void loadImage(videos[0].poster.src).then((i) => { this.poster = i; });
+    void loadFonts();
+  }
+  /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro */
+  draw(on: number, stat: number, playing: boolean, t: number) {
+    const { g } = this, W = 512, H = 384;
+    g.fillStyle = '#050708'; g.fillRect(0, 0, W, H);
+    if (playing) return;
+    if (on > 0) {
+      // l'immagine si apre da una riga orizzontale
+      const open = Math.min(1, on * 1.4);
+      const h = Math.max(2, H * open);
+      g.save(); g.beginPath(); g.rect(0, (H - h) / 2, W, h); g.clip();
+      if (this.poster && on > 0.5) {
+        g.globalAlpha = Math.min(1, (on - 0.5) * 3);
+        cover(g, this.poster, 0, 0, W, H);
+        g.globalAlpha = 1;
+      }
+      if (stat > 0.01) {
+        const ng = this.noise.getContext('2d')!;
+        const d = ng.createImageData(128, 96);
+        for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+        ng.putImageData(d, 0, 0);
+        g.globalAlpha = stat; g.imageSmoothingEnabled = false;
+        g.drawImage(this.noise, 0, 0, W, H);
+        g.globalAlpha = 1;
+      }
+      for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, W, 1); }
+      if (on > 0.9) {
+        g.font = `500 18px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 6;
+        g.fillText('CH 03 · VHS', 22, 36);
+        if (Math.floor(t * 1.4) % 2 === 0) g.fillText('▶ PLAY', W - 110, 36);
+        g.shadowBlur = 0;
+      }
+      g.restore();
+      if (open < 1) { g.fillStyle = 'rgba(230,255,235,.9)'; g.fillRect(0, H / 2 - 1, W, 2); }
+    }
+    // riflesso sul vetro
+    const r = g.createLinearGradient(0, 0, W, H);
+    r.addColorStop(0, 'rgba(191,216,230,.10)'); r.addColorStop(0.4, 'rgba(191,216,230,0)');
+    g.fillStyle = r; g.fillRect(0, 0, W, H);
+  }
+}
+
+export function vcrDisplay(text: string, on: boolean) {
+  const [c, g] = canvas(256, 64);
+  g.fillStyle = '#050706'; g.fillRect(0, 0, 256, 64);
+  g.font = `500 26px ${F.m}`; g.fillStyle = on ? C.acc : 'rgba(167,232,161,.25)';
+  g.shadowColor = C.acc; g.shadowBlur = on ? 8 : 0;
+  g.fillText(text, 16, 42);
+  return c;
+}
