@@ -16,6 +16,7 @@ npm run preview    # anteprima della build: http://localhost:4173
 - `src/data/site.ts` — **tutti i contenuti**: testi, immagini, ruolo personale, stato del progetto, link. Un campo `null` non viene mostrato (nessun "link da inserire" pubblico). `documents.cvPdf` attiva "Scarica il CV".
 - `src/components/` — `Hero` (prima schermata), `DvdCase` (custodia CSS 3D a livelli), `Header`, `sections/` (Chi sono, Quaderno, Video, Progetti, CV, Contatti)
 - `src/animations/heroTimeline.ts` — timeline legata allo scroll: rotazione → apertura → disco → primo progetto. Versioni desktop/telefono con `gsap.matchMedia`; con movimento ridotto nessuna sequenza.
+- `src/scenes/` — il palco unico: `layout.ts` (lunghezza di ogni scena e delle transizioni), `Stage.tsx` (scroll nativo con palco fisso, scena attiva, transizione a retino, binario numerato), `nav.ts` (menu e link interni portano alla scena con un avanti veloce; Indietro/Avanti del browser; `#viva`, `#puok`… aprono il caso sullo scaffale)
 - `src/styles/` — token, base e stili per sezione
 - `public/` — immagini, font locali, favicon, `_headers`, `404.html` (copiati così come sono in `dist/`)
 - `legacy/` — il sito statico precedente, tenuto come riferimento

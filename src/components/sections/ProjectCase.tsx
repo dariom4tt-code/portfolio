@@ -5,10 +5,10 @@ const teamLabel = (p: Project) => p.teamNote ?? null;
 
 export function ProjectCase({ p, n }: { p: Project; n: number }) {
   return (
-    <article className={`case${p.featured ? ' case--feat' : ''}`} id={p.id} aria-labelledby={`${p.id}-h`}>
+    <article className="case" aria-labelledby={`${p.id}-h`}>
       <header className="case__head">
         <p className="label"><span className="acc">{String(n).padStart(2, '0')}</span> / {p.kind} · {p.year}</p>
-        <h3 id={`${p.id}-h`}>{p.title}</h3>
+        <h2 id={`${p.id}-h`}>{p.title}</h2>
         <ul className="tags" aria-label="Tipo di lavoro">
           <li>{p.context}</li>
           {teamLabel(p) && <li>{teamLabel(p)}</li>}

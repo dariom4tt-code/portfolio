@@ -1,4 +1,5 @@
 import { gsap, ScrollTrigger, MQ } from '../lib/gsap';
+import { seg } from '../scenes/layout';
 
 export interface HeroRefs {
   section: HTMLElement;
@@ -62,9 +63,8 @@ export function createHeroTimeline(r: HeroRefs): { playToDisc: () => void } {
     const tl = gsap.timeline({
       defaults: { ease: 'none' },
       scrollTrigger: {
-        trigger: r.section,
-        start: 'top top',
-        end: 'bottom bottom',
+        start: () => seg('top').start,
+        end: () => seg('top').end,
         scrub: 0.7,
         invalidateOnRefresh: true,
       },
@@ -123,7 +123,7 @@ export function createHeroTimeline(r: HeroRefs): { playToDisc: () => void } {
       const html = document.documentElement;
       html.style.scrollBehavior = 'auto';
       gsap.to(window, {
-        scrollTo: at, duration: 2.6, ease: 'power1.inOut',
+        scrollTo: { y: at, autoKill: true }, duration: 2.4, ease: 'power1.inOut',
         onComplete: () => { html.style.scrollBehavior = ''; },
         onInterrupt: () => { html.style.scrollBehavior = ''; },
       });

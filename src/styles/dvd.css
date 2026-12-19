@@ -44,7 +44,7 @@
   -webkit-mask:radial-gradient(circle,transparent 0 16.5%,#000 17%);mask:radial-gradient(circle,transparent 0 16.5%,#000 17%)}
 .dvd__discart::before{content:"";position:absolute;inset:0;background:var(--dots);background-size:calc(var(--w) * .026) calc(var(--w) * .026);opacity:.75;
   -webkit-mask:radial-gradient(circle,transparent 0 40%,#000 41% 63%,transparent 63.5% 78%,rgba(0,0,0,.4) 79%);mask:radial-gradient(circle,transparent 0 40%,#000 41% 63%,transparent 63.5% 78%,rgba(0,0,0,.4) 79%)}
-.dvd__disclabel{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:700 calc(var(--w) * .13)/1 var(--fh);color:var(--ink);letter-spacing:.04em}
+.dvd__disclabel{position:absolute;left:50%;top:21%;transform:translateX(-50%);white-space:nowrap;font:700 calc(var(--w) * .085)/1 var(--fh);text-transform:uppercase;color:var(--ink);letter-spacing:.04em}
 .dvd__discsub{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);white-space:nowrap;font:500 calc(var(--w) * .028) var(--fm);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 
 /* anta frontale: cerniera sul bordo sinistro */

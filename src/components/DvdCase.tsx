@@ -1,5 +1,7 @@
 import { forwardRef } from 'react';
-import { person } from '../data/site';
+import { person, projects } from '../data/site';
+
+const first = projects[0]; // il disco porta il primo progetto
 
 /**
  * Custodia DVD trasparente in CSS 3D. Ogni parte è un livello distinto, animato da heroTimeline:
@@ -43,8 +45,8 @@ export const DvdCase = forwardRef<HTMLDivElement>(function DvdCase(_props, ref) 
       <div className="dvd__discmount">
         <div className="dvd__disc">
           <div className="dvd__discart">
-            <span className="dvd__disclabel">DM</span>
-            <span className="dvd__discsub">Portfolio · {person.year}</span>
+            <span className="dvd__disclabel">{first.title}</span>
+            <span className="dvd__discsub">01 · {first.kind}</span>
           </div>
         </div>
       </div>

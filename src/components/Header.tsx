@@ -20,7 +20,7 @@ export function Header() {
       <a className="head__logo" href="#top" aria-label="Dario Matteucci, inizio pagina">DM</a>
       <nav className={`head__nav${open ? ' is-open' : ''}`} id="menu" aria-label="Sezioni">
         <ul>
-          {nav.map((n) => <li key={n.href}><a href={n.href} onClick={() => setOpen(false)}>{n.label}</a></li>)}
+          {nav.map((n) => <li key={n.href}><a href={n.href} data-navlink onClick={() => setOpen(false)}>{n.label}</a></li>)}
         </ul>
       </nav>
       <a className="btn btn--fill head__work" href="#progetti">Vedi i lavori</a>

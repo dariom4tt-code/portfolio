@@ -3,6 +3,7 @@ import { useGSAP } from '../lib/gsap';
 import { createHeroTimeline } from '../animations/heroTimeline';
 import { DvdCase } from './DvdCase';
 import { person, projects, documents } from '../data/site';
+import { Scene } from '../scenes/Scene';
 
 const first = projects[0]; // VIVA Frame: primo progetto della sequenza
 
@@ -30,13 +31,13 @@ export function Hero() {
   const viva = first.links[0];
 
   return (
-    <section className="hero" id="top" ref={section} aria-labelledby="hero-title">
+    <Scene id="top" label="Apertura" className="hero" ref={section} flush>
       <div className="hero__pin" ref={pin}>
         <div className="hero__dots" aria-hidden="true" />
 
         <div className="hero__copy" ref={copy}>
           <p className="label"><span className="acc">■</span> {person.city} · Portfolio {person.year}</p>
-          <h1 id="hero-title" className="hero__name">
+          <h1 id="hero-title" className="hero__name" tabIndex={-1} data-scene-title>
             <span>{person.first}</span> <span>{person.last}</span>
           </h1>
           <p className="hero__role">{person.role}</p>
@@ -79,6 +80,6 @@ export function Hero() {
           <a className="hero__skip" href={`#${first.id}`}>Salta a {first.title} <span aria-hidden="true">→</span></a>
         </div>
       </div>
-    </section>
+    </Scene>
   );
 }

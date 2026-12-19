@@ -1,0 +1,92 @@
+/* VHS + CRT · la sezione è alta, la scena resta ferma mentre la timeline scorre */
+.crt__pin{position:relative;height:100%;overflow:hidden;display:grid;grid-template-columns:minmax(280px,.75fr) 1.6fr;align-items:center;
+  gap:clamp(24px,4vw,64px);padding:calc(var(--head) + 2svh) var(--pad) 3svh;isolation:isolate}
+/* fondale con retino vicino al televisore */
+.crt__pin::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 45% 55% at 66% 50%,rgba(191,216,230,.09),transparent 70%)}
+.crt__pin::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--dots);background-size:8px 8px;opacity:.16;
+  -webkit-mask:radial-gradient(ellipse 40% 50% at 64% 48%,#000 0,rgba(0,0,0,.4) 50%,transparent 75%);mask:radial-gradient(ellipse 40% 50% at 64% 48%,#000 0,rgba(0,0,0,.4) 50%,transparent 75%)}
+.crt__copy .shead h2{font-size:clamp(48px,6vw,104px)}
+.crt__actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.crt__hint{margin-top:22px;color:var(--faint)}
+.is-playing .crt__hint{visibility:hidden}
+
+.crt__set{position:relative;width:min(100%,calc((100svh - var(--head) - 12svh) * 1.18),900px);justify-self:center;--u:calc(min(100%, 900px) / 100)}
+.crt__floor{position:absolute;left:-8%;right:-8%;bottom:-6%;height:18%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent);filter:blur(8px);z-index:-1}
+
+/* televisore: scocca con retino a pixel, vetro curvo che fa da maschera */
+.tv{position:relative;width:80%;z-index:2}
+.tv__shell{position:relative;display:grid;grid-template-columns:1fr 15%;gap:3%;padding:4.5%;border-radius:22px 22px 14px 14px;
+  background:linear-gradient(160deg,#2A3533,#161E1D 55%,#0F1514);box-shadow:inset 0 2px 0 rgba(242,245,243,.12),inset 0 -6px 18px rgba(0,0,0,.5),0 30px 60px rgba(0,0,0,.5)}
+.tv__shell::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--dots-ink);background-size:6px 6px;opacity:.10;
+  -webkit-mask:linear-gradient(160deg,#000,transparent 70%);mask:linear-gradient(160deg,#000,transparent 70%)}
+.tv__shell::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--dots);background-size:8px 8px;opacity:.14;
+  -webkit-mask:linear-gradient(0deg,#000,transparent 45%);mask:linear-gradient(0deg,#000,transparent 45%)}
+.tv__bezel{position:relative;padding:4%;border-radius:18px;background:#0B1010;box-shadow:inset 0 0 0 2px #1E2826,inset 0 8px 20px rgba(0,0,0,.8)}
+.tv__glass{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:12% / 14%;background:#050707;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.9);isolation:isolate}
+.tv__content{position:absolute;left:0;right:0;top:50%;aspect-ratio:16/9;transform:translateY(-50%);background:#000}
+.tv__content img,.tv__content iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+.tv__content img{filter:saturate(.85) contrast(1.05)}
+.tv__scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.tv__glare{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(ellipse 70% 50% at 30% 18%,rgba(230,242,248,.14),transparent 60%),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55));}
+.tv__noise{position:absolute;inset:-50%;pointer-events:none;opacity:0;visibility:hidden;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 .92 0 0 0 0 .9 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.crt.is-live .tv__noise{animation:crt-noise .5s steps(5) infinite}
+@keyframes crt-noise{0%{transform:translate(0,0)}20%{transform:translate(-8%,6%)}40%{transform:translate(6%,-10%)}60%{transform:translate(-4%,12%)}80%{transform:translate(10%,-4%)}100%{transform:translate(0,0)}}
+.tv__off{position:absolute;inset:0;background:#050707}
+.tv__line{position:absolute;left:0;right:0;top:50%;height:100%;margin-top:-50%;background:linear-gradient(#fff,#cfe9e0);opacity:0;visibility:hidden;pointer-events:none;
+  transform-origin:50% 50%;box-shadow:0 0 30px #fff}
+.tv__osd{position:absolute;left:7%;top:8%;font:500 clamp(10px,1.1vw,14px) var(--fm);letter-spacing:.16em;color:var(--accent);text-shadow:0 0 8px rgba(167,232,161,.6);visibility:hidden;opacity:0}
+.tv__play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 24px;
+  background:rgba(10,13,14,.78);border:2px solid var(--accent);color:var(--accent);font:700 clamp(18px,2vw,26px) var(--fh);letter-spacing:.1em;text-transform:uppercase;
+  visibility:hidden;opacity:0;cursor:pointer}
+.tv__play:hover{background:var(--accent);color:var(--base)}
+.tv__panel{display:flex;flex-direction:column;align-items:center;gap:10%;padding-top:10%}
+.tv__knob{width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4A5654,#141A19 70%);box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 0 0 2px #2b3533;position:relative}
+.tv__knob::after{content:"";position:absolute;left:47%;top:8%;width:6%;height:34%;background:#9fb0ab;border-radius:2px}
+.tv__knob--s{width:46%}
+.tv__grille{flex:1;width:70%;min-height:30px;background:repeating-linear-gradient(0deg,#0A0E0E 0 3px,#253130 3px 6px);border-radius:4px}
+/* quando il video parte: niente sovrapposizioni sul vetro */
+.is-playing .tv__noise,.is-playing .tv__scan,.is-playing .tv__glare,.is-playing .tv__off,.is-playing .tv__line,.is-playing .tv__osd{display:none}
+
+/* videoregistratore: la cassetta scende nella fessura */
+.vcr{position:relative;margin-top:-1%;height:calc(var(--u) * 11);min-height:52px;border-radius:6px;z-index:1;
+  background:linear-gradient(180deg,#232D2B,#121817);box-shadow:inset 0 2px 0 rgba(242,245,243,.1),0 20px 40px rgba(0,0,0,.5);
+  display:flex;align-items:center;gap:4%;padding:0 4%}
+.vcr__slot{position:absolute;right:5%;top:-1px;width:38%;height:16%;background:#050707;border-radius:0 0 3px 3px;perspective:300px}
+.vcr__flap{position:absolute;inset:0;background:#1A2321;transform-origin:50% 0}
+.vcr__display{font:500 clamp(10px,1vw,13px) var(--fm);letter-spacing:.14em;color:#5A6B66;background:#060909;padding:6px 10px;border-radius:3px}
+.vcr__led{width:8px;height:8px;border-radius:50%;background:#2A3532}
+.tape{position:absolute;right:5%;bottom:100%;width:38%;aspect-ratio:187/103;overflow:hidden;z-index:3;will-change:transform}
+.tape__body{position:absolute;inset:0;border-radius:4px;background:linear-gradient(180deg,#1C1F20,#0C0E0F);box-shadow:inset 0 0 0 1px rgba(242,245,243,.12);will-change:transform}
+.tape__label{position:absolute;left:7%;right:7%;top:9%;height:34%;background:var(--ink);color:var(--base);padding:2% 4%;display:flex;flex-direction:column;justify-content:center}
+.tape__label small{font:500 calc(var(--u) * 1.05) var(--fm);letter-spacing:.14em;color:#2f7a3a}
+.tape__label b{font:700 calc(var(--u) * 2.8)/1 var(--fh);text-transform:uppercase}
+.tape__win{position:absolute;left:24%;right:24%;bottom:14%;height:28%;border-radius:4px;background:#050707;box-shadow:inset 0 0 0 1px rgba(242,245,243,.15);display:flex;justify-content:space-around;align-items:center}
+.tape__win i{width:26%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#d9e2df 0 20deg,#0a0d0e 20deg 60deg);opacity:.7}
+
+/* telefono */
+@media (max-width:820px){
+  .crt__pin{grid-template-columns:1fr;align-content:center;gap:18px;padding-top:calc(var(--head) + 8px)}
+  .crt__copy .shead{margin-bottom:10px}
+  .crt__copy .shead h2{font-size:clamp(40px,12vw,60px);margin:8px 0 4px}
+  .crt__copy .shead__sub{font-size:18px}
+  .crt__actions .btn{font-size:16px;padding:9px 14px;min-height:44px}
+  .crt__hint{display:none}
+  .crt__set{width:100%;--u:calc(min(100vw - 2 * var(--pad), 900px) / 100)}
+  .tv{width:86%}
+  .tv__shell{border-radius:14px;padding:4%}
+  .tv__bezel{border-radius:10px}
+}
+@media (max-width:820px) and (max-height:700px){ .crt__copy .shead__sub{display:none} }
+
+/* movimento ridotto: nessuna sequenza, televisore acceso con il fotogramma */
+@media (prefers-reduced-motion:reduce){
+  .crt__pin{position:relative;height:auto;padding:clamp(88px,13vh,160px) var(--pad)}
+  .tape{display:none}
+  .tv__off,.tv__line,.tv__noise{display:none}
+  .tv__osd,.tv__play{visibility:visible;opacity:1}
+  .vcr__led{background:var(--accent)}
+  .crt__hint{display:none}
+}

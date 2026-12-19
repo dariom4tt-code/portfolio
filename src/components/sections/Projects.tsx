@@ -1,19 +1,182 @@
-import { projects } from '../../data/site';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { projects, statusLabel, type Project } from '../../data/site';
+import { gsap, useGSAP, MQ, prefersReduced } from '../../lib/gsap';
+import { Scene } from '../../scenes/Scene';
+import { seg } from '../../scenes/layout';
+import { navigate, onProjectRequest } from '../../scenes/nav';
 import { SectionHead } from './SectionHead';
 import { ProjectCase } from './ProjectCase';
 
-/* Versione base: casi in evidenza e altri progetti, ognuno con il proprio anchor. Lo scaffale DVD arriva dopo la revisione. */
-export function Projects() {
-  const feat = projects.filter((p) => p.featured);
-  const rest = projects.filter((p) => !p.featured);
+const pad = (n: number) => String(n).padStart(2, '0');
+const featured = projects.filter((p) => p.featured);
+const others = projects.filter((p) => !p.featured);
+const order = [...featured, ...others];
+
+/** frase sul contributo: personale solo se confermata, altrimenti dichiarata come lavoro del gruppo/progetto */
+function contributionLine(p: Project): { label: string; text: string } {
+  if (p.contribution) return { label: 'Il mio contributo', text: p.contribution };
+  if (p.team === 'gruppo' || p.team === 'coppia') return { label: `Realizzato dal gruppo · ${p.teamNote}`, text: p.delivered };
+  return { label: 'Realizzato nel progetto', text: p.delivered };
+}
+
+function Cover({ p, n }: { p: Project; n: number }) {
   return (
-    <section className="sec" id="progetti" aria-labelledby="progetti-h">
-      <div id="progetti-h"><SectionHead n="04" label="Progetti" title="Progetti in evidenza" sub="Casi ITS, prototipi e proposte: obiettivi dichiarati, non risultati osservati" /></div>
-      {feat.map((p) => <ProjectCase key={p.id} p={p} n={projects.indexOf(p) + 1} />)}
-      <h3 className="sec__h3">Altri progetti</h3>
-      <div className="more">
-        {rest.map((p) => <ProjectCase key={p.id} p={p} n={projects.indexOf(p) + 1} />)}
+    <div className="pcase__cover">
+      {p.cover ? <img src={p.cover} alt="" width={1100} height={619} loading="lazy" decoding="async" /> : <div className="pcase__type">{p.title}</div>}
+      <div className="pcase__meta"><span>{pad(n)}</span><span>{p.year}</span></div>
+      <div className="pcase__title"><b>{p.title}</b><span>{p.kind}</span></div>
+    </div>
+  );
+}
+
+/**
+ * Scaffale DVD. I dorsi sono schede (frecce, Home, Fine). Selezionando un dorso la custodia corrispondente
+ * arriva in primo piano e copertina, testo e pulsanti cambiano insieme. "Apri il caso" apre il pannello
+ * dettagli: Escape, ritorno del focus, link diretto (#viva…), Indietro/Avanti e chiusura quando si cambia scena.
+ */
+export function Projects() {
+  const [sel, setSel] = useState(order[0].id);
+  const [open, setOpen] = useState<string | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const caseRef = useRef<HTMLDivElement>(null);
+  const info = useRef<HTMLDivElement>(null);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const prevSel = useRef(sel);
+
+  const p = projects.find((x) => x.id === sel)!;
+  const n = projects.indexOf(p) + 1;
+  const c = contributionLine(p);
+  const link = p.links[0];
+
+  // entrata dei dorsi all'inizio della scena
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(`${MQ.desktop}, ${MQ.mobile}`, () => {
+      gsap.fromTo('.spine__in', { yPercent: 70, autoAlpha: 0 }, {
+        yPercent: 0, autoAlpha: 1, stagger: 0.05, ease: 'power2.out',
+        scrollTrigger: { start: () => seg('progetti').start - 40, end: () => seg('progetti').start + (seg('progetti').end - seg('progetti').start) * 0.45, scrub: 0.5, invalidateOnRefresh: true },
+      });
+    });
+  }, { scope: root });
+
+  // la custodia scelta esce dallo scaffale e arriva in primo piano
+  useLayoutEffect(() => {
+    if (prevSel.current === sel) return;
+    const dir = order.findIndex((x) => x.id === sel) > order.findIndex((x) => x.id === prevSel.current) ? 1 : -1;
+    prevSel.current = sel;
+    if (prefersReduced()) return;
+    gsap.fromTo(caseRef.current, { rotationY: -80 * dir, y: 60, x: 80 * dir, autoAlpha: 0.3 }, { rotationY: 0, y: 0, x: 0, autoAlpha: 1, duration: 0.6, ease: 'power3.out' });
+    gsap.fromTo(info.current!.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.04, ease: 'power2.out', clearProps: 'transform' });
+  }, [sel]);
+
+  // richieste dal router: aprire un caso o chiudere il pannello
+  useEffect(() => onProjectRequest((id) => {
+    if (id) {
+      const a = document.activeElement as HTMLElement | null;
+      opener.current = a && a !== document.body && !dlg.current?.contains(a) ? a : null;
+      setSel(id);
+      setOpen(id);
+    } else setOpen(null);
+  }), []);
+
+  useEffect(() => {
+    const d = dlg.current!;
+    if (open) {
+      if (!d.open) d.showModal();
+      d.scrollTop = 0;
+      document.documentElement.classList.add('is-locked');
+    } else if (d.open) {
+      d.close();
+    }
+  }, [open]);
+
+  const onClosed = () => {
+    document.documentElement.classList.remove('is-locked');
+    const back = opener.current && document.contains(opener.current) && !opener.current.closest('[inert]')
+      ? opener.current : root.current?.querySelector<HTMLElement>('.pinfo__open');
+    back?.focus({ preventScroll: true });
+    setOpen(null);
+  };
+  const close = () => {
+    if (location.hash === `#${open}`) history.replaceState(null, '', '#progetti');
+    setOpen(null);
+  };
+
+  const onTabKey = (e: React.KeyboardEvent, i: number) => {
+    const k = e.key;
+    const j = k === 'ArrowRight' || k === 'ArrowDown' ? i + 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? i - 1 : k === 'Home' ? 0 : k === 'End' ? order.length - 1 : null;
+    if (j === null) return;
+    e.preventDefault();
+    const t = order[(j + order.length) % order.length];
+    setSel(t.id);
+    document.getElementById(t.id)?.focus();
+  };
+
+  const openCase = (id: string) => navigate(`#${id}`, { push: true });
+  const dp = open ? projects.find((x) => x.id === open) : null;
+
+  return (
+    <Scene id="progetti" label="Progetti" className="shelf" ref={root}>
+      <SectionHead n="04" label="Progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
+
+      <div className="shelf__top">
+        <div className="pinfo" ref={info} role="tabpanel" id="shelf-panel" aria-labelledby={sel} data-enter>
+          <p className="label"><span className="acc">{pad(n)}</span> / {p.kind} · {p.year}</p>
+          <h3>{p.title}</h3>
+          <ul className="tags" aria-label="Tipo di lavoro">
+            <li>{p.context}</li>
+            {p.teamNote && <li>{p.teamNote}</li>}
+            <li className="tags__status">{statusLabel[p.status]}</li>
+          </ul>
+          <p className="pinfo__line"><b className="label">L'idea</b> {p.idea}</p>
+          <p className="pinfo__line"><b className={`label${p.contribution ? ' acc' : ''}`}>{c.label}</b> {c.text}</p>
+          <p className="pinfo__cta">
+            <button type="button" className="btn btn--fill pinfo__open" onClick={() => openCase(p.id)}>Apri il caso</button>
+            {link && <a className="btn" href={link.url} target="_blank" rel="noopener">{link.label} <span aria-hidden="true">↗</span></a>}
+          </p>
+        </div>
+        <div className="pstage" data-enter aria-hidden="true">
+          <div className="pcase" ref={caseRef}>
+            <i className="pcase__spine"><span>{p.title}</span></i>
+            <Cover p={p} n={n} />
+            <i className="pcase__plastic" />
+          </div>
+          <i className="pstage__shadow" />
+        </div>
       </div>
-    </section>
+
+      <div className="shelf__row" data-enter>
+        <div className="shelf__spines" role="tablist" aria-label="Scaffale dei progetti">
+          {order.map((x, i) => (
+            <button key={x.id} id={x.id} role="tab" type="button" aria-selected={x.id === sel} aria-controls="shelf-panel"
+              tabIndex={x.id === sel ? 0 : -1} className={`spine${x.featured ? ' spine--feat' : ''}${i === featured.length ? ' spine--gap' : ''}`}
+              onClick={() => setSel(x.id)} onKeyDown={(e) => onTabKey(e, i)}>
+              <span className="spine__in">
+                <small>{pad(projects.indexOf(x) + 1)}</small>
+                <b>{x.title}</b>
+                {x.featured && <i aria-hidden="true" />}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="shelf__legend label" aria-hidden="true"><i /> In evidenza · gli altri progetti restano sullo scaffale</p>
+      </div>
+
+      {createPortal(<dialog className="cdlg" ref={dlg} aria-labelledby={dp ? `${dp.id}-h` : undefined}
+        onClose={onClosed} onCancel={(e) => { e.preventDefault(); close(); }}
+        onClick={(e) => { if (e.target === dlg.current) close(); }}>
+        {dp && (
+          <div className="cdlg__in">
+            <div className="cdlg__bar">
+              <span className="label acc">Caso {pad(projects.indexOf(dp) + 1)} / {pad(projects.length)}</span>
+              <button type="button" className="btn btn--ghost cdlg__x" onClick={close}>Chiudi <span aria-hidden="true">✕</span></button>
+            </div>
+            <ProjectCase p={dp} n={projects.indexOf(dp) + 1} />
+          </div>
+        )}
+      </dialog>, document.body)}
+    </Scene>
   );
 }

@@ -1,6 +1,5 @@
 *,*::before,*::after{box-sizing:border-box;margin:0}
-html{background:var(--base);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html{background:var(--base);-webkit-text-size-adjust:100%}
 body{background:var(--base);color:var(--ink);font:400 17px/1.55 var(--fb);overflow-x:clip;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit}

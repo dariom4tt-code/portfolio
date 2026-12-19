@@ -77,11 +77,13 @@ export const profile = {
   note: 'Le schede Amazon originali non sono più recuperabili e le stime interne non sono pubblicabili: qui sono descritte responsabilità, non cifre.',
 };
 
+/** Colori campionati dai file dei loghi (non inventati). */
 export const notebook = [
   {
     id: 'climbcity', title: 'ClimbCity', client: 'Cliente · palestra di arrampicata a Nola',
     idea: 'Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»',
     contribution: 'Logo, identità e social di lancio.',
+    colors: [{ hex: '#FC7C0F', name: 'Arancio' }, { hex: '#FFFFFF', name: 'Bianco' }],
     shots: [
       { src: '/img/p/cc-logo.jpg', alt: 'Logo ClimbCity', w: 800, h: 1000 },
       { src: '/img/p/cc-pre-20.jpg', alt: 'Post social ClimbCity prima del lancio', w: 400, h: 500 },
@@ -92,6 +94,7 @@ export const notebook = [
     id: 'gelavi', title: 'Gelavì', client: 'Cliente · gelateria',
     idea: "Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.",
     contribution: 'Logo e identità visiva.',
+    colors: [{ hex: '#D2A779', name: 'Sabbia' }, { hex: '#F27E81', name: 'Rosa' }, { hex: '#FFFFFF', name: 'Bianco' }],
     shots: [{ src: '/img/p/gelavi-logo.jpg', alt: 'Logo Gelavì', w: 1000, h: 866 }],
   },
 ];
