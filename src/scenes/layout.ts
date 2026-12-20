@@ -11,7 +11,7 @@ export const SCENES: SceneDef[] = [
   { id: 'quaderno', label: 'Quaderno', body: { d: 1.8, m: 1.8 } },
   { id: 'video', label: 'Video', body: { d: 1.5, m: 1.4 } },
   { id: 'progetti', label: 'Progetti', body: { d: 0.9, m: 0.9 } },
-  { id: 'cv', label: 'Curriculum', body: { d: 1.4, m: 2 } },
+  { id: 'cv', label: 'Curriculum', body: { d: 2.2, m: 2.6 } },
   { id: 'contatti', label: 'Contatti', body: { d: 0.5, m: 0.5 } },
 ];
 

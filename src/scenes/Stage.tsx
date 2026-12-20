@@ -80,8 +80,8 @@ export function Stage({ children }: { children: ReactNode }) {
           defaults: { ease: 'none' },
           scrollTrigger: { start: () => stage.segs[i].end, end: () => stage.segs[i + 1].start, scrub: 0.4, invalidateOnRefresh: true },
         });
-        // dalla prima schermata: la custodia viene verso di noi e sparisce mentre il muro esplode
-        if (i === 0) tl.to(A.querySelector('.scene__inner'), { scale: 1.18, opacity: 0, duration: 0.32, ease: 'power2.in' }, 0);
+        // dalla prima schermata: la custodia sparisce subito, così si vede la camera entrare nel buco
+        if (i === 0) tl.to(A.querySelector('.scene__inner'), { scale: 1.12, opacity: 0, duration: 0.18, ease: 'power2.in' }, 0);
         else tl.to(A.querySelector('.scene__inner'), { yPercent: -4, opacity: 0, duration: 0.4, ease: 'power1.in' }, 0);
         tl
           .fromTo(wipe, { '--d': '0px' }, { '--d': '13px', duration: 0.5, ease: 'power2.in' }, 0)

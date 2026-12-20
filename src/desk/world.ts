@@ -65,6 +65,9 @@ export function bendLeaf(l: Leaf, angle: number) {
   l.geo.computeVertexNormals();
 }
 
+/** pezzi che si staccano dal buco: posizione di partenza, velocità, rotazione, forma */
+export interface Debris { mesh: THREE.InstancedMesh; pos: THREE.Vector3[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; size: THREE.Vector3[]; start: number[] }
+
 export interface World {
   scene: THREE.Scene;
   key: THREE.DirectionalLight;
@@ -77,7 +80,10 @@ export interface World {
   notebook: { group: THREE.Group; leaves: Leaf[]; hinge: THREE.Vector3 };
   dvds: { id: string; mesh: THREE.Group; rest: { pos: THREE.Vector3; rot: THREE.Euler } }[];
   dvdArea: THREE.Vector3;
-  wall: { mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; start: number[]; center: THREE.Vector3 };
+  wall: {
+    mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; start: number[]; near: number[]; center: THREE.Vector3;
+    shards: Debris; sparks: { points: THREE.Points; base: Float32Array; vel: Float32Array; start: Float32Array; mat: THREE.PointsMaterial };
+  };
   anchors: Record<string, THREE.Vector3>;
 }
 
@@ -236,6 +242,30 @@ export function buildWorld(mobile: boolean): World {
   kb.add(keys);
   scene.add(kb);
 
+  /* ---- mouse con tappetino, a destra della tastiera ---- */
+  const pad = shadow(new THREE.Mesh(rbox(18, 0.4, 15, 0.2), std('#111719', 0.9)), false, true);
+  pad.position.set(91, 0.2, 4);
+  pad.rotation.y = -0.1;
+  scene.add(pad);
+  const mouse = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), std('#C9CFCC', 0.5));
+  shell.scale.set(3.1, 1.7, 5.2);
+  shell.position.y = 0.4;
+  const split = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 2.6), std('#8f9895', 0.6));
+  split.position.set(0, 2.05, -2.6);
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 16), std('#3a4245', 0.4));
+  wheel.rotation.z = Math.PI / 2;
+  wheel.position.set(0, 2.05, -2.2);
+  mouse.add(shadow(shell), split, wheel);
+  mouse.position.set(91, 0.4, 5);
+  mouse.rotation.y = -0.18;
+  scene.add(mouse);
+  // filo: dal mouse dietro la tastiera, verso il monitor
+  const cable = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(90.2, 0.9, 0), new THREE.Vector3(89, 0.4, -6), new THREE.Vector3(84, 0.4, -12), new THREE.Vector3(74, 0.4, -16), new THREE.Vector3(66, 0.6, -24),
+  ]);
+  scene.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(cable, 40, 0.22, 6), std('#C9CFCC', 0.6)), true, false));
+
   /* ---- fascicolo aperto con foto e dati ---- */
   const folderTop = new THREE.MeshStandardMaterial({ color: '#B9C4BF', roughness: 0.85 });
   const folder = shadow(new THREE.Mesh(new THREE.BoxGeometry(46, 0.6, 31.4), [std('#9DA9A4', 0.9), std('#9DA9A4', 0.9), folderTop, std('#9DA9A4', 0.9), std('#9DA9A4', 0.9), std('#9DA9A4', 0.9)]));
@@ -330,7 +360,7 @@ export function buildWorld(mobile: boolean): World {
   });
 
   /* ---- parete a retino davanti alla camera della prima schermata: copre tutta la vista ---- */
-  const cols = mobile ? 24 : 40, rows = mobile ? 26 : 24;
+  const cols = mobile ? 40 : 64, rows = mobile ? 36 : 40;
   const W = 200, H = 130, bw = W / cols, bh = H / rows;
   // il disegno a retino copre il centro (104 × 56, quello che vede la camera); fuori si ripete a specchio
   const TW = 104, TH = 56;
@@ -349,7 +379,11 @@ export function buildWorld(mobile: boolean): World {
   mesh.frustumCulled = false;
   const base: THREE.Matrix4[] = [], vel: THREE.Vector3[] = [], spin: THREE.Vector3[] = [], start: number[] = [];
   const center = new THREE.Vector3(0, 40, 176);
-  const R = 36; // raggio del buco
+  // buco frastagliato: raggio di base con punte irregolari (più piccolo della vista, così si vede il bordo)
+  const R = 16;
+  const lobes = Array.from({ length: 4 }, () => [2 + Math.floor(Math.random() * 6), Math.random() * 6.28, 2 + Math.random() * 3]);
+  const holeR = (a: number) => R + lobes.reduce((acc, [f, ph, amp]) => acc + Math.sin(a * f + ph) * amp, 0);
+  const near: number[] = [];
   let n = 0;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     // il bordo del buco è irregolare: la distanza dal centro ha un po' di rumore
@@ -358,16 +392,55 @@ export function buildWorld(mobile: boolean): World {
     base.push(m);
     mesh.setMatrixAt(n, m);
     iuv.set([(x - bw / 2) / TW + 0.5, (y - bh / 2) / TH + 0.5, bw / TW, bh / TH], n * 4);
-    const d = Math.hypot(x, y * 1.15) + (Math.random() - 0.5) * 6;
-    // dentro il buco i pezzi partono dal centro verso fuori; fuori dal buco restano fermi
-    start.push(d < R ? (d / R) * 0.55 : 2);
+    const d = Math.hypot(x, y), lim = holeR(Math.atan2(y, x));
+    // dentro il buco i pezzi partono dal centro verso fuori; fuori restano fermi ma tremano se sono vicini
+    start.push(d < lim ? (d / lim) * 0.5 : 2);
+    near.push(Math.max(0, 1 - Math.max(0, d - lim) / 30));
     const out = new THREE.Vector3(x, y, 0).normalize();
-    vel.push(new THREE.Vector3(out.x * (14 + Math.random() * 30), out.y * (10 + Math.random() * 24) + 8, -(70 + Math.random() * 110)));
-    spin.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(8));
+    // verso la camera e verso l'esterno, come una parete sfondata dall'altra parte
+    vel.push(new THREE.Vector3(out.x * (30 + Math.random() * 60), out.y * (24 + Math.random() * 50), 30 + Math.random() * 90));
+    spin.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(10));
     n++;
   }
   brick.setAttribute('iuv', new THREE.InstancedBufferAttribute(iuv, 4));
   scene.add(mesh);
+
+  // schegge sottili che escono dal buco
+  const nShards = mobile ? 220 : 480;
+  const shardMat = new THREE.MeshStandardMaterial({ color: '#5f7a72', roughness: 0.5, metalness: 0.2, emissive: '#A7E8A1', emissiveIntensity: 0.06 });
+  const shardMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shardMat, nShards);
+  shardMesh.frustumCulled = false;
+  const shards: Debris = { mesh: shardMesh, pos: [], vel: [], spin: [], size: [], start: [] };
+  for (let i = 0; i < nShards; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * holeR(a) * 1.08;
+    shards.pos.push(new THREE.Vector3(center.x + Math.cos(a) * r, center.y + Math.sin(a) * r, center.z + (Math.random() - 0.5) * 2));
+    const out = 0.6 + Math.random() * 1.4;
+    shards.vel.push(new THREE.Vector3(Math.cos(a) * (20 + r * 3) * out, Math.sin(a) * (16 + r * 3) * out, 20 + Math.random() * 120));
+    shards.spin.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(14));
+    // lame sottili: lunghe, strette, piatte
+    shards.size.push(new THREE.Vector3(0.6 + Math.random() * 3.6, 0.15 + Math.random() * 0.7, 0.12 + Math.random() * 0.25));
+    shards.start.push((r / R) * 0.45 + Math.random() * 0.08);
+    m4.makeScale(0, 0, 0);
+    shardMesh.setMatrixAt(i, m4);
+  }
+  scene.add(shardMesh);
+
+  // scintille verdi
+  const nSparks = mobile ? 160 : 360;
+  const sBase = new Float32Array(nSparks * 3), sVel = new Float32Array(nSparks * 3), sStart = new Float32Array(nSparks);
+  for (let i = 0; i < nSparks; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * R * 1.2;
+    sBase.set([center.x + Math.cos(a) * r, center.y + Math.sin(a) * r, center.z + 1], i * 3);
+    const v = 30 + Math.random() * 90;
+    sVel.set([Math.cos(a) * v, Math.sin(a) * v, 10 + Math.random() * 80], i * 3);
+    sStart[i] = Math.random() * 0.6;
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sBase), 3));
+  const sparkMat = new THREE.PointsMaterial({ color: '#C9F5C4', size: 0.55, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  sparks.frustumCulled = false;
+  scene.add(sparks);
 
   const anchors = {
     wall: center.clone(),
@@ -386,7 +459,7 @@ export function buildWorld(mobile: boolean): World {
     folder,
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea,
-    wall: { mesh, base, vel, spin, start, center },
+    wall: { mesh, base, vel, spin, start, near, center, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
     anchors,
   };
 }

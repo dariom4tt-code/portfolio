@@ -384,14 +384,18 @@ function initials(name: string) {
   return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^(.)(.)$/, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase());
 }
 
+/** tempi dello schermo nel tratto del curriculum (0 → 1): caricamento, poi una pagina per tipo di programma */
+export const MONITOR = { load: [0.04, 0.26] as [number, number], pages: [0.3, 0.97] as [number, number] };
+
 /**
  * Schermo del monitor, disegnato a ogni passo dello scroll:
- * prima il prompt che carica i "complici digitali", poi le tessere dei programmi, una alla volta.
+ * prima il prompt che carica i "complici digitali", poi una pagina per ogni tipo di programma,
+ * con le tessere che compaiono una alla volta.
  */
 export class MonitorScreen {
   readonly canvas: HTMLCanvasElement;
   private g: CanvasRenderingContext2D;
-  private items = tools.flatMap((t) => t.items);
+  private count = tools.reduce((n, t) => n + t.items.length, 0);
   constructor() { [this.canvas, this.g] = canvas(800, 600); }
 
   draw(p: number) {
@@ -401,16 +405,15 @@ export class MonitorScreen {
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
-    const load = Math.min(1, Math.max(0, (p - 0.08) / 0.3));
-    const grid = Math.min(1, Math.max(0, (p - 0.4) / 0.4));
-    if (grid <= 0) {
+    const [l0, l1] = MONITOR.load, [p0, p1] = MONITOR.pages;
+    const load = Math.min(1, Math.max(0, (p - l0) / (l1 - l0)));
+    if (p < p0) {
       g.font = `500 26px ${F.m}`;
       const cmd = 'C:\\PORTFOLIO> apri complici_digitali';
-      const typed = Math.round(cmd.length * Math.min(1, p / 0.08 + 0.35));
-      g.fillText(cmd.slice(0, typed), 40, 70);
+      g.fillText(cmd.slice(0, Math.round(cmd.length * Math.min(1, 0.35 + p / l0))), 40, 70);
       g.fillText(person.name.toUpperCase(), 40, 140);
       g.fillStyle = 'rgba(167,232,161,.7)';
-      g.fillText(`${this.items.length} programmi · ${tools.length} attività`, 40, 176);
+      g.fillText(`${this.count} programmi · ${tools.length} tipi`, 40, 176);
       g.fillStyle = C.acc;
       g.fillText('CARICAMENTO', 40, 280);
       g.strokeStyle = C.acc; g.lineWidth = 2; g.strokeRect(40, 300, W - 80, 36);
@@ -419,24 +422,50 @@ export class MonitorScreen {
       g.fillText(`${Math.round(load * 100)}%`, 40, 386);
       g.fillRect(40, 420, 16, 26);
     } else {
-      g.font = `600 24px ${F.m}`;
-      g.fillText('> COMPLICI DIGITALI', 36, 50);
-      const cols = 5, m = 36, gap = 14, tw = (W - 2 * m - gap * (cols - 1)) / cols, th = 108;
-      const shown = Math.ceil(this.items.length * grid);
-      this.items.forEach((name, i) => {
+      const span = (p1 - p0) / tools.length;
+      const idx = Math.min(tools.length - 1, Math.floor((p - p0) / span));
+      const local = Math.min(1, (p - p0 - idx * span) / span);
+      const group = tools[idx];
+      // intestazione: tipo di programma e pagina
+      g.font = `600 22px ${F.m}`;
+      g.fillText('> COMPLICI DIGITALI', 36, 48);
+      g.textAlign = 'right'; g.fillStyle = 'rgba(167,232,161,.75)';
+      g.fillText(`PAGINA ${idx + 1}/${tools.length}`, W - 36, 48);
+      g.textAlign = 'left'; g.fillStyle = C.acc;
+      g.font = `700 54px ${F.h}`;
+      g.fillText(group.group.toUpperCase(), 36, 112);
+      g.fillRect(36, 128, 64, 4);
+      // tessere: compaiono nella prima metà della pagina
+      const n = group.items.length, cols = Math.min(3, n), rows = Math.ceil(n / cols);
+      const gap = 18, tw = Math.min(220, (W - 72 - gap * (cols - 1)) / cols), th = rows > 1 ? 150 : 190;
+      const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = 160 + (rows > 1 ? 0 : 40);
+      const shown = Math.ceil(n * Math.min(1, local / 0.45));
+      group.items.forEach((name, i) => {
         if (i >= shown) return;
-        const x = m + (i % cols) * (tw + gap), y = 76 + Math.floor(i / cols) * (th + 10);
+        const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
         g.shadowBlur = 0;
-        g.strokeStyle = 'rgba(167,232,161,.55)'; g.lineWidth = 2;
-        g.strokeRect(x, y, tw, th);
+        g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 2; g.strokeRect(x, y, tw, th);
         g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(x, y, tw, th);
-        g.shadowBlur = 8; g.fillStyle = C.acc;
-        g.font = `700 44px ${F.h}`; g.textAlign = 'center';
-        g.fillText(initials(name), x + tw / 2, y + 54);
-        fit(g, name, (v) => `500 ${v}px ${F.m}`, tw - 14, 16);
-        g.fillText(name, x + tw / 2, y + th - 18);
+        g.shadowBlur = 8; g.fillStyle = C.acc; g.textAlign = 'center';
+        g.font = `700 ${th > 160 ? 76 : 62}px ${F.h}`;
+        g.fillText(initials(name), x + tw / 2, y + th * 0.56);
+        fit(g, name, (v) => `500 ${v}px ${F.m}`, tw - 18, 19);
+        g.fillText(name, x + tw / 2, y + th - 20);
         g.textAlign = 'left';
       });
+      // indicatore delle pagine
+      g.shadowBlur = 0;
+      tools.forEach((_, i) => {
+        g.fillStyle = i === idx ? C.acc : 'rgba(167,232,161,.25)';
+        g.fillRect(W / 2 - tools.length * 14 + i * 28, H - 40, 18, 6);
+      });
+      // cambio pagina: una banda luminosa scende sullo schermo
+      if (local < 0.12 && idx > 0) {
+        const y = (local / 0.12) * H;
+        const band = g.createLinearGradient(0, y - 60, 0, y);
+        band.addColorStop(0, 'rgba(167,232,161,0)'); band.addColorStop(1, 'rgba(167,232,161,.35)');
+        g.fillStyle = band; g.fillRect(0, y - 60, W, 60);
+      }
     }
     g.shadowBlur = 0;
     for (let y = 0; y < H; y += 4) { g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(0, y, W, 2); }
@@ -461,12 +490,12 @@ export function deskTexture() {
   return c;
 }
 
-/** muro a retino: punti verdi più fitti al centro, come lo sfondo della prima schermata */
+/** muro a retino: punti verdi più fitti a destra (dietro la custodia), appena accennati dietro il testo */
 export function wallTexture() {
   const W = 1024, H = 640;
   const [c, g] = canvas(W, H);
   g.fillStyle = '#0B1011'; g.fillRect(0, 0, W, H);
-  halftone(g, 0, 0, W, H, 10, 'rgba(167,232,161,.55)', (u, v) => 0.62 - Math.hypot((u - 0.68) * 1.5, (v - 0.52) * 1.2));
+  halftone(g, 0, 0, W, H, 10, 'rgba(167,232,161,.55)', (u, v) => Math.max(0.16, 0.62 - Math.hypot((u - 0.68) * 1.5, (v - 0.52) * 1.2)));
   halftone(g, 0, 0, W, H, 14, 'rgba(242,245,243,.05)', (u) => u * 0.8);
   return c;
 }
@@ -475,7 +504,7 @@ export function backdropTexture() {
   const W = 1024, H = 512;
   const [c, g] = canvas(W, H);
   g.fillStyle = '#0A0D0E'; g.fillRect(0, 0, W, H);
-  halftone(g, 0, 0, W, H, 12, 'rgba(167,232,161,.28)', (u, v) => 0.5 - Math.hypot((u - 0.32) * 1.6, (v - 0.55) * 1.4));
+  halftone(g, 0, 0, W, H, 12, 'rgba(167,232,161,.1)', (u, v) => 0.5 - Math.hypot((u - 0.32) * 1.6, (v - 0.55) * 1.4));
   return c;
 }
 

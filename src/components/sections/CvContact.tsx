@@ -24,7 +24,7 @@ export function CvScene() {
             </p>
           )}
         </div>
-        {has3d && <p className="label cvs__hint" aria-hidden="true">Scorri: sul monitor compaiono i complici digitali</p>}
+        {has3d && <p className="label cvs__hint" aria-hidden="true">Scorri: sul monitor i complici digitali, divisi per tipo</p>}
         <div className={`tools${has3d ? ' sr' : ''}`} id="strumenti" data-enter>
           <h3 className="label acc">Complici digitali, per attività</h3>
           {tools.map((g) => (

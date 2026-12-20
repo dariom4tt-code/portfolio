@@ -115,28 +115,60 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const onDvd = (e: Event) => { selected = (e as CustomEvent<string>).detail; placeDvds(); };
   placeDvds(true);
 
-  /* ---- parete: al centro si apre un buco, i pezzi volano dentro la stanza ---- */
+  /* ---- parete: trema mentre il DVD si apre, poi al centro si apre un buco e i pezzi volano verso la camera ---- */
   const tmp = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler() };
+  // tempi nel tratto della prima scena (0 → 1): il tremore accompagna l'apertura dell'anta, lo scoppio segue
+  const SHAKE: [number, number] = [0.3, 0.52], BURST: [number, number] = [0.5, 0.86];
   let lastWall = -1;
-  const wallAt = (e: number) => {
-    if (Math.abs(e - lastWall) < 1e-4) return;
-    lastWall = e;
-    const wm = W.wall;
-    wm.base.forEach((b, i) => {
-      const k = range(e, wm.start[i], wm.start[i] + 0.45);
-      if (k <= 0 && e > 0) return;
-      b.decompose(tmp.p, tmp.q, tmp.s);
+  /** b: avanzamento dello scoppio (0 → 1); shake: ampiezza del tremore; now: per il tremore nel tempo */
+  const wallAt = (b: number, shake: number, now: number) => {
+    const key = b + shake * 1000;
+    if (shake <= 0 && Math.abs(key - lastWall) < 1e-4) return false;
+    lastWall = key;
+    const wm = W.wall, tt = now / 1000;
+    wm.base.forEach((m, i) => {
+      const k = range(b, wm.start[i], wm.start[i] + 0.5);
+      m.decompose(tmp.p, tmp.q, tmp.s);
       if (k > 0) {
         const v = wm.vel[i], sp = wm.spin[i], kk = k * k;
-        tmp.p.x += v.x * k; tmp.p.y += v.y * k - 60 * kk; tmp.p.z += v.z * k;
+        tmp.p.x += v.x * k; tmp.p.y += v.y * k - 30 * kk; tmp.p.z += v.z * k;
         tmp.e.set(sp.x * k, sp.y * k, sp.z * k);
         tmp.q.setFromEuler(tmp.e);
-        tmp.s.multiplyScalar(1 - smooth(range(k, 0.55, 1)));
+        tmp.s.multiplyScalar(1 - smooth(range(k, 0.5, 1)));
+      } else if (shake > 0 && wm.near[i] > 0) {
+        // i mattoni vicini al futuro buco vibrano e sporgono un poco
+        const a = shake * wm.near[i];
+        tmp.p.x += Math.sin(tt * 41 + i * 1.7) * 0.25 * a;
+        tmp.p.y += Math.cos(tt * 37 + i * 2.3) * 0.25 * a;
+        tmp.p.z += (Math.sin(i * 12.9898) * 0.5 + 0.5) * 1.4 * a;
       }
       tmp.m.compose(tmp.p, tmp.q, tmp.s);
       wm.mesh.setMatrixAt(i, tmp.m);
     });
     wm.mesh.instanceMatrix.needsUpdate = true;
+    // schegge
+    const d = wm.shards;
+    d.pos.forEach((p0, i) => {
+      const k = range(b, d.start[i], d.start[i] + 0.55);
+      if (k <= 0 || k >= 1) { tmp.m.makeScale(0, 0, 0); d.mesh.setMatrixAt(i, tmp.m); return; }
+      const v = d.vel[i], sp = d.spin[i];
+      tmp.p.set(p0.x + v.x * k, p0.y + v.y * k - 24 * k * k, p0.z + v.z * k);
+      tmp.e.set(sp.x * k, sp.y * k, sp.z * k);
+      tmp.q.setFromEuler(tmp.e);
+      tmp.s.copy(d.size[i]).multiplyScalar(smooth(range(k, 0, 0.08)) * (1 - smooth(range(k, 0.7, 1))));
+      tmp.m.compose(tmp.p, tmp.q, tmp.s);
+      d.mesh.setMatrixAt(i, tmp.m);
+    });
+    d.mesh.instanceMatrix.needsUpdate = true;
+    // scintille
+    const sp = wm.sparks, pos = sp.points.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < sp.start.length; i++) {
+      const k = range(b, sp.start[i], sp.start[i] + 0.4);
+      pos.setXYZ(i, sp.base[i * 3] + sp.vel[i * 3] * k, sp.base[i * 3 + 1] + sp.vel[i * 3 + 1] * k - 10 * k * k, sp.base[i * 3 + 2] + sp.vel[i * 3 + 2] * k);
+    }
+    pos.needsUpdate = true;
+    sp.mat.opacity = b > 0 && b < 1 ? Math.sin(Math.PI * Math.min(1, b * 1.4)) : 0;
+    return true;
   };
 
   /* ---- quaderno: la copertina si apre e i fogli girano seguendo lo scroll ---- */
@@ -263,7 +295,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     if (w.a === 0 && w.b === 1) {
       // dalla parete: la camera aspetta che si apra il buco, ci passa dentro dritta, poi scende sul fascicolo
       const B = shotOf(1);
-      const t = range(w.t, 0.16, 1);
+      const t = w.t;
       const through = new THREE.Vector3(A.pos.x, A.pos.y, W.wall.center.z - 40);
       if (t < 0.45) {
         const k = ease(t / 0.45);
@@ -279,7 +311,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       }
     } else if (w.a === w.b) {
       // carrello lento dentro la scena
-      const k = w.a === 0 ? 0 : 1 - 0.06 * w.p;
+      const k = w.a === 0 ? 1 : 1 - 0.06 * w.p;
       cam.pos.copy(A.pos).sub(A.look).multiplyScalar(k).add(A.look);
       cam.look.copy(A.look); cam.sx = A.sx; cam.sy = A.sy;
     } else {
@@ -292,15 +324,25 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       cam.look.lerpVectors(A.look, B.look, t);
       cam.sx = A.sx + (B.sx - A.sx) * t; cam.sy = A.sy + (B.sy - A.sy) * t;
     }
-    // un filo di parallasse col mouse
+    // parete: tremore e scoppio nel tratto della prima scena
+    const p0 = w.a === 0 && w.b === 0 ? w.p : w.a === 0 ? 1 : 1;
+    const shake = w.a === 0 && w.b === 0 ? Math.sin(Math.PI * range(p0, SHAKE[0], SHAKE[1])) : 0;
+    const burst = range(p0, BURST[0], BURST[1]);
+    // un filo di parallasse col mouse, e la scossa della parete
     pointer.sx += (pointer.x - pointer.sx) * 0.05; pointer.sy += (pointer.y - pointer.sy) * 0.05;
-    camera.position.set(cam.pos.x + pointer.sx * 2.2, cam.pos.y - pointer.sy * 1.4, cam.pos.z);
+    const tt = now / 1000, jolt = shake * 0.35 + (burst > 0 && burst < 0.3 ? (1 - burst / 0.3) * 0.9 : 0);
+    camera.position.set(
+      cam.pos.x + pointer.sx * 2.2 + Math.sin(tt * 53) * jolt,
+      cam.pos.y - pointer.sy * 1.4 + Math.cos(tt * 47) * jolt,
+      cam.pos.z,
+    );
     camera.lookAt(cam.look);
     camera.setViewOffset(vw, vh, -cam.sx * vw, cam.sy * vh, vw, vh);
 
     // parete: c'è solo finché la camera non l'ha attraversata
-    W.wall.mesh.visible = w.a === 0;
-    if (w.a === 0) wallAt(w.b === 1 ? range(w.t, 0, 0.5) : 0);
+    const wallOn = w.a === 0;
+    W.wall.mesh.visible = W.wall.shards.mesh.visible = W.wall.sparks.points.visible = wallOn;
+    const wallMoved = wallOn && wallAt(burst, shake, now);
 
     // quaderno: si apre nella sua scena, si richiude uscendo
     const sq = stage.segs[iq];
@@ -328,7 +370,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || animating || monitorChanged || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
+    if (moved > 1e-3 || dirty || animating || monitorChanged || wallMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);
