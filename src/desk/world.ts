@@ -86,7 +86,7 @@ export interface World {
     depth: number; glow: THREE.PointLight;
     shards: Debris; sparks: { points: THREE.Points; base: Float32Array; vel: Float32Array; start: Float32Array; mat: THREE.PointsMaterial };
   };
-  board: { group: THREE.Group; surface: THREE.Mesh; strings: { mesh: THREE.Mesh; count: number; mat: THREE.MeshStandardMaterial; main: boolean }[]; spot: THREE.SpotLight; size: [number, number] };
+  board: { group: THREE.Group; surface: THREE.Mesh; spot: THREE.SpotLight; size: [number, number] };
   anchors: Record<string, THREE.Vector3>;
 }
 
@@ -452,43 +452,16 @@ export function buildWorld(mobile: boolean): World {
   sparks.frustumCulled = false;
   scene.add(sparks);
 
-  /* ---- bacheca dell'indagine, appesa al muro dietro la scrivania ---- */
+  /* ---- bacheca dell'indagine, appesa al muro dietro la scrivania (cornice, fili e puntine sono nell'illustrazione) ---- */
   const board = new THREE.Group();
   board.position.set(0, 92, -88);
   const [BW, BH] = B.BOARD.size;
-  const frame = shadow(new THREE.Mesh(rbox(BW + 6, BH + 6, 2.4, 0.8), std('#1A2123', 0.45, 0.55)));
-  frame.position.z = -1.4;
-  const surfMat = new THREE.MeshStandardMaterial({ color: '#2a3234', roughness: 0.92 });
+  const back = shadow(new THREE.Mesh(new THREE.BoxGeometry(BW - 1, BH - 1, 2.4), std('#16110d', 0.8)));
+  back.position.z = -1.3;
+  const surfMat = new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 0.9 });
   const surface = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), surfMat);
-  surface.receiveShadow = true;
-  board.add(frame, surface);
+  board.add(back, surface);
   void T.boardTexture().then((c) => { surfMat.map = tex(c); surfMat.color.set('#ffffff'); surfMat.needsUpdate = true; });
-  // da pixel della texture a coordinate della bacheca
-  const at = ([u, v]: B.Pin, z = 0) => new THREE.Vector3((u / B.BOARD.w - 0.5) * BW, (0.5 - v / B.BOARD.h) * BH, z);
-  const pinGeo = new THREE.SphereGeometry(0.85, 16, 12), stemGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.2, 6);
-  const pinMat = std('#9AA6AB', 0.3, 0.8), pinMain = new THREE.MeshStandardMaterial({ color: '#A7E8A1', roughness: 0.35, metalness: 0.2, emissive: '#A7E8A1', emissiveIntensity: 0.25 });
-  const pins = [B.SUSPECT.pin, ...B.contacts().map((k) => k.pin), B.DOSSIER.pin, ...B.CLUES.map((k) => k.pin)];
-  pins.forEach((p, i) => {
-    // verdi le due puntine del filo principale: il sospettato e la mail
-    const head = shadow(new THREE.Mesh(pinGeo, i < 2 ? pinMain : pinMat), true, false);
-    head.position.copy(at(p, 1.4));
-    const stem = new THREE.Mesh(stemGeo, pinMat);
-    stem.rotation.x = Math.PI / 2; stem.position.copy(at(p, 0.6));
-    board.add(head, stem);
-  });
-  // fili: leggermente lenti, si tendono scorrendo (drawRange)
-  const strings = B.strings().map((s) => {
-    const a = at(s.from, 1.1), b = at(s.to, 1.1);
-    const mid = a.clone().lerp(b, 0.5);
-    mid.y -= a.distanceTo(b) * 0.05; mid.z += 0.5;
-    const geo = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 48, s.main ? 0.26 : 0.2, 5, false);
-    const mat = new THREE.MeshStandardMaterial({ color: s.main ? '#A7E8A1' : '#4F8A4B', roughness: 0.7, emissive: s.main ? '#A7E8A1' : '#2f7a3a', emissiveIntensity: s.main ? 0.6 : 0.35 });
-    const mesh = shadow(new THREE.Mesh(geo, mat), true, false);
-    const count = geo.index ? geo.index.count : 0;
-    geo.setDrawRange(0, 0);
-    board.add(mesh);
-    return { mesh, count, mat, main: s.main };
-  });
   // faretto da indagine: si accende nel finale
   const boardSpot = new THREE.SpotLight('#E8F4EC', 0, 260, 0.62, 0.55, 1.2);
   boardSpot.position.set(0, 70, 75);
@@ -516,7 +489,7 @@ export function buildWorld(mobile: boolean): World {
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea,
     wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
-    board: { group: board, surface, strings, spot: boardSpot, size: [BW, BH] },
+    board: { group: board, surface, spot: boardSpot, size: [BW, BH] },
     anchors,
   };
 }

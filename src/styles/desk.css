@@ -101,7 +101,7 @@
 @media (min-width:821px){
   .has-3d .scene--contatti::before{background:linear-gradient(90deg,rgba(10,13,14,.92) 0,rgba(10,13,14,.75) 26%,rgba(10,13,14,0) 38%)}
   .has-3d .contact .scene__content{max-width:min(31vw,520px)}
-  .has-3d .contact__mail{font-size:clamp(24px,2.5vw,44px)}
+  .has-3d .contact__mail{font-size:clamp(20px,2.3vw,44px)}
   .has-3d .contact__more .btn{background:rgba(10,13,14,.7)}
 }
 .boardhit{position:absolute;visibility:hidden;z-index:2}

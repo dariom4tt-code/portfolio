@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { tools, cv, documents, person } from '../../data/site';
-import { spots } from '../../desk/board';
+import { spots, BOARD } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
 import { useHas3d, useFlat } from '../../lib/useHas3d';
 import { SectionHead } from './SectionHead';
@@ -44,7 +44,7 @@ function BoardSpots() {
     <>
       {spots().map((s) => (
         <a key={s.href + s.label} className="boardhit__spot" href={s.href} tabIndex={-1} aria-hidden="true"
-          {...('ext' in s && s.ext ? { target: '_blank', rel: 'noopener' } : {})}
+          {...(s.ext ? { target: '_blank', rel: 'noopener' } : {})}
           style={{ left: `${s.l * 100}%`, top: `${s.t * 100}%`, width: `${s.w * 100}%`, height: `${s.h * 100}%` }} />
       ))}
     </>
@@ -56,12 +56,12 @@ function FlatBoard() {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let off = false;
-    void import('../../desk/textures').then((m) => m.boardFlat()).then((c) => { if (!off) setSrc(c.toDataURL('image/webp', 0.86)); });
+    void import('../../desk/textures').then((m) => m.boardTexture()).then((c) => { if (!off) setSrc(c.toDataURL('image/webp', 0.86)); });
     return () => { off = true; };
   }, []);
   return (
     <div className="bflat" data-enter>
-      {src ? <img src={src} alt="" width={2048} height={1366} /> : <div className="bflat__ph" />}
+      {src ? <img src={src} alt="" width={BOARD.w} height={BOARD.h} /> : <div className="bflat__ph" />}
       <BoardSpots />
     </div>
   );
@@ -69,7 +69,7 @@ function FlatBoard() {
 
 /**
  * Finale: la bacheca dell'indagine sul muro dietro la scrivania ("chi c'è dietro i progetti?"),
- * con i fili che portano dai progetti al responsabile e da lui alla mail.
+ * con i progetti collegati al responsabile dai fili rossi.
  * Testo, mail e profili restano link veri nella pagina; sulla bacheca le stesse voci sono cliccabili col mouse.
  */
 export function Contact() {
@@ -77,7 +77,7 @@ export function Contact() {
   const { linkedin, linktree } = person.links;
   return (
     <Scene id="contatti" label="Contatti" className="contact">
-      <SectionHead n="06" label="Contatti" title="Parliamone" sub={`${person.city} · agenzie e PMI`} />
+      <SectionHead n="06" label="Contatti" title="Parliamone" />
       <a className="contact__mail" href={`mailto:${person.email}`} data-enter>{person.email}</a>
       <p className="contact__more" data-enter>
         {linkedin && <a className="btn" href={linkedin} target="_blank" rel="noopener">LinkedIn</a>}

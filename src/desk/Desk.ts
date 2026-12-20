@@ -11,9 +11,11 @@ import { stage } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World } from './world';
 import { vcrDisplay } from './textures';
 import { NB_OPEN, flipRange, pageAt } from './nbTimeline';
+import * as B from './board';
 
 type V3 = [number, number, number];
-interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number }
+/** fit: l'oggetto (larghezza, altezza) deve stare nello schermo: la distanza si calcola dalle proporzioni */
+interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number; fit?: [number, number] }
 
 /* inquadrature, nell'ordine delle scene. sx sposta l'oggetto a destra per lasciare spazio al testo */
 const SHOTS: Record<string, Shot> = {
@@ -26,7 +28,7 @@ const SHOTS: Record<string, Shot> = {
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
   // finale: davanti alla bacheca appesa al muro, il testo a sinistra
-  contatti: { pos: [0, 94, 148], look: [0, 92, -88], sx: 0.15, mobileK: 1.58 },
+  contatti: { pos: [0, 93, 177], look: [0, 92, -88], sx: 0.15, fit: B.BOARD.size },
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -83,6 +85,13 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       sx = 0; sy = i === 0 ? 0 : 0.2;
     } else if (s.sy !== undefined) {
       sy = s.sy;
+    }
+    if (s.fit) {
+      // in orizzontale l'oggetto occupa il 56% della larghezza a destra; in verticale tutta la larghezza, in alto
+      const land = vw / vh >= 1.05;
+      const tan = Math.tan((camera.fov * Math.PI) / 360), aspect = vw / vh;
+      const d = Math.max(s.fit[0] / ((land ? 0.56 : 0.94) * 2 * tan * aspect), s.fit[1] / ((land ? 0.8 : 0.36) * 2 * tan));
+      pos.sub(look).setLength(d).add(look);
     }
     return { pos, look, sx, sy };
   };
@@ -285,20 +294,12 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
   };
 
-  /* ---- bacheca: i fili si tendono uno alla volta, per ultimo quello verso la mail; il faretto si accende ---- */
+  /* ---- bacheca: il faretto si accende arrivando al finale ---- */
   let lastBoard = -1;
-  const boardAt = (pre: number, fin: number) => {
-    const key = pre * 1000 + fin;
-    if (Math.abs(key - lastBoard) < 1e-4) return false;
-    lastBoard = key;
-    const side = W.board.strings.filter((s) => !s.main);
-    side.forEach((s, i) => {
-      const k = smooth(range(pre, i / (side.length + 1), (i + 2) / (side.length + 1)));
-      s.mesh.geometry.setDrawRange(0, Math.floor(s.count * k / 30) * 30);
-    });
-    const main = W.board.strings.find((s) => s.main)!;
-    main.mesh.geometry.setDrawRange(0, Math.floor(main.count * smooth(fin) / 30) * 30);
-    W.board.spot.intensity = 2600 * (0.35 + 0.65 * smooth(pre)) * (pre > 0 ? 1 : 0);
+  const boardAt = (on: number) => {
+    if (Math.abs(on - lastBoard) < 1e-4) return false;
+    lastBoard = on;
+    W.board.spot.intensity = 2200 * smooth(on);
     return true;
   };
   /* ---- zone cliccabili della bacheca: il livello HTML si appoggia sul rettangolo della bacheca ---- */
@@ -408,11 +409,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const animating = near && videoAt(v, now);
     placeTvScreen(w.a === iv && w.b === iv);
 
-    // bacheca: fili e faretto nel passaggio verso il finale e nel finale
+    // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
-    const pre = w.a === ik ? 1 : w.b === ik && w.a !== w.b ? range(w.t, 0.3, 1) : 0;
-    const fin = w.a === ik ? range(w.p, 0.05, 0.6) : 0;
-    const boardMoved = boardAt(pre, fin);
+    const boardMoved = boardAt(w.a === ik ? 1 : w.b === ik && w.a !== w.b ? range(w.t, 0.3, 1) : 0);
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;

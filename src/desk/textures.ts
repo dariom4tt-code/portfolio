@@ -3,7 +3,7 @@
  * Copertine DVD della "collana", etichetta della cassetta scritta a mano, fascicolo, quaderno, schermi.
  * Le copertine servono anche all'HTML (scaffale senza 3D).
  */
-import { person, profile, projects, videos, notebook, tools, board, type Project } from '../data/site';
+import { person, profile, projects, videos, notebook, tools, type Project } from '../data/site';
 import * as Board from './board';
 
 const C = { base: '#0A0D0E', ink: '#F2F5F3', acc: '#A7E8A1', dim: 'rgba(242,245,243,.62)', cold: '#BFD8E6' };
@@ -577,198 +577,55 @@ export function vcrDisplay(text: string, on: boolean) {
 
 const boardCache: { p: Promise<HTMLCanvasElement> | null } = { p: null };
 
-/** cartoncino ruotato con ombra: il disegno avviene nel sistema del cartoncino, centrato */
-function card(g: CanvasRenderingContext2D, c: Board.Card, fill: string, draw: (w: number, h: number) => void) {
-  g.save();
-  g.translate(c.cx, c.cy); g.rotate(c.rot);
-  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 26; g.shadowOffsetX = 8; g.shadowOffsetY = 14;
-  g.fillStyle = fill; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-  g.shadowColor = 'transparent';
-  draw(c.w, c.h);
-  g.restore();
-}
-/** ritaglio di un'immagine (frazioni x, y, larghezza, altezza) disegnato come cover nel rettangolo */
-function crop(g: CanvasRenderingContext2D, img: HTMLImageElement, cr: [number, number, number, number], x: number, y: number, w: number, h: number) {
-  let sx = cr[0] * img.width, sy = cr[1] * img.height, sw = cr[2] * img.width, sh = cr[3] * img.height;
-  const k = w / h;
-  if (sw / sh > k) { const n = sh * k; sx += (sw - n) / 2; sw = n; } else { const n = sw / k; sy += (sh - n) / 2; sh = n; }
-  g.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-}
-/** ombra della puntina: le puntine vere sono in 3D */
-function pinShadow(g: CanvasRenderingContext2D, [x, y]: Board.Pin) {
-  const r = g.createRadialGradient(x + 7, y + 9, 2, x + 7, y + 9, 22);
-  r.addColorStop(0, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = r; g.fillRect(x - 20, y - 16, 54, 54);
-}
-function tape(g: CanvasRenderingContext2D, x: number, y: number, w: number, rot: number) {
-  g.save(); g.translate(x, y); g.rotate(rot);
-  g.fillStyle = 'rgba(214,222,205,.72)'; g.fillRect(-w / 2, -18, w, 36);
-  g.restore();
-}
-
 /**
- * La bacheca: fondo scuro come la stanza (retino verde, grana), al centro la foto del "sospettato",
- * intorno i progetti con il cartellino, le domande scritte a mano, il timbro e i recapiti.
- * I fili sono in 3D (si tendono scorrendo); qui restano solo le ombre delle puntine.
+ * La bacheca: l'illustrazione di Dario (sughero, foto "paparazzata", progetti, fili rossi, recapiti),
+ * con sopra la scheda del sospettato (nome e cognome dai dati) e la scritta corretta del poster PUOK.
  */
 export function boardTexture() {
   boardCache.p ??= (async () => {
     await loadFonts();
     const { w: W, h: H } = Board.BOARD;
     const [c, g] = canvas(W, H);
-    const [photo, ...clueImgs] = await Promise.all([loadImage(person.portrait.src), ...Board.CLUES.map((k) => loadImage(k.src))]);
+    const base = await loadImage(Board.SRC.src);
+    g.fillStyle = '#5A3418'; g.fillRect(0, 0, W, H);
+    if (base) { g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, W, H); }
+    // da qui si disegna in pixel dell'illustrazione
+    g.scale(W / Board.SRC.w, H / Board.SRC.h);
 
-    // fondo: pannello scuro con grana e retino che si infittisce verso gli angoli
-    g.fillStyle = '#121A1B'; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 9000; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(242,245,243,.035)' : 'rgba(0,0,0,.18)';
-      g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 2 + Math.random() * 3);
-    }
-    halftone(g, 0, 0, W, H, 22, 'rgba(167,232,161,.10)', (u, v) => Math.max(0, Math.hypot(u - 0.5, v - 0.5) * 1.5 - 0.32));
-    const vg = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.66);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
-    g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    grain(g, W, H, 0.03);
+    // poster: "POOK" → "PUOK"
+    const f = Board.POSTER_FIX;
+    g.save(); g.translate(f.x + f.w / 2, f.y + f.h / 2); g.rotate(f.rot);
+    g.fillStyle = f.fill; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
+    g.fillStyle = f.ink; g.font = `700 21px ${F.h}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(f.text, 0, 1);
+    g.restore();
 
-    // titolo
-    card(g, Board.TITLE, '#E9ECE6', (w) => {
-      g.fillStyle = INK; g.textBaseline = 'middle';
-      const px = fit(g, board.title.toUpperCase(), (s) => `400 ${s}px ${F.hand}`, w - 90, 62);
-      g.fillText(board.title.toUpperCase(), -w / 2 + 44, -6);
-      g.strokeStyle = C.acc; g.lineWidth = 9; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(-w / 2 + 160, px * 0.62); g.quadraticCurveTo(0, px * 0.5, w / 2 - 300, px * 0.66); g.stroke();
-      g.textBaseline = 'alphabetic';
-    });
-    tape(g, Board.TITLE.cx - Board.TITLE.w / 2 + 20, Board.TITLE.cy - Board.TITLE.h / 2 + 4, 120, -0.6);
-    tape(g, Board.TITLE.cx + Board.TITLE.w / 2 - 20, Board.TITLE.cy - Board.TITLE.h / 2 + 4, 120, 0.6);
-
-    // timbro
-    g.save(); g.translate(Board.STAMP.cx, Board.STAMP.cy); g.rotate(Board.STAMP.rot);
-    g.strokeStyle = C.acc; g.fillStyle = C.acc; g.globalAlpha = 0.85;
-    g.lineWidth = 6; g.strokeRect(-150, -62, 300, 124);
-    g.lineWidth = 2; g.strokeRect(-138, -50, 276, 100);
-    g.font = `700 50px ${F.h}`; g.textAlign = 'center';
-    board.stamp.toUpperCase().split(' ').forEach((t, i) => g.fillText(t, 0, -6 + i * 44));
-    g.restore(); g.textAlign = 'left'; g.globalAlpha = 1;
-
-    // scheda del sospettato (dai dati del profilo)
-    card(g, Board.DOSSIER, '#E9ECE6', (w, h) => {
-      const x = -w / 2 + 34;
-      let y = -h / 2 + 70;
-      g.fillStyle = INK_SOFT; g.font = `500 20px ${F.m}`; g.fillText('SCHEDA N. ' + person.year, x, y);
-      g.fillStyle = GREEN; g.fillRect(x, y + 14, 70, 5);
-      y += 86;
-      g.fillStyle = INK; g.font = `700 58px ${F.h}`;
-      g.fillText(person.first.toUpperCase(), x, y); g.fillText(person.last.toUpperCase(), x, y + 56);
-      y += 110;
-      g.font = `600 24px ${F.b}`; g.fillStyle = '#2f5a3f';
-      y = wrap(g, person.role, x, y, w - 68, 32) + 56;
-      g.font = `500 22px ${F.m}`; g.fillStyle = INK;
-      g.fillText('BASE ....... ' + person.city.toUpperCase(), x, y);
-      g.fillText('PISTE ...... ' + Board.CLUES.length + ' PROGETTI', x, y + 36);
-    });
-    pinShadow(g, Board.DOSSIER.pin);
-
-    // il sospettato: foto in bianco e nero, cartellino col nome, domanda col gesso
-    card(g, Board.SUSPECT, '#F1F3EF', (w, h) => {
-      const iw = w - 44, ih = h - 130;
-      if (photo) { g.filter = 'grayscale(1) contrast(1.12) brightness(.95)'; cover(g, photo, -w / 2 + 22, -h / 2 + 22, iw, ih, 0.5, 0.25); g.filter = 'none'; }
-      g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(-w / 2 + 22, -h / 2 + 22, iw, ih);
-      g.fillStyle = INK; g.font = `400 44px ${F.hand}`; g.textAlign = 'center';
-      g.fillText(person.name.toUpperCase(), 0, h / 2 - 42);
-      g.textAlign = 'left';
-      // domanda col gesso, in alto a sinistra sulla foto
-      g.save(); g.translate(-w / 2 + 196, -h / 2 + 112); g.rotate(-0.1);
-      g.strokeStyle = 'rgba(242,245,243,.92)'; g.lineWidth = 4;
-      g.beginPath(); g.ellipse(0, 0, 168, 60, 0, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = 'rgba(242,245,243,.95)'; g.font = `400 36px ${F.hand}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(board.question, 0, 2);
-      g.beginPath(); g.moveTo(70, 52); g.quadraticCurveTo(120, 110, 170, 112); g.stroke();
-      g.beginPath(); g.moveTo(150, 96); g.lineTo(172, 112); g.lineTo(148, 124); g.stroke();
-      g.restore();
-    });
-    pinShadow(g, Board.SUSPECT.pin);
-
-    // i progetti
-    Board.CLUES.forEach((k, i) => {
-      const img = clueImgs[i];
-      card(g, k, '#F1F3EF', (w, h) => {
-        const iw = w - 32, ih = h - 96;
-        if (img) crop(g, img, k.crop, -w / 2 + 16, -h / 2 + 16, iw, ih);
-        g.fillStyle = INK; g.font = `400 34px ${F.hand}`; g.textBaseline = 'middle';
-        g.fillText(k.label.toUpperCase(), -w / 2 + 70, h / 2 - 40);
-        g.fillStyle = GREEN; g.font = `500 22px ${F.m}`;
-        g.fillText(pad2(i + 1), -w / 2 + 20, h / 2 - 40);
-        g.textBaseline = 'alphabetic';
-      });
-      pinShadow(g, k.pin);
-    });
-
-    // domande sui foglietti
-    for (const n of Board.NOTES) {
-      card(g, n, '#D9DFC9', (w) => {
-        g.fillStyle = INK; g.font = `400 34px ${F.hand}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        const words = n.text.split(' ');
-        const lines = words.length > 1 && g.measureText(n.text).width > w - 40 ? [words.slice(0, -1).join(' '), words.at(-1)!] : [n.text];
-        lines.forEach((t, i) => g.fillText(t, 0, (i - (lines.length - 1) / 2) * 42));
-        g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-      });
-      tape(g, n.cx, n.cy - n.h / 2, 90, n.rot * 2);
-    }
-
-    // complici: tre tessere con la sigla (non i loghi dei programmi)
-    const T = Board.TOOLS;
-    T.names.forEach(([short, name], i) => {
-      const x = T.x + i * (T.tile + T.gap) + T.tile / 2, y = T.y + T.tile / 2;
-      card(g, { cx: x, cy: y, w: T.tile, h: T.tile, rot: (i - 1) * 0.04 }, '#0E1416', (w) => {
-        g.strokeStyle = 'rgba(167,232,161,.55)'; g.lineWidth = 3; g.strokeRect(-w / 2 + 4, -w / 2 + 4, w - 8, w - 8);
-        g.fillStyle = C.acc; g.font = `700 50px ${F.h}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(short, 0, 2);
-        g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-      });
-      g.fillStyle = 'rgba(242,245,243,.7)'; g.font = `500 17px ${F.m}`; g.textAlign = 'center';
-      g.fillText(name.toUpperCase(), x, T.y + T.tile + 34); g.textAlign = 'left';
-    });
-
-    // recapiti
-    for (const k of Board.contacts()) {
-      card(g, k, '#E9ECE6', (w) => {
-        g.textBaseline = 'middle';
-        if (k.kind === 'email') {
-          g.fillStyle = INK; fit(g, k.label, (s) => `500 ${s}px ${F.m}`, w - 60, 40); g.fillText(k.label, -w / 2 + 30, 4);
-        } else {
-          g.fillStyle = GREEN; g.fillRect(-w / 2 + 22, -20, 40, 40);
-          g.fillStyle = '#E9ECE6'; g.font = `700 26px ${F.h}`; g.textAlign = 'center'; g.fillText(k.kind === 'linkedin' ? 'in' : '*', -w / 2 + 42, 2);
-          g.textAlign = 'left'; g.fillStyle = INK; g.font = `600 32px ${F.b}`; g.fillText(k.label, -w / 2 + 80, 4);
-        }
-        g.textBaseline = 'alphabetic';
-      });
-      pinShadow(g, k.pin);
-    }
+    // scheda del sospettato, appuntata sopra lo schizzo
+    const d = Board.DOSSIER;
+    g.save(); g.translate(d.cx, d.cy); g.rotate(d.rot);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
+    g.fillStyle = '#EDE3CC'; g.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
+    g.shadowColor = 'transparent';
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.06})`; g.fillRect(-d.w / 2 + Math.random() * d.w, -d.h / 2 + Math.random() * d.h, 3, 3); }
+    const x = -d.w / 2 + 20;
+    let y = -d.h / 2 + 44;
+    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA N. ' + person.year, x, y);
+    g.fillStyle = '#8B1E24'; g.fillRect(x, y + 8, 40, 3);
+    y += 50;
+    g.fillStyle = '#1d1a16'; g.font = `700 36px ${F.h}`;
+    g.fillText(person.first.toUpperCase(), x, y); g.fillText(person.last.toUpperCase(), x, y + 34);
+    y += 66;
+    g.font = `600 14px ${F.b}`; g.fillStyle = '#3c342a';
+    y = wrap(g, person.role, x, y, d.w - 40, 19) + 34;
+    g.font = `500 12px ${F.m}`; g.fillStyle = '#1d1a16';
+    g.fillText('BASE ...... ' + person.city.toUpperCase(), x, y);
+    // puntina
+    const pr = g.createRadialGradient(-3, -d.h / 2 + 12, 1, 0, -d.h / 2 + 15, 8);
+    pr.addColorStop(0, '#d9d2c8'); pr.addColorStop(1, '#4b4038');
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
+    g.fillStyle = pr; g.beginPath(); g.arc(0, -d.h / 2 + 15, 7.5, 0, Math.PI * 2); g.fill();
+    g.restore();
     return c;
   })();
   return boardCache.p;
-}
-
-/** bacheca per la versione senza 3D: fili e puntine disegnati sopra, già tesi */
-export async function boardFlat() {
-  const base = await boardTexture();
-  const [c, g] = canvas(base.width, base.height);
-  g.drawImage(base, 0, 0);
-  g.lineCap = 'round';
-  for (const s of Board.strings()) {
-    const [ax, ay] = s.from, [bx, by] = s.to;
-    const sag = Math.hypot(bx - ax, by - ay) * 0.05;
-    g.strokeStyle = s.main ? C.acc : '#5E9A59'; g.lineWidth = s.main ? 5 : 3.5;
-    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = 5;
-    g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag, bx, by); g.stroke();
-  }
-  g.shadowColor = 'transparent';
-  const pins = [Board.SUSPECT.pin, ...Board.contacts().map((k) => k.pin), Board.DOSSIER.pin, ...Board.CLUES.map((k) => k.pin)];
-  pins.forEach(([x, y], i) => {
-    const r = g.createRadialGradient(x - 4, y - 4, 1, x, y, 12);
-    r.addColorStop(0, i < 2 ? '#E4FBE1' : '#E1E7EA'); r.addColorStop(1, i < 2 ? '#5FAE58' : '#69767B');
-    g.fillStyle = r; g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill();
-  });
-  return c;
 }

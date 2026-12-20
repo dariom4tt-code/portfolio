@@ -254,13 +254,6 @@ export const cv = {
   languages: 'Inglese e spagnolo: buono.',
 };
 
-/** bacheca dell'indagine, alla fine: testi scritti a mano (le domande sono di Dario, non dati) */
-export const board = {
-  title: "Chi c'è dietro i progetti?",
-  stamp: 'Indagine creativa',
-  question: 'Responsabile?',
-};
-
 export const nav = [
   { href: '#profilo', label: 'Chi sono' },
   { href: '#quaderno', label: 'Quaderno' },
