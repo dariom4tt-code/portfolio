@@ -284,7 +284,8 @@ export function buildWorld(mobile: boolean): World {
   const nbBack = shadow(new THREE.Mesh(new THREE.BoxGeometry(22, 0.3, 29.6), std('#22302B', 0.8)));
   nbBack.position.y = 0.15;
   const block = shadow(new THREE.Mesh(new THREE.BoxGeometry(21.4, 1, 29), std('#DADFD8', 0.95)));
-  block.position.set(0.3, 0.8, 0);
+  // il blocco resta un filo sotto i fogli: l'ultimo foglio non deve stare alla stessa altezza (tremolio)
+  block.position.set(0.3, 0.7, 0);
   notebook.add(nbBack, block);
   const hinge = new THREE.Vector3(-10.6, 1.3, 0);
   const leaves: Leaf[] = [];
@@ -318,7 +319,8 @@ export function buildWorld(mobile: boolean): World {
     void back().then((c) => setMap(bm, c));
     const g = new THREE.Group();
     const f = new THREE.Mesh(geo, fm), bk = new THREE.Mesh(geo, bm);
-    f.castShadow = true; f.receiveShadow = true; bk.receiveShadow = true;
+    // i fogli fanno ombra sulla scrivania e sul blocco, ma non la ricevono: niente righe sulla pagina
+    f.castShadow = true;
     g.add(f, bk);
     // il primo foglio (copertina) sta in cima alla pila
     const y = hinge.y + (count - 1 - i) * 0.06;

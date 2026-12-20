@@ -41,7 +41,7 @@ export const person = {
     "Cinque anni su Amazon, dal reparto vendite all'account di un marchio di ricambi auto. Oggi anche grafica, contenuti e progetti di marketing.",
   email: 'dariom4tt@gmail.com',
   /** profili esterni: null finché il collegamento non è confermato (bacheca e contatti non mostrano il pulsante) */
-  links: { linkedin: null as string | null, linktree: null as string | null },
+  links: { linkedin: 'https://www.linkedin.com/in/dariom4tt/' as string | null, linktree: 'https://linktr.ee/dariom4tt' as string | null },
   portrait: { src: '/img/foto-dm.webp', w: 780, h: 1020, alt: 'Dario Matteucci' },
   coverArt: { src: '/img/foto-cover.png', w: 768, h: 1200 },
 };
