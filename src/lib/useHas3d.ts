@@ -7,3 +7,5 @@ const subscribe = (cb: () => void) => {
   return () => mo.disconnect();
 };
 export const useHas3d = () => useSyncExternalStore(subscribe, () => document.documentElement.classList.contains('has-3d'), () => false);
+/** true nella versione piatta (movimento ridotto o niente WebGL): html.flat */
+export const useFlat = () => useSyncExternalStore(subscribe, () => document.documentElement.classList.contains('flat'), () => false);

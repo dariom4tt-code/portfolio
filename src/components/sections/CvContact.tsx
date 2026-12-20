@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { tools, cv, documents, person } from '../../data/site';
+import { spots } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
-import { useHas3d } from '../../lib/useHas3d';
+import { useHas3d, useFlat } from '../../lib/useHas3d';
 import { SectionHead } from './SectionHead';
 
 /**
@@ -36,16 +38,56 @@ export function CvScene() {
   );
 }
 
+/** zone cliccabili sopra la bacheca: doppioni dei link del testo, solo per il puntatore */
+function BoardSpots() {
+  return (
+    <>
+      {spots().map((s) => (
+        <a key={s.href + s.label} className="boardhit__spot" href={s.href} tabIndex={-1} aria-hidden="true"
+          {...('ext' in s && s.ext ? { target: '_blank', rel: 'noopener' } : {})}
+          style={{ left: `${s.l * 100}%`, top: `${s.t * 100}%`, width: `${s.w * 100}%`, height: `${s.h * 100}%` }} />
+      ))}
+    </>
+  );
+}
+
+/** versione senza 3D: la stessa bacheca, disegnata una volta come immagine */
+function FlatBoard() {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let off = false;
+    void import('../../desk/textures').then((m) => m.boardFlat()).then((c) => { if (!off) setSrc(c.toDataURL('image/webp', 0.86)); });
+    return () => { off = true; };
+  }, []);
+  return (
+    <div className="bflat" data-enter>
+      {src ? <img src={src} alt="" width={2048} height={1366} /> : <div className="bflat__ph" />}
+      <BoardSpots />
+    </div>
+  );
+}
+
+/**
+ * Finale: la bacheca dell'indagine sul muro dietro la scrivania ("chi c'è dietro i progetti?"),
+ * con i fili che portano dai progetti al responsabile e da lui alla mail.
+ * Testo, mail e profili restano link veri nella pagina; sulla bacheca le stesse voci sono cliccabili col mouse.
+ */
 export function Contact() {
+  const has3d = useHas3d(), flat = useFlat();
+  const { linkedin, linktree } = person.links;
   return (
     <Scene id="contatti" label="Contatti" className="contact">
       <SectionHead n="06" label="Contatti" title="Parliamone" sub={`${person.city} · agenzie e PMI`} />
       <a className="contact__mail" href={`mailto:${person.email}`} data-enter>{person.email}</a>
       <p className="contact__more" data-enter>
+        {linkedin && <a className="btn" href={linkedin} target="_blank" rel="noopener">LinkedIn</a>}
+        {linktree && <a className="btn" href={linktree} target="_blank" rel="noopener">Linktree</a>}
         <a className="btn btn--ghost" href="#progetti">Rivedi i progetti</a>
         <a className="btn btn--ghost" href="#top">Torna all'apertura</a>
       </p>
+      {flat && <FlatBoard />}
       <p className="label contact__foot">{person.name} · {person.year}</p>
+      {has3d && <div className="boardhit"><BoardSpots /></div>}
     </Scene>
   );
 }

@@ -40,6 +40,8 @@ export const person = {
   amazonLine:
     "Cinque anni su Amazon, dal reparto vendite all'account di un marchio di ricambi auto. Oggi anche grafica, contenuti e progetti di marketing.",
   email: 'dariom4tt@gmail.com',
+  /** profili esterni: null finché il collegamento non è confermato (bacheca e contatti non mostrano il pulsante) */
+  links: { linkedin: null as string | null, linktree: null as string | null },
   portrait: { src: '/img/foto-dm.webp', w: 780, h: 1020, alt: 'Dario Matteucci' },
   coverArt: { src: '/img/foto-cover.png', w: 768, h: 1200 },
 };
@@ -250,6 +252,13 @@ export const cv = {
     { when: '2005', what: 'Diploma di Ragioneria, 93/100' },
   ],
   languages: 'Inglese e spagnolo: buono.',
+};
+
+/** bacheca dell'indagine, alla fine: testi scritti a mano (le domande sono di Dario, non dati) */
+export const board = {
+  title: "Chi c'è dietro i progetti?",
+  stamp: 'Indagine creativa',
+  question: 'Responsabile?',
 };
 
 export const nav = [

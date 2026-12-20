@@ -25,7 +25,8 @@ const SHOTS: Record<string, Shot> = {
   progetti: { pos: [58, 58, 100], look: [76, 6, 30], sx: 0.3 },
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
-  contatti: { pos: [0, 150, 200], look: [0, -6, -2], sx: 0.24, mobileK: 1.25 },
+  // finale: davanti alla bacheca appesa al muro, il testo a sinistra
+  contatti: { pos: [0, 94, 148], look: [0, 92, -88], sx: 0.15, mobileK: 1.58 },
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -284,6 +285,39 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
   };
 
+  /* ---- bacheca: i fili si tendono uno alla volta, per ultimo quello verso la mail; il faretto si accende ---- */
+  let lastBoard = -1;
+  const boardAt = (pre: number, fin: number) => {
+    const key = pre * 1000 + fin;
+    if (Math.abs(key - lastBoard) < 1e-4) return false;
+    lastBoard = key;
+    const side = W.board.strings.filter((s) => !s.main);
+    side.forEach((s, i) => {
+      const k = smooth(range(pre, i / (side.length + 1), (i + 2) / (side.length + 1)));
+      s.mesh.geometry.setDrawRange(0, Math.floor(s.count * k / 30) * 30);
+    });
+    const main = W.board.strings.find((s) => s.main)!;
+    main.mesh.geometry.setDrawRange(0, Math.floor(main.count * smooth(fin) / 30) * 30);
+    W.board.spot.intensity = 2600 * (0.35 + 0.65 * smooth(pre)) * (pre > 0 ? 1 : 0);
+    return true;
+  };
+  /* ---- zone cliccabili della bacheca: il livello HTML si appoggia sul rettangolo della bacheca ---- */
+  const hitEl = () => document.querySelector<HTMLElement>('.boardhit');
+  const bc = [new THREE.Vector3(-W.board.size[0] / 2, W.board.size[1] / 2, 0), new THREE.Vector3(W.board.size[0] / 2, -W.board.size[1] / 2, 0)];
+  const placeBoard = (visible: boolean) => {
+    const el = hitEl();
+    if (!el) return;
+    if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
+    const xs: number[] = [], ys2: number[] = [];
+    for (const c of bc) {
+      pt.copy(c).applyMatrix4(W.board.surface.matrixWorld).project(camera);
+      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
+    }
+    el.style.visibility = 'visible';
+    el.style.left = `${Math.min(...xs)}px`; el.style.top = `${Math.min(...ys2)}px`;
+    el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
+  };
+
   /* ---- ciclo ---- */
   const last = { x: NaN, y: NaN, z: NaN, lx: NaN, sx: NaN, sy: NaN };
   const frame = (now: number) => {
@@ -374,13 +408,20 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const animating = near && videoAt(v, now);
     placeTvScreen(w.a === iv && w.b === iv);
 
+    // bacheca: fili e faretto nel passaggio verso il finale e nel finale
+    const ik = ids.indexOf('contatti');
+    const pre = w.a === ik ? 1 : w.b === ik && w.a !== w.b ? range(w.t, 0.3, 1) : 0;
+    const fin = w.a === ik ? range(w.p, 0.05, 0.6) : 0;
+    const boardMoved = boardAt(pre, fin);
+
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || animating || monitorChanged || wallMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
+    if (moved > 1e-3 || dirty || animating || monitorChanged || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);
     }
+    placeBoard(w.a === ik);
   };
 
   resize();
