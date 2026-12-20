@@ -29,7 +29,7 @@ const SHOTS: Record<string, Shot> = {
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
   // finale: davanti alla bacheca appesa al muro, il testo a sinistra
-  contatti: { pos: [0, 93, 177], look: [0, 92, -88], sx: 0.17, fit: B.BOARD.size },
+  contatti: { pos: [0, 79, 120], look: [0, 58, -88], sx: 0.17, sy: 0, fit: B.BOARD.size },
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -88,10 +88,10 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       sy = s.sy;
     }
     if (s.fit) {
-      // in orizzontale l'oggetto occupa il 48% della larghezza a destra; in verticale quasi tutta la larghezza, in alto
+      // in orizzontale l'oggetto occupa il 36% della larghezza (sotto si vedono TV e monitor) a destra; in verticale quasi tutta la larghezza, in alto
       const land = vw / vh >= 1.05;
       const tan = Math.tan((camera.fov * Math.PI) / 360), aspect = vw / vh;
-      const d = Math.max(s.fit[0] / ((land ? 0.48 : 0.86) * 2 * tan * aspect), s.fit[1] / ((land ? 0.68 : 0.33) * 2 * tan));
+      const d = Math.max(s.fit[0] / ((land ? 0.36 : 0.8) * 2 * tan * aspect), s.fit[1] / ((land ? 0.5 : 0.3) * 2 * tan));
       pos.sub(look).setLength(d).add(look);
     }
     return { pos, look, sx, sy };
@@ -304,7 +304,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const boardAt = (on: number) => {
     if (Math.abs(on - lastBoard) < 1e-4) return false;
     lastBoard = on;
-    W.board.spot.intensity = 2200 * smooth(on);
+    W.board.spot.intensity = 900 * smooth(on);
     return true;
   };
   /* ---- zone cliccabili della bacheca: il livello HTML si appoggia sul rettangolo della bacheca ---- */

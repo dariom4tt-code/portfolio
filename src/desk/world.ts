@@ -457,7 +457,8 @@ export function buildWorld(mobile: boolean): World {
 
   /* ---- bacheca dell'indagine, appesa al muro dietro la scrivania (cornice, fili e puntine sono nell'illustrazione) ---- */
   const board = new THREE.Group();
-  board.position.set(0, 92, -88);
+  // bacheca da 84 cm: in proporzione con TV (50 cm) e monitor (42 cm), appesa sopra la scrivania
+  board.position.set(0, 78, -88);
   const [BW, BH] = B.BOARD.size;
   const back = shadow(new THREE.Mesh(new THREE.BoxGeometry(BW - 1, BH - 1, 2.4), std('#16110d', 0.8)));
   back.position.z = -1.3;
@@ -467,7 +468,7 @@ export function buildWorld(mobile: boolean): World {
   void T.boardTexture().then((c) => { surfMat.map = tex(c); surfMat.color.set('#ffffff'); surfMat.needsUpdate = true; });
   // faretto da indagine: si accende nel finale
   const boardSpot = new THREE.SpotLight('#E8F4EC', 0, 260, 0.62, 0.55, 1.2);
-  boardSpot.position.set(0, 70, 75);
+  boardSpot.position.set(0, 38, 42);
   boardSpot.target = surface;
   board.add(boardSpot);
   // la bacheca si legge anche da lontano (telefono): niente nebbia

@@ -10,7 +10,7 @@ import { person } from '../data/site';
 
 export const SRC = { src: '/img/bacheca.webp', w: 1432, h: 924 };
 /** dimensioni della texture e della bacheca in 3D (stesse proporzioni dell'illustrazione) */
-export const BOARD = { w: 2048, h: Math.round((2048 * SRC.h) / SRC.w), size: [186, (186 * SRC.h) / SRC.w] as [number, number] };
+export const BOARD = { w: 2048, h: Math.round((2048 * SRC.h) / SRC.w), size: [84, (84 * SRC.h) / SRC.w] as [number, number] };
 
 /** scheda del sospettato, sopra lo schizzo a sinistra */
 export const DOSSIER = { cx: 160, cy: 420, w: 250, h: 290, rot: 0.035 };
