@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { projects, notebook as NOTEBOOK } from '../data/site';
 import * as T from './textures';
+import * as B from './board';
 
 export const ORDER = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
 
@@ -85,6 +86,7 @@ export interface World {
     depth: number; glow: THREE.PointLight;
     shards: Debris; sparks: { points: THREE.Points; base: Float32Array; vel: Float32Array; start: Float32Array; mat: THREE.PointsMaterial };
   };
+  board: { group: THREE.Group; surface: THREE.Mesh; spot: THREE.SpotLight; size: [number, number] };
   anchors: Record<string, THREE.Vector3>;
 }
 
@@ -380,7 +382,8 @@ export function buildWorld(mobile: boolean): World {
   mesh.frustumCulled = false;
   const base: THREE.Matrix4[] = [], vel: THREE.Vector3[] = [], spin: THREE.Vector3[] = [], start: number[] = [];
   // center: centro della faccia anteriore. Il muro è spesso: il buco diventa una galleria da attraversare
-  const center = new THREE.Vector3(0, 40, 177);
+  // il muro è lontano dalla scrivania: la camera fa strada nel buco prima di arrivare
+  const center = new THREE.Vector3(0, 40, 300);
   const DEPTH = 26;
   // buco frastagliato: raggio di base con punte irregolari (più piccolo della vista, così si vede il bordo)
   const R = 16;
@@ -450,6 +453,25 @@ export function buildWorld(mobile: boolean): World {
   sparks.frustumCulled = false;
   scene.add(sparks);
 
+  /* ---- bacheca dell'indagine, appesa al muro dietro la scrivania (cornice, fili e puntine sono nell'illustrazione) ---- */
+  const board = new THREE.Group();
+  board.position.set(0, 92, -88);
+  const [BW, BH] = B.BOARD.size;
+  const back = shadow(new THREE.Mesh(new THREE.BoxGeometry(BW - 1, BH - 1, 2.4), std('#16110d', 0.8)));
+  back.position.z = -1.3;
+  const surfMat = new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 0.9 });
+  const surface = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), surfMat);
+  board.add(back, surface);
+  void T.boardTexture().then((c) => { surfMat.map = tex(c); surfMat.color.set('#ffffff'); surfMat.needsUpdate = true; });
+  // faretto da indagine: si accende nel finale
+  const boardSpot = new THREE.SpotLight('#E8F4EC', 0, 260, 0.62, 0.55, 1.2);
+  boardSpot.position.set(0, 70, 75);
+  boardSpot.target = surface;
+  board.add(boardSpot);
+  // la bacheca si legge anche da lontano (telefono): niente nebbia
+  board.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && 'fog' in m) (m as THREE.MeshStandardMaterial).fog = false; });
+  scene.add(board);
+
   const anchors = {
     wall: center.clone(),
     folder: folder.position.clone(),
@@ -468,6 +490,7 @@ export function buildWorld(mobile: boolean): World {
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea,
     wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
+    board: { group: board, surface, spot: boardSpot, size: [BW, BH] },
     anchors,
   };
 }

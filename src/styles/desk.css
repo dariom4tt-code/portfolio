@@ -11,7 +11,6 @@
 .has-3d .scene:not(.scene--top)::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(90deg,rgba(10,13,14,.9) 0,rgba(10,13,14,.72) 34%,rgba(10,13,14,0) 58%)}
 .has-3d .scene--quaderno::before{background:linear-gradient(180deg,rgba(10,13,14,.85) 0,rgba(10,13,14,0) 26%,rgba(10,13,14,0) 82%,rgba(10,13,14,.85) 100%)}
-.has-3d .scene--contatti::before{background:radial-gradient(ellipse 70% 80% at 20% 60%,rgba(10,13,14,.9),rgba(10,13,14,.35) 70%)}
 @media (min-width:821px){
   .has-3d :is(.scene--profilo,.scene--video,.scene--progetti,.scene--cv) .scene__content{max-width:min(45vw,700px)}
   .has-3d .prof__grid{grid-template-columns:1fr}
@@ -51,6 +50,8 @@
   .has-3d :is(.scene--profilo,.scene--video,.scene--progetti,.scene--cv) .scene__inner{
     -webkit-mask-image:linear-gradient(transparent 36svh,#000 43svh);mask-image:linear-gradient(transparent 36svh,#000 43svh)}
   .has-3d .wipe{padding-bottom:calc(8svh + 20px)}
+  .has-3d .contact .scene__content{padding-top:50svh;justify-content:flex-start}
+  .has-3d .scene--contatti::before{background:linear-gradient(0deg,rgba(10,13,14,.96) 0,rgba(10,13,14,.9) 46%,rgba(10,13,14,0) 54%)}
 }
 
 /* ------------------------------------------------ prima schermata */
@@ -95,3 +96,18 @@
 .pflat__case::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 40%,transparent 70%,rgba(255,255,255,.06))}
 .pflat__ph{width:100%;height:100%;background:#0E1416}
 @media (max-width:820px){.pflat__case{width:min(52vw,220px)}}
+
+/* ------------------------------------------------ finale: bacheca dell'indagine */
+@media (min-width:821px){
+  .has-3d .scene--contatti::before{background:linear-gradient(90deg,rgba(10,13,14,.92) 0,rgba(10,13,14,.75) 26%,rgba(10,13,14,0) 38%)}
+  .has-3d .contact .scene__content{max-width:min(31vw,520px)}
+  .has-3d .contact__mail{font-size:clamp(20px,2.3vw,44px)}
+  .has-3d .contact__more .btn{background:rgba(10,13,14,.7)}
+}
+.boardhit{position:absolute;visibility:hidden;z-index:2}
+.boardhit__spot,.bflat .boardhit__spot{position:absolute;display:block;border-radius:6px;transition:box-shadow .2s,background-color .2s}
+.boardhit__spot:hover{box-shadow:0 0 0 2px var(--accent),0 0 24px rgba(167,232,161,.35);background:rgba(167,232,161,.07)}
+.bflat{position:relative;margin-top:36px;max-width:980px;aspect-ratio:2048/1366;border:8px solid #1A2123;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.bflat img{display:block;width:100%;height:100%}
+.bflat__ph{width:100%;height:100%;background:#121A1B}
+.flat .contact__foot{position:static;margin-top:24px}

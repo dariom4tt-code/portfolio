@@ -4,6 +4,7 @@
  * Le copertine servono anche all'HTML (scaffale senza 3D).
  */
 import { person, profile, projects, videos, notebook, tools, type Project } from '../data/site';
+import * as Board from './board';
 
 const C = { base: '#0A0D0E', ink: '#F2F5F3', acc: '#A7E8A1', dim: 'rgba(242,245,243,.62)', cold: '#BFD8E6' };
 const F = { h: '"Barlow Condensed", "Arial Narrow", sans-serif', b: 'Inter, system-ui, sans-serif', m: '"JetBrains Mono", ui-monospace, monospace', hand: '"Permanent Marker", cursive' };
@@ -522,8 +523,8 @@ export class TvScreen {
     void loadImage(videos[0].poster.src).then((i) => { this.poster = i; });
     void loadFonts();
   }
-  /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro */
-  draw(on: number, stat: number, playing: boolean, t: number) {
+  /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro; card: segnale interrotto */
+  draw(on: number, stat: number, playing: boolean, t: number, card = false) {
     const { g } = this, W = 512, H = 384;
     g.fillStyle = '#050708'; g.fillRect(0, 0, W, H);
     if (playing) return;
@@ -532,7 +533,8 @@ export class TvScreen {
       const open = Math.min(1, on * 1.4);
       const h = Math.max(2, H * open);
       g.save(); g.beginPath(); g.rect(0, (H - h) / 2, W, h); g.clip();
-      if (this.poster && on > 0.5) {
+      if (card) this.card(t);
+      else if (this.poster && on > 0.5) {
         g.globalAlpha = Math.min(1, (on - 0.5) * 3);
         cover(g, this.poster, 0, 0, W, H);
         g.globalAlpha = 1;
@@ -547,7 +549,7 @@ export class TvScreen {
         g.globalAlpha = 1;
       }
       for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, W, 1); }
-      if (on > 0.9) {
+      if (on > 0.9 && !card && stat < 0.9) {
         g.font = `500 18px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 6;
         g.fillText('CH 03 · VHS', 22, 36);
         if (Math.floor(t * 1.4) % 2 === 0) g.fillText('▶ PLAY', W - 110, 36);
@@ -557,6 +559,22 @@ export class TvScreen {
       if (open < 1) { g.fillStyle = 'rgba(230,255,235,.9)'; g.fillRect(0, H / 2 - 1, W, 2); }
     }
     // riflesso sul vetro
+    this.glass();
+  }
+  /** cartello d'interruzione, come quelli della TV di una volta: bianco su nero, un po' sfocato, che trema appena */
+  private card(t: number) {
+    const { g } = this, W = 512, H = 384;
+    g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, W, H);
+    const jx = Math.sin(t * 31) * 0.6, jy = Math.random() < 0.06 ? 2 : 0;
+    g.save();
+    g.font = `600 31px ${F.b}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(238,238,232,.94)'; g.shadowColor = 'rgba(255,255,255,.75)'; g.shadowBlur = 9;
+    g.filter = 'blur(.6px)';
+    ['LA TRASMISSIONE', 'SARÀ RIPRESA', 'IL PIÙ PRESTO POSSIBILE'].forEach((line, i) => g.fillText(line, W / 2 + jx, H / 2 - 50 + i * 50 + jy));
+    g.restore();
+  }
+  private glass() {
+    const { g } = this, W = 512, H = 384;
     const r = g.createLinearGradient(0, 0, W, H);
     r.addColorStop(0, 'rgba(191,216,230,.10)'); r.addColorStop(0.4, 'rgba(191,216,230,0)');
     g.fillStyle = r; g.fillRect(0, 0, W, H);
@@ -570,4 +588,61 @@ export function vcrDisplay(text: string, on: boolean) {
   g.shadowColor = C.acc; g.shadowBlur = on ? 8 : 0;
   g.fillText(text, 16, 42);
   return c;
+}
+
+/* ------------------------------------------------------------------ bacheca dell'indagine */
+
+const boardCache: { p: Promise<HTMLCanvasElement> | null } = { p: null };
+
+/**
+ * La bacheca: l'illustrazione di Dario (sughero, foto "paparazzata", progetti, fili rossi, recapiti),
+ * con sopra la scheda del sospettato (nome e cognome dai dati) e la scritta corretta del poster PUOK.
+ */
+export function boardTexture() {
+  boardCache.p ??= (async () => {
+    await loadFonts();
+    const { w: W, h: H } = Board.BOARD;
+    const [c, g] = canvas(W, H);
+    const base = await loadImage(Board.SRC.src);
+    g.fillStyle = '#5A3418'; g.fillRect(0, 0, W, H);
+    if (base) { g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, W, H); }
+    // da qui si disegna in pixel dell'illustrazione
+    g.scale(W / Board.SRC.w, H / Board.SRC.h);
+
+    // poster: "POOK" → "PUOK"
+    const f = Board.POSTER_FIX;
+    g.save(); g.translate(f.x + f.w / 2, f.y + f.h / 2); g.rotate(f.rot);
+    g.fillStyle = f.fill; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
+    g.fillStyle = f.ink; g.font = `700 21px ${F.h}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(f.text, 0, 1);
+    g.restore();
+
+    // scheda del sospettato, appuntata sopra lo schizzo
+    const d = Board.DOSSIER;
+    g.save(); g.translate(d.cx, d.cy); g.rotate(d.rot);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
+    g.fillStyle = '#EDE3CC'; g.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
+    g.shadowColor = 'transparent';
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.06})`; g.fillRect(-d.w / 2 + Math.random() * d.w, -d.h / 2 + Math.random() * d.h, 3, 3); }
+    const x = -d.w / 2 + 20;
+    let y = -d.h / 2 + 44;
+    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA N. ' + person.year, x, y);
+    g.fillStyle = '#8B1E24'; g.fillRect(x, y + 8, 40, 3);
+    y += 50;
+    g.fillStyle = '#1d1a16'; g.font = `700 36px ${F.h}`;
+    g.fillText(person.first.toUpperCase(), x, y); g.fillText(person.last.toUpperCase(), x, y + 34);
+    y += 66;
+    g.font = `600 14px ${F.b}`; g.fillStyle = '#3c342a';
+    y = wrap(g, person.role, x, y, d.w - 40, 19) + 34;
+    g.font = `500 12px ${F.m}`; g.fillStyle = '#1d1a16';
+    g.fillText('BASE ...... ' + person.city.toUpperCase(), x, y);
+    // puntina
+    const pr = g.createRadialGradient(-3, -d.h / 2 + 12, 1, 0, -d.h / 2 + 15, 8);
+    pr.addColorStop(0, '#d9d2c8'); pr.addColorStop(1, '#4b4038');
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
+    g.fillStyle = pr; g.beginPath(); g.arc(0, -d.h / 2 + 15, 7.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+    return c;
+  })();
+  return boardCache.p;
 }

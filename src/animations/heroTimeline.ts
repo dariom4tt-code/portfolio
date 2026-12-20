@@ -1,3 +1,4 @@
+import { HERO_T } from './heroTiming';
 import { gsap, MQ } from '../lib/gsap';
 import { seg } from '../scenes/layout';
 
@@ -75,10 +76,13 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void } {
       .to(r.rig, { x: () => dx() + (w() * scale()) / 2, duration: 2.5, ease: 'power2.inOut' }, 'open')
 
     // 3 · pausa ad anta aperta: c'è tempo per scegliere un capitolo
-      .addLabel('hold', 5.5)
-      .to(disc, { rotation: 60, duration: 1.6 }, 'hold')
+      .addLabel('hold', HERO_T.hold)
       .to(r.bar, { autoAlpha: 0, duration: 0.6 }, 'hold+=0.6')
-      .to({}, { duration: 1.6 }, 'hold');
+    // 4 · il disco comincia a girare: il muro esplode (scrivania 3D), subito dopo esplode la custodia
+      .addLabel('spin', HERO_T.spin)
+      .to(disc, { rotation: 140, duration: HERO_T.end - HERO_T.spin, ease: 'power1.in' }, 'spin')
+      .to(r.dvd, { '--burst': 1, duration: 1.1, ease: 'power2.out' }, HERO_T.burst)
+      .to({}, { duration: HERO_T.end - HERO_T.hold }, 'hold');
 
     // lo stato aperto/chiuso segue la posizione, in entrambe le direzioni
     tl.eventCallback('onUpdate', () => setOpen(tl.time() >= tl.labels.open + 2.2));
