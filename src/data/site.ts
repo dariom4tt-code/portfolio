@@ -243,11 +243,6 @@ export const tools = [
 ];
 
 export const cv = {
-  experience: [
-    { when: '2022–2024', what: 'BS S.r.l. · Marketplace e brand account Amazon' },
-    { when: '2019–2022', what: 'Global Dream S.r.l.s. · E-commerce management' },
-    { when: '2018–oggi', what: 'Freelance · grafica, identità visive, contenuti' },
-  ],
   education: [
     { when: '2026', what: 'ITS NewTechSi, marketing e comunicazione' },
     { when: '2025', what: 'Qualifica Grafico Pubblicitario, ILAS Academy' },

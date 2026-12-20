@@ -8,10 +8,10 @@ export interface SceneDef { id: string; label: string; body: { d: number; m: num
 export const SCENES: SceneDef[] = [
   { id: 'top', label: 'Apertura', body: { d: 2.1, m: 1.8 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6 } },
-  { id: 'quaderno', label: 'Quaderno', body: { d: 0.9, m: 0.9 } },
+  { id: 'quaderno', label: 'Quaderno', body: { d: 1.8, m: 1.8 } },
   { id: 'video', label: 'Video', body: { d: 1.5, m: 1.4 } },
   { id: 'progetti', label: 'Progetti', body: { d: 0.9, m: 0.9 } },
-  { id: 'cv', label: 'Curriculum', body: { d: 0.8, m: 1.8 } },
+  { id: 'cv', label: 'Curriculum', body: { d: 1.4, m: 2 } },
   { id: 'contatti', label: 'Contatti', body: { d: 0.5, m: 0.5 } },
 ];
 

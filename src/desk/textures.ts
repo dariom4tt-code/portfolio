@@ -3,7 +3,7 @@
  * Copertine DVD della "collana", etichetta della cassetta scritta a mano, fascicolo, quaderno, schermi.
  * Le copertine servono anche all'HTML (scaffale senza 3D).
  */
-import { person, profile, projects, videos, cv, type Project } from '../data/site';
+import { person, profile, projects, videos, notebook, tools, type Project } from '../data/site';
 
 const C = { base: '#0A0D0E', ink: '#F2F5F3', acc: '#A7E8A1', dim: 'rgba(242,245,243,.62)', cold: '#BFD8E6' };
 const F = { h: '"Barlow Condensed", "Arial Narrow", sans-serif', b: 'Inter, system-ui, sans-serif', m: '"JetBrains Mono", ui-monospace, monospace', hand: '"Permanent Marker", cursive' };
@@ -280,36 +280,167 @@ export async function notebookCover() {
   g.fillText('lavori per clienti', 0, 52);
   g.restore();
   g.font = `500 18px ${F.m}`; g.fillStyle = 'rgba(242,245,243,.6)'; g.textAlign = 'left';
-  g.fillText('CLIMBCITY · GELAVÌ', 46, H - 54);
+  g.fillText(notebook.map((n) => n.title.toUpperCase()).join(' · '), 46, H - 54);
   // fori della spirale
   for (let y = 40; y < H - 20; y += 46) { g.fillStyle = '#0A0D0E'; g.beginPath(); g.arc(30, y, 7, 0, Math.PI * 2); g.fill(); }
   return c;
 }
 
-/* ------------------------------------------------------------------ monitor CRT */
+/* ------------------------------------------------------------------ pagine del quaderno */
 
-export async function monitorScreen() {
+type NbItem = (typeof notebook)[number];
+export const PAGE = { w: 1024, h: 1378 };
+const PAPER = '#E9ECE6', INK = '#14201B', INK_SOFT = '#4a5a54', GREEN = '#2f7a3a';
+
+function paper(g: CanvasRenderingContext2D, W: number, H: number) {
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(20,32,27,.07)'; g.lineWidth = 1.5;
+  for (let x = 0; x <= W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y <= H; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  grain(g, W, H, 0.025);
+}
+
+/** pagina di testo: cliente, titolo, idea, contributo, colori del logo */
+export async function notebookTextPage(p: NbItem, n: number) {
   await loadFonts();
-  const W = 640, H = 480;
+  const { w: W, h: H } = PAGE;
   const [c, g] = canvas(W, H);
-  const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
-  bg.addColorStop(0, '#0d2014'); bg.addColorStop(1, '#030806');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.font = `500 22px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
-  const lines = [
-    'C:\\PORTFOLIO> type cv.txt', '',
-    person.name.toUpperCase(),
-    person.role.toUpperCase().slice(0, 40), '',
-    '> ESPERIENZA',
-    ...cv.experience.slice(0, 3).map((e) => `  ${e.when}  ${e.what}`.slice(0, 44)),
-    '', '> FORMAZIONE',
-    ...cv.education.slice(0, 2).map((e) => `  ${e.when}  ${e.what}`.slice(0, 44)),
-    '', 'C:\\PORTFOLIO> _',
-  ];
-  lines.forEach((l, i) => g.fillText(l, 34, 48 + i * 26));
-  g.shadowBlur = 0;
-  for (let y = 0; y < H; y += 4) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y, W, 2); }
+  paper(g, W, H);
+  const x = 96, max = W - x - 80;
+  g.textBaseline = 'alphabetic';
+  g.font = `500 26px ${F.m}`; g.fillStyle = GREEN;
+  let y = wrap(g, `${pad2(n + 1)} · ${p.client.toUpperCase()}`, x, 150, max, 36);
+  const px = fit(g, p.title.toUpperCase(), (v) => `700 ${v}px ${F.h}`, max, 190);
+  y += px * 0.95 + 20;
+  g.fillStyle = INK; g.fillText(p.title.toUpperCase(), x, y);
+  g.font = `400 38px ${F.b}`; g.fillStyle = INK;
+  y = wrap(g, p.idea, x, y + 82, max, 54);
+  g.font = `500 24px ${F.m}`; g.fillStyle = GREEN;
+  g.fillText('IL MIO LAVORO', x, y + 88);
+  g.font = `400 36px ${F.b}`; g.fillStyle = INK_SOFT;
+  wrap(g, p.contribution, x, y + 136, max, 50);
+  // colori del logo in fondo alla pagina
+  const cy = H - 190;
+  g.font = `500 24px ${F.m}`; g.fillStyle = INK_SOFT;
+  g.fillText('COLORI DEL LOGO', x, cy - 50);
+  let cx = x;
+  for (const col of p.colors) {
+    g.beginPath(); g.arc(cx + 34, cy + 30, 34, 0, Math.PI * 2);
+    g.fillStyle = col.hex; g.fill();
+    g.strokeStyle = 'rgba(20,32,27,.3)'; g.lineWidth = 2; g.stroke();
+    g.font = `600 30px ${F.b}`; g.fillStyle = INK; g.fillText(col.name, cx + 84, cy + 28);
+    g.font = `500 20px ${F.m}`; g.fillStyle = INK_SOFT; g.fillText(col.hex, cx + 84, cy + 56);
+    cx += 84 + Math.max(g.measureText(col.hex).width, 120) + 70;
+  }
   return c;
+}
+
+/** immagine incollata sulla pagina, con un pezzo di nastro adesivo */
+function pasted(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, tilt: number) {
+  const s = Math.min(w / img.width, h / img.height);
+  const iw = img.width * s, ih = img.height * s;
+  g.save();
+  g.translate(x + w / 2, y + h / 2); g.rotate(tilt);
+  g.shadowColor = 'rgba(20,32,27,.35)'; g.shadowBlur = 24; g.shadowOffsetY = 10;
+  g.fillStyle = '#fff'; g.fillRect(-iw / 2 - 10, -ih / 2 - 10, iw + 20, ih + 20);
+  g.shadowColor = 'transparent';
+  g.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+  g.fillStyle = 'rgba(214,222,205,.78)';
+  g.rotate(-0.08); g.fillRect(-60, -ih / 2 - 26, 120, 34);
+  g.restore();
+}
+
+/** pagina delle immagini: logo grande a sinistra, lavori a destra (o solo il logo) */
+export async function notebookVisualPage(p: NbItem) {
+  await loadFonts();
+  const { w: W, h: H } = PAGE;
+  const [c, g] = canvas(W, H);
+  paper(g, W, H);
+  const imgs = await Promise.all(p.shots.map((s) => loadImage(s.src)));
+  const m = 90;
+  if (imgs.length === 1) {
+    if (imgs[0]) pasted(g, imgs[0], m + 30, 220, W - 2 * m - 60, H - 520, -0.015);
+  } else {
+    const [logo, ...rest] = imgs;
+    if (logo) pasted(g, logo, m, 140, W - 2 * m, 470, -0.02);
+    const cw = (W - 2 * m - 40) / Math.max(1, rest.length);
+    rest.forEach((im, i) => { if (im) pasted(g, im, m + i * (cw + 40), 690, cw, H - 690 - 110, i % 2 ? 0.025 : -0.018); });
+  }
+  return c;
+}
+
+export async function notebookBlankPage() {
+  const { w: W, h: H } = PAGE;
+  const [c, g] = canvas(W, H);
+  paper(g, W, H);
+  return c;
+}
+
+/* ------------------------------------------------------------------ monitor CRT: i complici digitali */
+
+/** sigla da due lettere per la tessera di un programma (non è il logo del programma) */
+function initials(name: string) {
+  const w = name.replace(/[^A-Za-zÀ-ú ]/g, '').split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^(.)(.)$/, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase());
+}
+
+/**
+ * Schermo del monitor, disegnato a ogni passo dello scroll:
+ * prima il prompt che carica i "complici digitali", poi le tessere dei programmi, una alla volta.
+ */
+export class MonitorScreen {
+  readonly canvas: HTMLCanvasElement;
+  private g: CanvasRenderingContext2D;
+  private items = tools.flatMap((t) => t.items);
+  constructor() { [this.canvas, this.g] = canvas(800, 600); }
+
+  draw(p: number) {
+    const { g } = this, W = 800, H = 600;
+    const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
+    bg.addColorStop(0, '#0d2014'); bg.addColorStop(1, '#030806');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
+    const load = Math.min(1, Math.max(0, (p - 0.08) / 0.3));
+    const grid = Math.min(1, Math.max(0, (p - 0.4) / 0.4));
+    if (grid <= 0) {
+      g.font = `500 26px ${F.m}`;
+      const cmd = 'C:\\PORTFOLIO> apri complici_digitali';
+      const typed = Math.round(cmd.length * Math.min(1, p / 0.08 + 0.35));
+      g.fillText(cmd.slice(0, typed), 40, 70);
+      g.fillText(person.name.toUpperCase(), 40, 140);
+      g.fillStyle = 'rgba(167,232,161,.7)';
+      g.fillText(`${this.items.length} programmi · ${tools.length} attività`, 40, 176);
+      g.fillStyle = C.acc;
+      g.fillText('CARICAMENTO', 40, 280);
+      g.strokeStyle = C.acc; g.lineWidth = 2; g.strokeRect(40, 300, W - 80, 36);
+      const cells = 30, cw = (W - 92) / cells;
+      for (let i = 0; i < Math.round(cells * load); i++) g.fillRect(46 + i * cw, 306, cw - 4, 24);
+      g.fillText(`${Math.round(load * 100)}%`, 40, 386);
+      g.fillRect(40, 420, 16, 26);
+    } else {
+      g.font = `600 24px ${F.m}`;
+      g.fillText('> COMPLICI DIGITALI', 36, 50);
+      const cols = 5, m = 36, gap = 14, tw = (W - 2 * m - gap * (cols - 1)) / cols, th = 108;
+      const shown = Math.ceil(this.items.length * grid);
+      this.items.forEach((name, i) => {
+        if (i >= shown) return;
+        const x = m + (i % cols) * (tw + gap), y = 76 + Math.floor(i / cols) * (th + 10);
+        g.shadowBlur = 0;
+        g.strokeStyle = 'rgba(167,232,161,.55)'; g.lineWidth = 2;
+        g.strokeRect(x, y, tw, th);
+        g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(x, y, tw, th);
+        g.shadowBlur = 8; g.fillStyle = C.acc;
+        g.font = `700 44px ${F.h}`; g.textAlign = 'center';
+        g.fillText(initials(name), x + tw / 2, y + 54);
+        fit(g, name, (v) => `500 ${v}px ${F.m}`, tw - 14, 16);
+        g.fillText(name, x + tw / 2, y + th - 18);
+        g.textAlign = 'left';
+      });
+    }
+    g.shadowBlur = 0;
+    for (let y = 0; y < H; y += 4) { g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(0, y, W, 2); }
+  }
 }
 
 /* ------------------------------------------------------------------ superfici */
