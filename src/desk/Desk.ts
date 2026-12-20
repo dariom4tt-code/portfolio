@@ -12,6 +12,7 @@ import { buildWorld, bendLeaf, type World } from './world';
 import { vcrDisplay } from './textures';
 import { NB_OPEN, flipRange, pageAt } from './nbTimeline';
 import * as B from './board';
+import { HERO_T, heroP } from '../animations/heroTiming';
 
 type V3 = [number, number, number];
 /** fit: l'oggetto (larghezza, altezza) deve stare nello schermo: la distanza si calcola dalle proporzioni */
@@ -19,7 +20,7 @@ interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number; f
 
 /* inquadrature, nell'ordine delle scene. sx sposta l'oggetto a destra per lasciare spazio al testo */
 const SHOTS: Record<string, Shot> = {
-  top: { pos: [0, 40, 233], look: [0, 40, 0], sx: 0, mobileK: 1 },
+  top: { pos: [0, 40, 356], look: [0, 40, 0], sx: 0, mobileK: 1 },
   profilo: { pos: [-32, 74, 94], look: [-36, 0, 30], sx: 0.29 },
   // quaderno: dall'alto, quasi in pianta, per leggere le pagine
   quaderno: { pos: [26, 68, 66], look: [26, 0, 33], sx: 0, sy: -0.09, mobileK: 1.95 },
@@ -28,7 +29,7 @@ const SHOTS: Record<string, Shot> = {
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
   // finale: davanti alla bacheca appesa al muro, il testo a sinistra
-  contatti: { pos: [0, 93, 177], look: [0, 92, -88], sx: 0.15, fit: B.BOARD.size },
+  contatti: { pos: [0, 93, 177], look: [0, 92, -88], sx: 0.17, fit: B.BOARD.size },
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -87,10 +88,10 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       sy = s.sy;
     }
     if (s.fit) {
-      // in orizzontale l'oggetto occupa il 56% della larghezza a destra; in verticale tutta la larghezza, in alto
+      // in orizzontale l'oggetto occupa il 48% della larghezza a destra; in verticale quasi tutta la larghezza, in alto
       const land = vw / vh >= 1.05;
       const tan = Math.tan((camera.fov * Math.PI) / 360), aspect = vw / vh;
-      const d = Math.max(s.fit[0] / ((land ? 0.56 : 0.94) * 2 * tan * aspect), s.fit[1] / ((land ? 0.8 : 0.36) * 2 * tan));
+      const d = Math.max(s.fit[0] / ((land ? 0.48 : 0.86) * 2 * tan * aspect), s.fit[1] / ((land ? 0.68 : 0.33) * 2 * tan));
       pos.sub(look).setLength(d).add(look);
     }
     return { pos, look, sx, sy };
@@ -129,7 +130,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const tmp = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler() };
   // tempi nel tratto della prima scena (0 → 1): il tremore accompagna l'apertura dell'anta, lo scoppio segue
   // il muro esplode quando il disco comincia a girare (ultimo tratto dell'apertura); poco prima trema
-  const SHAKE: [number, number] = [0.7, 0.8], BURST: [number, number] = [0.78, 0.98];
+  const SHAKE: [number, number] = [heroP(HERO_T.spin - 0.8), heroP(HERO_T.spin + 0.1)], BURST: [number, number] = [heroP(HERO_T.spin), 0.97];
   let lastWall = -1;
   /** b: avanzamento dello scoppio (0 → 1); shake: ampiezza del tremore; now: per il tremore nel tempo */
   const wallAt = (b: number, shake: number, now: number) => {
@@ -229,6 +230,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const mouth = slot.clone().add(new THREE.Vector3(0, 0, 9));
   const inside = slot.clone().add(new THREE.Vector3(0, 0, -9));
   let lastV = -1, displayOn = false;
+  const TV_CUT: [number, number] = [0.86, 0.91];
   const videoAt = (v: number, now: number) => {
     const c = W.cassette, r = W.cassetteRest;
     if (v !== lastV) {
@@ -261,14 +263,17 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         m.needsUpdate = true;
       }
     }
+    // acceso (0.5 → 0.62), poi il video; andando avanti il segnale cade (TV_CUT): disturbo forte,
+    // poi il cartello "La trasmissione sarà ripresa il più presto possibile", che resta
     const on = range(v, 0.5, 0.62);
-    const stat = on <= 0 ? 0 : on < 1 ? 0.9 : 0.06 + 0.5 * (1 - range(v, 0.62, 0.72));
+    const cut = v >= TV_CUT[0], card = v >= TV_CUT[1];
+    const stat = on <= 0 ? 0 : on < 1 ? 0.9 : card ? 0.1 : cut ? 0.95 : 0.06 + 0.5 * (1 - range(v, 0.62, 0.72));
     const el = tvEl();
-    const playing = !!el?.classList.contains('is-playing');
-    W.tv.painter.draw(on, stat, playing, (now - t0) / 1000);
+    const playing = !cut && !!el?.classList.contains('is-playing');
+    W.tv.painter.draw(on, stat, playing, (now - t0) / 1000, card);
     W.tv.screenTex.needsUpdate = true;
-    W.tv.glow.intensity = playing ? 6 : on * 14;
-    const power = on > 0.95;
+    W.tv.glow.intensity = playing ? 6 : card ? 5 : on * 14;
+    const power = on > 0.95 && !cut;
     if (power !== tvOn) {
       tvOn = power;
       el?.classList.toggle('is-on', power);
@@ -319,6 +324,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
   };
 
+  /* ---- percorso nella galleria del muro (si ricalcola se cambia lo schermo) ---- */
+  let tunnel: THREE.CatmullRomCurve3 | null = null, tunnelKey = '';
+
   /* ---- ciclo ---- */
   const last = { x: NaN, y: NaN, z: NaN, lx: NaN, sx: NaN, sy: NaN };
   const frame = (now: number) => {
@@ -333,23 +341,25 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const ids = stage.segs.map((s) => s.id);
     const iv = ids.indexOf('video'), iq = ids.indexOf('quaderno'), ic = ids.indexOf('cv');
     if (w.a === 0 && w.b === 1) {
-      // dalla parete: la camera aspetta che si apra il buco, ci passa dentro dritta, poi scende sul fascicolo
+      // dalla parete: muro e custodia sono già esplosi; la camera percorre la galleria dritta,
+      // esce nella stanza e scende sul fascicolo, su un'unica curva senza fermarsi
       const B = shotOf(1);
-      // prima esplode la custodia (inizio del passaggio), poi la camera entra nella galleria
-      const t = range(w.t, 0.2, 1);
-      const through = new THREE.Vector3(A.pos.x, A.pos.y, W.wall.center.z - W.wall.depth - 30);
-      if (t < 0.5) {
-        const k = ease(t / 0.5);
-        cam.pos.lerpVectors(A.pos, through, k);
-        cam.look.copy(A.look);
-        cam.sx = A.sx; cam.sy = A.sy;
-      } else {
-        const k = ease((t - 0.5) / 0.5);
-        cam.pos.lerpVectors(through, B.pos, k);
-        cam.pos.y += Math.sin(k * Math.PI) * 8;
-        cam.look.lerpVectors(A.look, B.look, k);
-        cam.sx = A.sx + (B.sx - A.sx) * k; cam.sy = A.sy + (B.sy - A.sy) * k;
+      const t = ease(range(w.t, 0.04, 1));
+      const zIn = W.wall.center.z - W.wall.depth;
+      if (!tunnel || tunnelKey !== `${vw}x${vh}`) {
+        tunnelKey = `${vw}x${vh}`;
+        tunnel = new THREE.CatmullRomCurve3([
+          A.pos.clone(),
+          new THREE.Vector3(A.pos.x, A.pos.y, W.wall.center.z + 6),
+          new THREE.Vector3(A.pos.x, A.pos.y, zIn - 40),
+          new THREE.Vector3(B.pos.x * 0.5, (A.pos.y + B.pos.y) / 2 + 10, (zIn - 40 + B.pos.z) / 2),
+          B.pos.clone(),
+        ], false, 'centripetal');
       }
+      cam.pos.copy(tunnel.getPointAt(t));
+      const k = smooth(range(t, 0.42, 1));
+      cam.look.lerpVectors(A.look, B.look, k);
+      cam.sx = A.sx + (B.sx - A.sx) * k; cam.sy = A.sy + (B.sy - A.sy) * k;
     } else if (w.a === w.b) {
       // carrello lento dentro la scena
       const k = w.a === 0 ? 1 : 1 - 0.06 * w.p;
@@ -378,6 +388,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       cam.pos.z,
     );
     camera.lookAt(cam.look);
+    // nebbia: dal muro, lontano, la stanza resta leggibile attraverso il buco
+    const fog = W.scene.fog as THREE.Fog;
+    fog.near = 190 + Math.max(0, camera.position.z - 130); fog.far = fog.near + 330;
     camera.setViewOffset(vw, vh, -cam.sx * vw, cam.sy * vh, vw, vh);
 
     // parete: c'è solo finché la camera non l'ha attraversata

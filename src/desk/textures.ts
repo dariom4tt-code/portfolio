@@ -523,8 +523,8 @@ export class TvScreen {
     void loadImage(videos[0].poster.src).then((i) => { this.poster = i; });
     void loadFonts();
   }
-  /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro */
-  draw(on: number, stat: number, playing: boolean, t: number) {
+  /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro; card: segnale interrotto */
+  draw(on: number, stat: number, playing: boolean, t: number, card = false) {
     const { g } = this, W = 512, H = 384;
     g.fillStyle = '#050708'; g.fillRect(0, 0, W, H);
     if (playing) return;
@@ -533,7 +533,8 @@ export class TvScreen {
       const open = Math.min(1, on * 1.4);
       const h = Math.max(2, H * open);
       g.save(); g.beginPath(); g.rect(0, (H - h) / 2, W, h); g.clip();
-      if (this.poster && on > 0.5) {
+      if (card) this.card(t);
+      else if (this.poster && on > 0.5) {
         g.globalAlpha = Math.min(1, (on - 0.5) * 3);
         cover(g, this.poster, 0, 0, W, H);
         g.globalAlpha = 1;
@@ -548,7 +549,7 @@ export class TvScreen {
         g.globalAlpha = 1;
       }
       for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, W, 1); }
-      if (on > 0.9) {
+      if (on > 0.9 && !card && stat < 0.9) {
         g.font = `500 18px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 6;
         g.fillText('CH 03 · VHS', 22, 36);
         if (Math.floor(t * 1.4) % 2 === 0) g.fillText('▶ PLAY', W - 110, 36);
@@ -558,6 +559,22 @@ export class TvScreen {
       if (open < 1) { g.fillStyle = 'rgba(230,255,235,.9)'; g.fillRect(0, H / 2 - 1, W, 2); }
     }
     // riflesso sul vetro
+    this.glass();
+  }
+  /** cartello d'interruzione, come quelli della TV di una volta: bianco su nero, un po' sfocato, che trema appena */
+  private card(t: number) {
+    const { g } = this, W = 512, H = 384;
+    g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, W, H);
+    const jx = Math.sin(t * 31) * 0.6, jy = Math.random() < 0.06 ? 2 : 0;
+    g.save();
+    g.font = `600 31px ${F.b}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(238,238,232,.94)'; g.shadowColor = 'rgba(255,255,255,.75)'; g.shadowBlur = 9;
+    g.filter = 'blur(.6px)';
+    ['LA TRASMISSIONE', 'SARÀ RIPRESA', 'IL PIÙ PRESTO POSSIBILE'].forEach((line, i) => g.fillText(line, W / 2 + jx, H / 2 - 50 + i * 50 + jy));
+    g.restore();
+  }
+  private glass() {
+    const { g } = this, W = 512, H = 384;
     const r = g.createLinearGradient(0, 0, W, H);
     r.addColorStop(0, 'rgba(191,216,230,.10)'); r.addColorStop(0.4, 'rgba(191,216,230,0)');
     g.fillStyle = r; g.fillRect(0, 0, W, H);

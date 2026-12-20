@@ -382,7 +382,8 @@ export function buildWorld(mobile: boolean): World {
   mesh.frustumCulled = false;
   const base: THREE.Matrix4[] = [], vel: THREE.Vector3[] = [], spin: THREE.Vector3[] = [], start: number[] = [];
   // center: centro della faccia anteriore. Il muro è spesso: il buco diventa una galleria da attraversare
-  const center = new THREE.Vector3(0, 40, 177);
+  // il muro è lontano dalla scrivania: la camera fa strada nel buco prima di arrivare
+  const center = new THREE.Vector3(0, 40, 300);
   const DEPTH = 26;
   // buco frastagliato: raggio di base con punte irregolari (più piccolo della vista, così si vede il bordo)
   const R = 16;
