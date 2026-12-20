@@ -13,7 +13,7 @@ export const SCENES: SceneDef[] = [
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0 } },
   { id: 'progetti', label: 'Progetti', body: { d: 0.9, m: 0.9 } },
   { id: 'cv', label: 'Curriculum', body: { d: 2.2, m: 2.6 } },
-  { id: 'contatti', label: 'Contatti', body: { d: 0.5, m: 0.5 } },
+  { id: 'contatti', label: 'Contatti', body: { d: 1.3, m: 1.2 } },
 ];
 
 /** lunghezza di una transizione tra due scene */

@@ -16,7 +16,8 @@ import { HERO_T, heroP } from '../animations/heroTiming';
 
 type V3 = [number, number, number];
 /** fit: l'oggetto (larghezza, altezza) deve stare nello schermo: la distanza si calcola dalle proporzioni */
-interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number; fit?: [number, number] }
+/** frac: quota dello schermo per l'oggetto [larghezza, altezza] in orizzontale, poi in verticale */
+interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number; fit?: [number, number]; frac?: [number, number, number, number] }
 
 /* inquadrature, nell'ordine delle scene. sx sposta l'oggetto a destra per lasciare spazio al testo */
 const SHOTS: Record<string, Shot> = {
@@ -29,7 +30,9 @@ const SHOTS: Record<string, Shot> = {
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
   // finale: davanti alla bacheca appesa al muro, il testo a sinistra
-  contatti: { pos: [0, 79, 120], look: [0, 58, -88], sx: 0.17, sy: 0, fit: B.BOARD.size },
+  // finale: si arriva larghi (bacheca con TV e monitor sotto), poi scorrendo la camera si avvicina alla bacheca
+  contatti: { pos: [0, 79, 120], look: [0, 58, -88], sx: 0.17, sy: 0, fit: B.BOARD.size, frac: [0.36, 0.5, 0.8, 0.3] },
+  contattiClose: { pos: [0, 79, 120], look: [0, 78, -88], sx: 0.17, sy: 0, fit: B.BOARD.size, frac: [0.56, 0.78, 0.97, 0.36] },
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -76,8 +79,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   /* ---- inquadratura per scena, adattata al telefono ---- */
-  const shotOf = (i: number) => {
-    const s = SHOTS[stage.segs[i]?.id ?? 'top'] ?? SHOTS.top;
+  const shotOf = (i: number, key?: string) => {
+    const s = SHOTS[key ?? stage.segs[i]?.id ?? 'top'] ?? SHOTS.top;
     const pos = new THREE.Vector3(...s.pos), look = new THREE.Vector3(...s.look);
     let sx = s.sx, sy = s.sy ?? 0;
     if (vw / vh < 1.05) {
@@ -88,10 +91,11 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       sy = s.sy;
     }
     if (s.fit) {
-      // in orizzontale l'oggetto occupa il 36% della larghezza (sotto si vedono TV e monitor) a destra; in verticale quasi tutta la larghezza, in alto
+      // distanza dalla quota di schermo voluta (frac): in orizzontale l'oggetto sta a destra, in verticale in alto
       const land = vw / vh >= 1.05;
       const tan = Math.tan((camera.fov * Math.PI) / 360), aspect = vw / vh;
-      const d = Math.max(s.fit[0] / ((land ? 0.36 : 0.8) * 2 * tan * aspect), s.fit[1] / ((land ? 0.5 : 0.3) * 2 * tan));
+      const f = s.frac ?? [0.5, 0.7, 0.9, 0.33];
+      const d = Math.max(s.fit[0] / ((land ? f[0] : f[2]) * 2 * tan * aspect), s.fit[1] / ((land ? f[1] : f[3]) * 2 * tan));
       pos.sub(look).setLength(d).add(look);
     }
     return { pos, look, sx, sy };
@@ -365,6 +369,12 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       const k = w.a === 0 ? 1 : 1 - 0.06 * w.p;
       cam.pos.copy(A.pos).sub(A.look).multiplyScalar(k).add(A.look);
       cam.look.copy(A.look); cam.sx = A.sx; cam.sy = A.sy;
+      if (stage.segs[w.a]?.id === 'contatti') {
+        // finale: dalla vista larga la camera si avvicina alla bacheca
+        const C = shotOf(w.a, 'contattiClose'), c = smooth(range(w.p, 0.08, 0.85));
+        cam.pos.lerpVectors(A.pos, C.pos, c); cam.look.lerpVectors(A.look, C.look, c);
+        cam.sx = A.sx + (C.sx - A.sx) * c; cam.sy = A.sy + (C.sy - A.sy) * c;
+      }
     } else {
       const B = shotOf(w.b);
       // dal muro la camera parte quando i pezzi sono già partiti
