@@ -82,6 +82,7 @@ export interface World {
   dvdArea: THREE.Vector3;
   wall: {
     mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; start: number[]; near: number[]; center: THREE.Vector3;
+    depth: number; glow: THREE.PointLight;
     shards: Debris; sparks: { points: THREE.Points; base: Float32Array; vel: Float32Array; start: Float32Array; mat: THREE.PointsMaterial };
   };
   anchors: Record<string, THREE.Vector3>;
@@ -378,7 +379,9 @@ export function buildWorld(mobile: boolean): World {
   const mesh = new THREE.InstancedMesh(brick, wallMat, cols * rows);
   mesh.frustumCulled = false;
   const base: THREE.Matrix4[] = [], vel: THREE.Vector3[] = [], spin: THREE.Vector3[] = [], start: number[] = [];
-  const center = new THREE.Vector3(0, 40, 176);
+  // center: centro della faccia anteriore. Il muro è spesso: il buco diventa una galleria da attraversare
+  const center = new THREE.Vector3(0, 40, 177);
+  const DEPTH = 26;
   // buco frastagliato: raggio di base con punte irregolari (più piccolo della vista, così si vede il bordo)
   const R = 16;
   const lobes = Array.from({ length: 4 }, () => [2 + Math.floor(Math.random() * 6), Math.random() * 6.28, 2 + Math.random() * 3]);
@@ -388,7 +391,7 @@ export function buildWorld(mobile: boolean): World {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     // il bordo del buco è irregolare: la distanza dal centro ha un po' di rumore
     const x = -W / 2 + (c + 0.5) * bw, y = H / 2 - (r + 0.5) * bh;
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(center.x + x, center.y + y, center.z), new THREE.Quaternion(), new THREE.Vector3(bw * 0.97, bh * 0.97, 2.4));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(center.x + x, center.y + y, center.z - DEPTH / 2), new THREE.Quaternion(), new THREE.Vector3(bw * 0.97, bh * 0.97, DEPTH));
     base.push(m);
     mesh.setMatrixAt(n, m);
     iuv.set([(x - bw / 2) / TW + 0.5, (y - bh / 2) / TH + 0.5, bw / TW, bh / TH], n * 4);
@@ -404,6 +407,11 @@ export function buildWorld(mobile: boolean): World {
   }
   brick.setAttribute('iuv', new THREE.InstancedBufferAttribute(iuv, 4));
   scene.add(mesh);
+
+  // luce verde dentro la galleria: si accende quando il muro si apre
+  const tunnelGlow = new THREE.PointLight('#A7E8A1', 0, 90, 1.4);
+  tunnelGlow.position.set(center.x, center.y, center.z - DEPTH / 2);
+  scene.add(tunnelGlow);
 
   // schegge sottili che escono dal buco
   const nShards = mobile ? 220 : 480;
@@ -459,7 +467,7 @@ export function buildWorld(mobile: boolean): World {
     folder,
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea,
-    wall: { mesh, base, vel, spin, start, near, center, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
+    wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
     anchors,
   };
 }

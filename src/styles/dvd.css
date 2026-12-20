@@ -76,3 +76,18 @@
 .dvd__sheen{position:absolute;top:-10%;bottom:-10%;left:30%;width:38%;transform:translateX(-130%) skewX(-14deg);
   background:linear-gradient(90deg,transparent,rgba(230,242,248,.16) 45%,rgba(255,255,255,.26) 50%,rgba(230,242,248,.12) 56%,transparent)}
 .dvd__liner .dvd__tiny{align-self:flex-start;background:#0e1416;padding:.5em .7em;color:var(--ink)}
+
+/* esplosione della custodia (passaggio dalla prima schermata): ogni pezzo vola via nella sua direzione.
+   --burst va da 0 a 1; translate e rotate si sommano alle trasformazioni di posizione dei pezzi */
+.dvd{--burst:0}
+.dvd :is(.dvd__hinge,.dvd__discmount,.dvd__back,.dvd__tray,.dvd__spine,.dvd__edge){
+  translate:calc(var(--burst) * var(--bx) * 1px) calc(var(--burst) * var(--by) * 1px) calc(var(--burst) * var(--bz) * 1px);
+  rotate:var(--rx) var(--ry) var(--rz) calc(var(--burst) * var(--ba) * 1deg)}
+.dvd__hinge{--bx:-620;--by:-160;--bz:520;--rx:0;--ry:1;--rz:.2;--ba:-95}
+.dvd__discmount{--bx:340;--by:-420;--bz:700;--rx:0;--ry:0;--rz:1;--ba:420}
+.dvd__back{--bx:560;--by:240;--bz:-260;--rx:.3;--ry:1;--rz:0;--ba:-70}
+.dvd__tray{--bx:240;--by:380;--bz:-120;--rx:1;--ry:0;--rz:.2;--ba:50}
+.dvd__spine{--bx:-520;--by:140;--bz:-180;--rx:0;--ry:1;--rz:1;--ba:60}
+.dvd__edge--r{--bx:720;--by:-60;--bz:80;--rx:0;--ry:0;--rz:1;--ba:-120}
+.dvd__edge--t{--bx:-80;--by:-560;--bz:60;--rx:1;--ry:0;--rz:0;--ba:140}
+.dvd__edge--b{--bx:120;--by:560;--bz:40;--rx:1;--ry:0;--rz:0;--ba:-140}

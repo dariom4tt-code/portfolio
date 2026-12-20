@@ -80,8 +80,11 @@ export function Stage({ children }: { children: ReactNode }) {
           defaults: { ease: 'none' },
           scrollTrigger: { start: () => stage.segs[i].end, end: () => stage.segs[i + 1].start, scrub: 0.4, invalidateOnRefresh: true },
         });
-        // dalla prima schermata: la custodia sparisce subito, così si vede la camera entrare nel buco
-        if (i === 0) tl.to(A.querySelector('.scene__inner'), { scale: 1.12, opacity: 0, duration: 0.18, ease: 'power2.in' }, 0);
+        // dalla prima schermata: la custodia esplode in pezzi, poi la camera entra nel buco del muro
+        if (i === 0) {
+          tl.to(A.querySelector('.dvd'), { '--burst': 1, duration: 0.3, ease: 'power2.out' }, 0)
+            .to(A.querySelector('.scene__inner'), { opacity: 0, duration: 0.12, ease: 'power1.in' }, 0.16);
+        }
         else tl.to(A.querySelector('.scene__inner'), { yPercent: -4, opacity: 0, duration: 0.4, ease: 'power1.in' }, 0);
         tl
           .fromTo(wipe, { '--d': '0px' }, { '--d': '13px', duration: 0.5, ease: 'power2.in' }, 0)

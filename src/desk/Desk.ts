@@ -118,7 +118,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   /* ---- parete: trema mentre il DVD si apre, poi al centro si apre un buco e i pezzi volano verso la camera ---- */
   const tmp = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler() };
   // tempi nel tratto della prima scena (0 → 1): il tremore accompagna l'apertura dell'anta, lo scoppio segue
-  const SHAKE: [number, number] = [0.3, 0.52], BURST: [number, number] = [0.5, 0.86];
+  // il muro esplode quando il disco comincia a girare (ultimo tratto dell'apertura); poco prima trema
+  const SHAKE: [number, number] = [0.7, 0.8], BURST: [number, number] = [0.78, 0.98];
   let lastWall = -1;
   /** b: avanzamento dello scoppio (0 → 1); shake: ampiezza del tremore; now: per il tremore nel tempo */
   const wallAt = (b: number, shake: number, now: number) => {
@@ -134,6 +135,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         tmp.p.x += v.x * k; tmp.p.y += v.y * k - 30 * kk; tmp.p.z += v.z * k;
         tmp.e.set(sp.x * k, sp.y * k, sp.z * k);
         tmp.q.setFromEuler(tmp.e);
+        // il mattone si stacca come una lastra sottile: la galleria resta scavata nello spessore
+        tmp.s.z = 2.4 + (tmp.s.z - 2.4) * (1 - Math.min(1, k * 8));
+        tmp.p.z += wm.depth / 2 - 1.2;
         tmp.s.multiplyScalar(1 - smooth(range(k, 0.5, 1)));
       } else if (shake > 0 && wm.near[i] > 0) {
         // i mattoni vicini al futuro buco vibrano e sporgono un poco
@@ -168,6 +172,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     }
     pos.needsUpdate = true;
     sp.mat.opacity = b > 0 && b < 1 ? Math.sin(Math.PI * Math.min(1, b * 1.4)) : 0;
+    wm.glow.intensity = 80 * smooth(range(b, 0.05, 0.6));
     return true;
   };
 
@@ -295,15 +300,16 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     if (w.a === 0 && w.b === 1) {
       // dalla parete: la camera aspetta che si apra il buco, ci passa dentro dritta, poi scende sul fascicolo
       const B = shotOf(1);
-      const t = w.t;
-      const through = new THREE.Vector3(A.pos.x, A.pos.y, W.wall.center.z - 40);
-      if (t < 0.45) {
-        const k = ease(t / 0.45);
+      // prima esplode la custodia (inizio del passaggio), poi la camera entra nella galleria
+      const t = range(w.t, 0.2, 1);
+      const through = new THREE.Vector3(A.pos.x, A.pos.y, W.wall.center.z - W.wall.depth - 30);
+      if (t < 0.5) {
+        const k = ease(t / 0.5);
         cam.pos.lerpVectors(A.pos, through, k);
         cam.look.copy(A.look);
         cam.sx = A.sx; cam.sy = A.sy;
       } else {
-        const k = ease((t - 0.45) / 0.55);
+        const k = ease((t - 0.5) / 0.5);
         cam.pos.lerpVectors(through, B.pos, k);
         cam.pos.y += Math.sin(k * Math.PI) * 8;
         cam.look.lerpVectors(A.look, B.look, k);
