@@ -6,17 +6,17 @@
 export interface SceneDef { id: string; label: string; body: { d: number; m: number } }
 
 export const SCENES: SceneDef[] = [
-  { id: 'top', label: 'Apertura', body: { d: 2.6, m: 2.2 } },
+  { id: 'top', label: 'Apertura', body: { d: 2.1, m: 1.8 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6 } },
-  { id: 'quaderno', label: 'Quaderno', body: { d: 0.9, m: 0.9 } },
-  { id: 'video', label: 'Video', body: { d: 1.3, m: 1.1 } },
+  { id: 'quaderno', label: 'Quaderno', body: { d: 1.8, m: 1.8 } },
+  { id: 'video', label: 'Video', body: { d: 1.5, m: 1.4 } },
   { id: 'progetti', label: 'Progetti', body: { d: 0.9, m: 0.9 } },
-  { id: 'cv', label: 'Curriculum', body: { d: 0.8, m: 1.8 } },
+  { id: 'cv', label: 'Curriculum', body: { d: 2.2, m: 2.6 } },
   { id: 'contatti', label: 'Contatti', body: { d: 0.5, m: 0.5 } },
 ];
 
 /** lunghezza di una transizione tra due scene */
-export const T = 0.7;
+export const T = 0.9;
 
 export interface Seg { id: string; index: number; label: string; start: number; end: number }
 

@@ -6,6 +6,7 @@ import { VideoSection } from './components/sections/VideoSection';
 import { Projects } from './components/sections/Projects';
 import { CvScene, Contact } from './components/sections/CvContact';
 import { Stage, Rail } from './scenes/Stage';
+import { TvIntro } from './components/TvIntro';
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         </Stage>
       </main>
       <Rail />
+      <TvIntro />
     </>
   );
 }

@@ -1,0 +1,473 @@
+/*
+ * La scrivania: oggetti costruiti in codice (nessun modello esterno). Unità: centimetri, piano a y = 0.
+ *
+ *   televisore + videoregistratore (sinistra, dietro)      monitor CRT + tastiera (destra, dietro)
+ *   cassetta VHS davanti al lettore
+ *   fascicolo (sinistra, davanti)     quaderno (centro, davanti)     DVD sparsi (destra, davanti)
+ * Ogni oggetto ha il suo spazio: nessuna sovrapposizione, anche con il quaderno aperto.
+ *
+ * La prima schermata guarda una parete a retino: dopo l'apertura del DVD si apre un buco e la camera ci passa.
+ */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { projects, notebook as NOTEBOOK } from '../data/site';
+import * as T from './textures';
+
+export const ORDER = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
+
+const tex = (c: HTMLCanvasElement, srgb = true) => {
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+const std = (color: string | number, rough = 0.6, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+const shadow = <O extends THREE.Object3D>(o: O, cast = true, receive = true) => {
+  o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = cast; m.receiveShadow = receive; } });
+  return o;
+};
+const rbox = (w: number, h: number, d: number, r = 0.6) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2));
+
+/** schermo bombato di un CRT */
+function crtGlass(w: number, h: number, bulge: number) {
+  const g = new THREE.PlaneGeometry(w, h, 24, 18);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / (w / 2), y = p.getY(i) / (h / 2);
+    p.setZ(i, bulge * (1 - x * x * 0.85) * (1 - y * y * 0.85));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** un foglio del quaderno: gira intorno alla spirale e si curva mentre gira */
+export interface Leaf { geo: THREE.BufferGeometry; group: THREE.Group; y: number; angle: number }
+export const LEAF = { w: 21.4, d: 29, seg: 24 };
+
+/** foglio piatto (angolo 0, a destra della spirale) o girato (angolo π, a sinistra): la punta resta indietro */
+export function bendLeaf(l: Leaf, angle: number) {
+  if (Math.abs(angle - l.angle) < 1e-4) return;
+  l.angle = angle;
+  const pos = l.geo.attributes.position as THREE.BufferAttribute;
+  const n = LEAF.seg, du = LEAF.w / n, lag = 0.55 * Math.sin(Math.min(angle, Math.PI));
+  let x = 0, y = 0;
+  const xs = [0], ys = [0];
+  for (let j = 1; j <= n; j++) {
+    const a = angle - lag * (j / n);
+    x += Math.cos(a) * du; y += Math.sin(a) * du;
+    xs.push(x); ys.push(y);
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const j = i % (n + 1);
+    pos.setX(i, xs[j]); pos.setY(i, ys[j]);
+  }
+  pos.needsUpdate = true;
+  l.geo.computeVertexNormals();
+}
+
+/** pezzi che si staccano dal buco: posizione di partenza, velocità, rotazione, forma */
+export interface Debris { mesh: THREE.InstancedMesh; pos: THREE.Vector3[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; size: THREE.Vector3[]; start: number[] }
+
+export interface World {
+  scene: THREE.Scene;
+  key: THREE.DirectionalLight;
+  tv: { group: THREE.Group; screen: THREE.Mesh; screenTex: THREE.CanvasTexture; painter: T.TvScreen; glow: THREE.PointLight };
+  vcr: { group: THREE.Group; led: THREE.MeshStandardMaterial; display: THREE.MeshBasicMaterial; flap: THREE.Mesh; slot: THREE.Vector3 };
+  cassette: THREE.Mesh;
+  cassetteRest: { pos: THREE.Vector3; rot: THREE.Euler };
+  monitor: { group: THREE.Group; painter: T.MonitorScreen; screenTex: THREE.CanvasTexture };
+  folder: THREE.Mesh;
+  notebook: { group: THREE.Group; leaves: Leaf[]; hinge: THREE.Vector3 };
+  dvds: { id: string; mesh: THREE.Group; rest: { pos: THREE.Vector3; rot: THREE.Euler } }[];
+  dvdArea: THREE.Vector3;
+  wall: {
+    mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; start: number[]; near: number[]; center: THREE.Vector3;
+    depth: number; glow: THREE.PointLight;
+    shards: Debris; sparks: { points: THREE.Points; base: Float32Array; vel: Float32Array; start: Float32Array; mat: THREE.PointsMaterial };
+  };
+  anchors: Record<string, THREE.Vector3>;
+}
+
+export function buildWorld(mobile: boolean): World {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0A0D0E');
+  scene.fog = new THREE.Fog('#0A0D0E', 190, 520);
+
+  /* ---- luce fredda ---- */
+  scene.add(new THREE.HemisphereLight('#BFD8E6', '#0A0D0E', 0.55));
+  scene.add(new THREE.AmbientLight('#7d8f9c', 0.25));
+  const key = new THREE.DirectionalLight('#E4F1FA', 2.1);
+  key.position.set(-70, 150, 110);
+  key.castShadow = true;
+  key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+  Object.assign(key.shadow.camera, { left: -130, right: 130, top: 90, bottom: -90, near: 10, far: 420 });
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.4;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight('#A7E8A1', 0.55);
+  rim.position.set(90, 60, -120);
+  scene.add(rim);
+
+  /* ---- stanza e scrivania ---- */
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(520, 260), new THREE.MeshBasicMaterial({ map: tex(T.backdropTexture()), fog: true }));
+  backdrop.position.set(0, 60, -92);
+  scene.add(backdrop);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), std('#070909', 0.95));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -76; floor.receiveShadow = true;
+  scene.add(floor);
+
+  const deskMat = new THREE.MeshStandardMaterial({ map: tex(T.deskTexture()), roughness: 0.72, metalness: 0.05 });
+  const desk = new THREE.Mesh(rbox(210, 4, 104, 1), deskMat);
+  desk.position.set(0, -2, 0);
+  desk.receiveShadow = true;
+  scene.add(desk);
+  for (const [x, z] of [[-98, -44], [98, -44], [-98, 44], [98, 44]]) {
+    const leg = shadow(new THREE.Mesh(new THREE.BoxGeometry(4, 72, 4), std('#121718', 0.5, 0.4)));
+    leg.position.set(x, -40, z);
+    scene.add(leg);
+  }
+
+  const plastic = std('#1B2124', 0.55);
+  const plasticDark = std('#101416', 0.6);
+
+  /* ---- videoregistratore ---- */
+  const vcr = new THREE.Group();
+  vcr.position.set(-62, 0, -24);
+  vcr.add(shadow(new THREE.Mesh(rbox(44, 9, 30, 0.8), plastic)));
+  vcr.children[0].position.y = 4.5;
+  const slotBox = new THREE.Mesh(new THREE.BoxGeometry(21, 2.4, 0.5), std('#050607', 0.9));
+  slotBox.position.set(-6, 6, 15.05);
+  vcr.add(slotBox);
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(20.4, 2, 0.4), std('#22292c', 0.4, 0.3));
+  flap.geometry.translate(0, -1, 0);
+  flap.position.set(-6, 7, 15.3);
+  vcr.add(flap);
+  const displayMat = new THREE.MeshBasicMaterial({ map: tex(T.vcrDisplay('■ STOP 00:00', false)), toneMapped: false });
+  const display = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), displayMat);
+  display.position.set(12, 5.6, 15.1);
+  vcr.add(display);
+  const ledMat = new THREE.MeshStandardMaterial({ color: '#1d2a1f', emissive: '#A7E8A1', emissiveIntensity: 0 });
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.3), ledMat);
+  led.position.set(19, 5.6, 15.1);
+  vcr.add(led);
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, 0.5), plasticDark);
+    b.position.set(6 + i * 3, 2.4, 15.1);
+    vcr.add(b);
+  }
+  scene.add(vcr);
+
+  /* ---- televisore CRT sopra il lettore ---- */
+  const tv = new THREE.Group();
+  tv.position.set(-62, 9, -28);
+  const tvFront = shadow(new THREE.Mesh(rbox(50, 41, 18, 2.4), plastic));
+  tvFront.position.set(0, 20.5, 4);
+  const tvBack = shadow(new THREE.Mesh(rbox(38, 31, 26, 4), plasticDark));
+  tvBack.position.set(0, 21, -16);
+  tv.add(tvFront, tvBack);
+  const bezel = new THREE.Mesh(rbox(40, 31.5, 1, 1.6), std('#0B0F10', 0.35));
+  bezel.position.set(-3.5, 22, 13);
+  tv.add(bezel);
+  const painter = new T.TvScreen();
+  painter.draw(0, 0, false, 0);
+  const screenTex = tex(painter.canvas);
+  const screen = new THREE.Mesh(crtGlass(36, 27, 1.1), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  screen.position.set(-3.5, 22, 13.4);
+  tv.add(screen);
+  // pannello comandi
+  for (const [y, r] of [[30, 2], [23, 1.5]] as const) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.6, 24), std('#2a3236', 0.35, 0.4));
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(20, y, 13.6);
+    tv.add(knob);
+  }
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.4), std('#06090a', 0.8));
+    g.position.set(20, 12 + i * 1.3, 13.3);
+    tv.add(g);
+  }
+  const glow = new THREE.PointLight('#A7E8A1', 0, 120, 1.6);
+  glow.position.set(-3.5, 22, 30);
+  tv.add(glow);
+  scene.add(tv);
+
+  /* ---- cassetta VHS, davanti al lettore ---- */
+  const cTop = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55 });
+  const cSide = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55 });
+  const cBlack = std('#141617', 0.5);
+  const cassette = shadow(new THREE.Mesh(new THREE.BoxGeometry(18.7, 2.5, 10.3), [cBlack, cBlack, cTop, cBlack, cSide, cBlack]));
+  void T.cassetteTop().then((c) => { cTop.map = tex(c); cTop.needsUpdate = true; });
+  void T.cassetteSpine().then((c) => { cSide.map = tex(c); cSide.needsUpdate = true; });
+  const cassetteRest = { pos: new THREE.Vector3(-76, 1.25, 4), rot: new THREE.Euler(0, 0.32, 0) };
+  cassette.position.copy(cassetteRest.pos);
+  cassette.rotation.copy(cassetteRest.rot);
+  scene.add(cassette);
+
+  /* ---- monitor CRT e tastiera ---- */
+  const monitor = new THREE.Group();
+  monitor.position.set(58, 0, -26);
+  monitor.rotation.y = -0.22;
+  const mFront = shadow(new THREE.Mesh(rbox(42, 36, 14, 2), std('#C9CFCC', 0.62)));
+  mFront.position.set(0, 21, 5);
+  const mBack = shadow(new THREE.Mesh(rbox(32, 28, 22, 4), std('#B4BBB8', 0.65)));
+  mBack.position.set(0, 21, -12);
+  const mBase = shadow(new THREE.Mesh(rbox(26, 3, 22, 1), std('#B4BBB8', 0.65)));
+  mBase.position.set(0, 1.5, 0);
+  const mBezel = new THREE.Mesh(rbox(34, 26.5, 1, 1.4), std('#0B0F10', 0.4));
+  mBezel.position.set(0, 22.5, 12.2);
+  const mPainter = new T.MonitorScreen();
+  mPainter.draw(0);
+  const mTex = tex(mPainter.canvas);
+  const mScreen = new THREE.Mesh(crtGlass(30.5, 23, 0.9), new THREE.MeshBasicMaterial({ map: mTex, toneMapped: false }));
+  mScreen.position.set(0, 22.5, 12.6);
+  void T.loadFonts().then(() => { mPainter.draw(0); mTex.needsUpdate = true; });
+  monitor.add(mFront, mBack, mBase, mBezel, mScreen);
+  scene.add(monitor);
+
+  const kb = new THREE.Group();
+  kb.position.set(56, 0, 0);
+  kb.rotation.y = -0.12;
+  const kbBase = shadow(new THREE.Mesh(rbox(46, 2.4, 16, 0.8), std('#BFC6C3', 0.65)));
+  kbBase.position.y = 1.2;
+  kbBase.rotation.x = 0.05;
+  kb.add(kbBase);
+  const keyGeo = new RoundedBoxGeometry(2.5, 1.1, 2.5, 2, 0.35);
+  const keys = new THREE.InstancedMesh(keyGeo, std('#E3E7E4', 0.55), 15 * 5);
+  const m4 = new THREE.Matrix4();
+  let k = 0;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 15; c++) {
+    m4.makeTranslation(-19.6 + c * 2.8 + (r % 2) * 0.6, 2.9 + r * 0.14, -5.4 + r * 2.8);
+    keys.setMatrixAt(k++, m4);
+  }
+  keys.castShadow = true;
+  kb.add(keys);
+  scene.add(kb);
+
+  /* ---- mouse con tappetino, a destra della tastiera ---- */
+  const pad = shadow(new THREE.Mesh(rbox(18, 0.4, 15, 0.2), std('#111719', 0.9)), false, true);
+  pad.position.set(91, 0.2, 4);
+  pad.rotation.y = -0.1;
+  scene.add(pad);
+  const mouse = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), std('#C9CFCC', 0.5));
+  shell.scale.set(3.1, 1.7, 5.2);
+  shell.position.y = 0.4;
+  const split = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 2.6), std('#8f9895', 0.6));
+  split.position.set(0, 2.05, -2.6);
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 16), std('#3a4245', 0.4));
+  wheel.rotation.z = Math.PI / 2;
+  wheel.position.set(0, 2.05, -2.2);
+  mouse.add(shadow(shell), split, wheel);
+  mouse.position.set(91, 0.4, 5);
+  mouse.rotation.y = -0.18;
+  scene.add(mouse);
+  // filo: dal mouse dietro la tastiera, verso il monitor
+  const cable = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(90.2, 0.9, 0), new THREE.Vector3(89, 0.4, -6), new THREE.Vector3(84, 0.4, -12), new THREE.Vector3(74, 0.4, -16), new THREE.Vector3(66, 0.6, -24),
+  ]);
+  scene.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(cable, 40, 0.22, 6), std('#C9CFCC', 0.6)), true, false));
+
+  /* ---- fascicolo aperto con foto e dati ---- */
+  const folderTop = new THREE.MeshStandardMaterial({ color: '#B9C4BF', roughness: 0.85 });
+  const folder = shadow(new THREE.Mesh(new THREE.BoxGeometry(46, 0.6, 31.4), [std('#9DA9A4', 0.9), std('#9DA9A4', 0.9), folderTop, std('#9DA9A4', 0.9), std('#9DA9A4', 0.9), std('#9DA9A4', 0.9)]));
+  void T.folderTexture().then((c) => { folderTop.map = tex(c); folderTop.color.set('#ffffff'); folderTop.needsUpdate = true; });
+  folder.position.set(-36, 0.3, 30);
+  folder.rotation.y = 0.08;
+  scene.add(folder);
+
+  /* ---- quaderno a spirale: copertina e fogli girano intorno alla spirale (lato sinistro) ---- */
+  const notebook = new THREE.Group();
+  notebook.position.set(26, 0, 32);
+  notebook.rotation.y = -0.1;
+  const nbBack = shadow(new THREE.Mesh(new THREE.BoxGeometry(22, 0.3, 29.6), std('#22302B', 0.8)));
+  nbBack.position.y = 0.15;
+  const block = shadow(new THREE.Mesh(new THREE.BoxGeometry(21.4, 1, 29), std('#DADFD8', 0.95)));
+  block.position.set(0.3, 0.8, 0);
+  notebook.add(nbBack, block);
+  const hinge = new THREE.Vector3(-10.6, 1.3, 0);
+  const leaves: Leaf[] = [];
+  const pageMat = (side: THREE.Side, back: boolean) => {
+    const m = new THREE.MeshStandardMaterial({ color: '#E6EAE5', roughness: 0.9, side });
+    if (back) m.userData.back = true;
+    return m;
+  };
+  const setMap = (m: THREE.MeshStandardMaterial, c: HTMLCanvasElement) => {
+    const t = tex(c);
+    if (m.userData.back) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
+    m.map = t; m.color.set('#ffffff'); m.needsUpdate = true;
+  };
+  const items = NOTEBOOK;
+  // fogli dal basso: n fogli di pagine + la copertina in cima
+  // copertina: fuori la copertina, dentro il testo del primo cliente
+  // foglio i: davanti le immagini del cliente i, dietro il testo del cliente i+1 (l'ultimo è vuoto)
+  const faces: [() => Promise<HTMLCanvasElement>, () => Promise<HTMLCanvasElement>][] = [
+    [T.notebookCover, () => T.notebookTextPage(items[0], 0)],
+    ...items.map((it, i) => [() => T.notebookVisualPage(it), () => (items[i + 1] ? T.notebookTextPage(items[i + 1], i + 1) : T.notebookBlankPage())] as [() => Promise<HTMLCanvasElement>, () => Promise<HTMLCanvasElement>]),
+  ];
+  const count = faces.length;
+  faces.forEach(([front, back], i) => {
+    const geo = new THREE.PlaneGeometry(LEAF.w, LEAF.d, LEAF.seg, 1);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(LEAF.w / 2, 0, 0);
+    // uv: u lungo il foglio dalla spirale verso il bordo, v dall'alto in basso
+    const fm = i === 0 ? new THREE.MeshStandardMaterial({ color: '#22302B', roughness: 0.8, side: THREE.FrontSide }) : pageMat(THREE.FrontSide, false);
+    const bm = pageMat(THREE.BackSide, true);
+    void front().then((c) => setMap(fm, c));
+    void back().then((c) => setMap(bm, c));
+    const g = new THREE.Group();
+    const f = new THREE.Mesh(geo, fm), bk = new THREE.Mesh(geo, bm);
+    f.castShadow = true; f.receiveShadow = true; bk.receiveShadow = true;
+    g.add(f, bk);
+    // il primo foglio (copertina) sta in cima alla pila
+    const y = hinge.y + (count - 1 - i) * 0.06;
+    g.position.set(hinge.x, y, hinge.z);
+    notebook.add(g);
+    leaves.push({ geo, group: g, y, angle: -1 });
+  });
+  leaves.forEach((l) => bendLeaf(l, 0));
+  const ringMat = std('#AEB8B4', 0.3, 0.8);
+  const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(1.3, 0.2, 6, 16), ringMat, 16);
+  for (let i = 0; i < 16; i++) {
+    m4.makeRotationX(0).setPosition(hinge.x, hinge.y, -13.2 + i * 1.78);
+    rings.setMatrixAt(i, m4);
+  }
+  rings.castShadow = true;
+  notebook.add(rings);
+  scene.add(notebook);
+
+  /* ---- DVD sparsi ---- */
+  const dvdArea = new THREE.Vector3(74, 0, 32);
+  const layout: [number, number, number, number][] = [ // x, z, rotazione, piano della pila
+    [-9, -8, 0.18, 0], [6, -11, -0.32, 0], [-3, 6, 0.42, 0], [12, 7, -0.08, 0],
+    [-9, -8, 0.05, 1], [6, -11, -0.5, 1], [-3, 6, 0.6, 1],
+  ];
+  const caseMat = std('#0C1113', 0.4);
+  const dvds = ORDER.map((p, i) => {
+    const [x, z, ry, level] = layout[i];
+    const coverMat = new THREE.MeshStandardMaterial({ color: '#1a2224', roughness: 0.42 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: '#121a1c', roughness: 0.5 });
+    void T.projectCover(p).then((c) => { coverMat.map = tex(c); coverMat.color.set('#ffffff'); coverMat.needsUpdate = true; });
+    void T.projectSpine(p).then((c) => { spineMat.map = tex(c); spineMat.color.set('#ffffff'); spineMat.needsUpdate = true; });
+    const g = new THREE.Group();
+    const body = shadow(new THREE.Mesh(new THREE.BoxGeometry(13.5, 1.4, 19), [caseMat, spineMat, coverMat, caseMat, caseMat, caseMat]));
+    // pellicola trasparente sopra la copertina: dà il riflesso della plastica
+    const film = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 19), new THREE.MeshStandardMaterial({ color: '#dfeef7', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.1 }));
+    film.rotation.x = -Math.PI / 2; film.position.y = 0.72;
+    g.add(body, film);
+    const rest = { pos: new THREE.Vector3(dvdArea.x + x, 0.7 + level * 1.45, dvdArea.z + z), rot: new THREE.Euler(0, ry, 0) };
+    g.position.copy(rest.pos); g.rotation.copy(rest.rot);
+    scene.add(g);
+    return { id: p.id, mesh: g, rest };
+  });
+
+  /* ---- parete a retino davanti alla camera della prima schermata: copre tutta la vista ---- */
+  const cols = mobile ? 40 : 64, rows = mobile ? 36 : 40;
+  const W = 200, H = 130, bw = W / cols, bh = H / rows;
+  // il disegno a retino copre il centro (104 × 56, quello che vede la camera); fuori si ripete a specchio
+  const TW = 104, TH = 56;
+  const wallTex = tex(T.wallTexture());
+  wallTex.wrapS = wallTex.wrapT = THREE.MirroredRepeatWrapping;
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#0b0f10', map: wallTex, emissive: '#ffffff', emissiveMap: wallTex, emissiveIntensity: 0.9, roughness: 0.9 });
+  wallMat.onBeforeCompile = (s) => {
+    s.vertexShader = 'attribute vec4 iuv;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      vMapUv = uv * iuv.zw + iuv.xy;
+      vEmissiveMapUv = uv * iuv.zw + iuv.xy;`);
+  };
+  wallMat.customProgramCacheKey = () => 'wall';
+  const brick = new THREE.BoxGeometry(1, 1, 1);
+  const iuv = new Float32Array(cols * rows * 4);
+  const mesh = new THREE.InstancedMesh(brick, wallMat, cols * rows);
+  mesh.frustumCulled = false;
+  const base: THREE.Matrix4[] = [], vel: THREE.Vector3[] = [], spin: THREE.Vector3[] = [], start: number[] = [];
+  // center: centro della faccia anteriore. Il muro è spesso: il buco diventa una galleria da attraversare
+  const center = new THREE.Vector3(0, 40, 177);
+  const DEPTH = 26;
+  // buco frastagliato: raggio di base con punte irregolari (più piccolo della vista, così si vede il bordo)
+  const R = 16;
+  const lobes = Array.from({ length: 4 }, () => [2 + Math.floor(Math.random() * 6), Math.random() * 6.28, 2 + Math.random() * 3]);
+  const holeR = (a: number) => R + lobes.reduce((acc, [f, ph, amp]) => acc + Math.sin(a * f + ph) * amp, 0);
+  const near: number[] = [];
+  let n = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    // il bordo del buco è irregolare: la distanza dal centro ha un po' di rumore
+    const x = -W / 2 + (c + 0.5) * bw, y = H / 2 - (r + 0.5) * bh;
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(center.x + x, center.y + y, center.z - DEPTH / 2), new THREE.Quaternion(), new THREE.Vector3(bw * 0.97, bh * 0.97, DEPTH));
+    base.push(m);
+    mesh.setMatrixAt(n, m);
+    iuv.set([(x - bw / 2) / TW + 0.5, (y - bh / 2) / TH + 0.5, bw / TW, bh / TH], n * 4);
+    const d = Math.hypot(x, y), lim = holeR(Math.atan2(y, x));
+    // dentro il buco i pezzi partono dal centro verso fuori; fuori restano fermi ma tremano se sono vicini
+    start.push(d < lim ? (d / lim) * 0.5 : 2);
+    near.push(Math.max(0, 1 - Math.max(0, d - lim) / 30));
+    const out = new THREE.Vector3(x, y, 0).normalize();
+    // verso la camera e verso l'esterno, come una parete sfondata dall'altra parte
+    vel.push(new THREE.Vector3(out.x * (30 + Math.random() * 60), out.y * (24 + Math.random() * 50), 30 + Math.random() * 90));
+    spin.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(10));
+    n++;
+  }
+  brick.setAttribute('iuv', new THREE.InstancedBufferAttribute(iuv, 4));
+  scene.add(mesh);
+
+  // luce verde dentro la galleria: si accende quando il muro si apre
+  const tunnelGlow = new THREE.PointLight('#A7E8A1', 0, 90, 1.4);
+  tunnelGlow.position.set(center.x, center.y, center.z - DEPTH / 2);
+  scene.add(tunnelGlow);
+
+  // schegge sottili che escono dal buco
+  const nShards = mobile ? 220 : 480;
+  const shardMat = new THREE.MeshStandardMaterial({ color: '#5f7a72', roughness: 0.5, metalness: 0.2, emissive: '#A7E8A1', emissiveIntensity: 0.06 });
+  const shardMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shardMat, nShards);
+  shardMesh.frustumCulled = false;
+  const shards: Debris = { mesh: shardMesh, pos: [], vel: [], spin: [], size: [], start: [] };
+  for (let i = 0; i < nShards; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * holeR(a) * 1.08;
+    shards.pos.push(new THREE.Vector3(center.x + Math.cos(a) * r, center.y + Math.sin(a) * r, center.z + (Math.random() - 0.5) * 2));
+    const out = 0.6 + Math.random() * 1.4;
+    shards.vel.push(new THREE.Vector3(Math.cos(a) * (20 + r * 3) * out, Math.sin(a) * (16 + r * 3) * out, 20 + Math.random() * 120));
+    shards.spin.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(14));
+    // lame sottili: lunghe, strette, piatte
+    shards.size.push(new THREE.Vector3(0.6 + Math.random() * 3.6, 0.15 + Math.random() * 0.7, 0.12 + Math.random() * 0.25));
+    shards.start.push((r / R) * 0.45 + Math.random() * 0.08);
+    m4.makeScale(0, 0, 0);
+    shardMesh.setMatrixAt(i, m4);
+  }
+  scene.add(shardMesh);
+
+  // scintille verdi
+  const nSparks = mobile ? 160 : 360;
+  const sBase = new Float32Array(nSparks * 3), sVel = new Float32Array(nSparks * 3), sStart = new Float32Array(nSparks);
+  for (let i = 0; i < nSparks; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * R * 1.2;
+    sBase.set([center.x + Math.cos(a) * r, center.y + Math.sin(a) * r, center.z + 1], i * 3);
+    const v = 30 + Math.random() * 90;
+    sVel.set([Math.cos(a) * v, Math.sin(a) * v, 10 + Math.random() * 80], i * 3);
+    sStart[i] = Math.random() * 0.6;
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sBase), 3));
+  const sparkMat = new THREE.PointsMaterial({ color: '#C9F5C4', size: 0.55, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  sparks.frustumCulled = false;
+  scene.add(sparks);
+
+  const anchors = {
+    wall: center.clone(),
+    folder: folder.position.clone(),
+    notebook: notebook.position.clone(),
+    dvds: dvdArea.clone(),
+    desk: new THREE.Vector3(0, 0, 0),
+  };
+
+  return {
+    scene, key,
+    tv: { group: tv, screen, screenTex, painter, glow },
+    vcr: { group: vcr, led: ledMat, display: displayMat, flap, slot: new THREE.Vector3(-68, 6, -8.5) },
+    cassette, cassetteRest,
+    monitor: { group: monitor, painter: mPainter, screenTex: mTex },
+    folder,
+    notebook: { group: notebook, leaves, hinge },
+    dvds, dvdArea,
+    wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
+    anchors,
+  };
+}

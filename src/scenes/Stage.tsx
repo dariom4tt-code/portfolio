@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap';
 import { stage, computeLayout, sceneAt, SCENES } from './layout';
 import { installLinkHandling, navigate } from './nav';
+import { DeskCanvas } from '../desk/DeskCanvas';
 
 /**
  * Lo stage: una pellicola alta (scroll nativo) e una scena fissa sopra. GSAP legge lo scroll e anima;
@@ -41,6 +42,7 @@ export function Stage({ children }: { children: ReactNode }) {
       });
       rail?.style.setProperty('--active', String(i));
       document.documentElement.dataset.scene = id;
+      window.dispatchEvent(new CustomEvent('scenechange', { detail: id }));
     };
 
     const mm = gsap.matchMedia();
@@ -78,7 +80,13 @@ export function Stage({ children }: { children: ReactNode }) {
           defaults: { ease: 'none' },
           scrollTrigger: { start: () => stage.segs[i].end, end: () => stage.segs[i + 1].start, scrub: 0.4, invalidateOnRefresh: true },
         });
-        tl.to(A.querySelector('.scene__inner'), { yPercent: -6, scale: 0.96, opacity: 0.2, duration: 0.5, ease: 'power1.in' }, 0)
+        // dalla prima schermata: la custodia esplode in pezzi, poi la camera entra nel buco del muro
+        if (i === 0) {
+          tl.to(A.querySelector('.dvd'), { '--burst': 1, duration: 0.3, ease: 'power2.out' }, 0)
+            .to(A.querySelector('.scene__inner'), { opacity: 0, duration: 0.12, ease: 'power1.in' }, 0.16);
+        }
+        else tl.to(A.querySelector('.scene__inner'), { yPercent: -4, opacity: 0, duration: 0.4, ease: 'power1.in' }, 0);
+        tl
           .fromTo(wipe, { '--d': '0px' }, { '--d': '13px', duration: 0.5, ease: 'power2.in' }, 0)
           .fromTo(wipe.querySelector('.wipe__label'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.25 }, 0.2)
           .to(wipe.querySelector('.wipe__label'), { autoAlpha: 0, y: -20, duration: 0.25 }, 0.55)
@@ -116,6 +124,7 @@ export function Stage({ children }: { children: ReactNode }) {
     <div className="stage-root" ref={root}>
       <div className="reel" ref={reel} style={{ height: `${stage.total + stage.vh}px` }}>
         <div className="stage">
+          <DeskCanvas />
           {children}
           {stage.segs.slice(1).map((s) => (
             <div className="wipe" key={s.id} aria-hidden="true">

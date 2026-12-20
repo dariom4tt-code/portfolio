@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { notebook } from '../../data/site';
-import { gsap, useGSAP, prefersReduced } from '../../lib/gsap';
+import { gsap, prefersReduced } from '../../lib/gsap';
 import { useMedia } from '../../lib/useMedia';
 import { SectionHead } from './SectionHead';
 import { Scene } from '../../scenes/Scene';
 import { seg } from '../../scenes/layout';
+import { useHas3d } from '../../lib/useHas3d';
+import { pageRest } from '../../desk/nbTimeline';
 
 type Item = (typeof notebook)[number];
 type Turn = { from: number; to: number; dir: 1 | -1 };
@@ -40,41 +42,68 @@ function PageFull({ p, n }: { p: Item; n: number }) {
 }
 
 /**
- * Quaderno: la copertina si apre con lo scroll (scrub, reversibile), le pagine si girano con
- * "Precedente" / "Successivo" o con le frecce. Senza animazione ogni pagina resta leggibile.
- * Desktop: doppia pagina, il foglio gira intorno alla spirale centrale. Telefono: una pagina, il foglio gira verso l'alto.
+ * Quaderno.
+ * Con la scrivania 3D: la camera arriva sul quaderno, la copertina si apre e i fogli girano con lo scroll.
+ *   "Precedente" / "Successivo" e le frecce scorrono fino alla pagina; qui resta il testo della pagina aperta
+ *   (visibile sul telefono, per i lettori di schermo sul desktop, dove si legge sulle pagine 3D).
+ * Senza 3D: quaderno HTML sfogliabile. Desktop: doppia pagina; telefono: una pagina che gira verso l'alto.
  */
 export function Notebook() {
+  const has3d = useHas3d();
+  // la scena resta la stessa: cambia solo il contenuto (lo stato inerte e attivo lo gestisce lo Stage)
+  return (
+    <Scene id="quaderno" label="Quaderno" className="nbk">
+      <div><SectionHead n="02" label="Quaderno" title="Lavori per clienti" sub="Identità visive e social" /></div>
+      {has3d ? <Notebook3d /> : <NotebookFlat />}
+    </Scene>
+  );
+}
+
+function Notebook3d() {
+  const [page, setPage] = useState(0);
+  const last = notebook.length - 1;
+  useEffect(() => {
+    const on = (e: Event) => setPage((e as CustomEvent<number>).detail);
+    addEventListener('desk:nbpage', on);
+    return () => removeEventListener('desk:nbpage', on);
+  }, []);
+  const go = (to: number) => {
+    if (to < 0 || to > last) return;
+    const s = seg('quaderno');
+    gsap.to(window, { scrollTo: { y: s.start + (s.end - s.start) * pageRest(to), autoKill: true }, duration: 0.9, ease: 'power2.inOut', onComplete: () => setPage(to) });
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(page - 1); }
+  };
+  const cur = notebook[page];
+  return (
+    <>
+      <div className="nbk__now">
+        <div className="nbk__page--l"><PageText p={cur} n={page} /></div>
+      </div>
+      <div className="nbk__ctl" onKeyDown={onKey}>
+        <button type="button" className="btn btn--ghost" onClick={() => go(page - 1)} aria-disabled={page === 0}>
+          <span aria-hidden="true">←</span> Precedente
+        </button>
+        <p className="label" aria-hidden="true"><span className="acc">{String(page + 1).padStart(2, '0')}</span> / {String(notebook.length).padStart(2, '0')} · {cur.title}</p>
+        <button type="button" className="btn btn--ghost" onClick={() => go(page + 1)} aria-disabled={page === last}>
+          Successivo <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <p className="sr" aria-live="polite">{`${cur.title}, pagina ${page + 1} di ${notebook.length}`}</p>
+    </>
+  );
+}
+
+function NotebookFlat() {
   const mobile = useMedia('(max-width: 820px)');
   const [shown, setShown] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
-  const root = useRef<HTMLElement>(null);
-  const book = useRef<HTMLDivElement>(null);
   const leaf = useRef<HTMLDivElement>(null);
-  const cover = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
   const pageArea = useRef<HTMLDivElement>(null);
   const last = notebook.length - 1;
-
-  // apertura della copertina legata allo scroll
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add({ d: '(min-width: 821px) and (prefers-reduced-motion: no-preference)', m: '(max-width: 820px) and (prefers-reduced-motion: no-preference)' }, (ctx) => {
-      // la copertina si apre nella prima parte del tratto della scena
-      const st = { start: () => seg('quaderno').start, end: () => seg('quaderno').start + (seg('quaderno').end - seg('quaderno').start) * 0.42, scrub: 0.6, invalidateOnRefresh: true };
-      if (ctx.conditions?.d) {
-        gsap.timeline({ scrollTrigger: st })
-          .fromTo(book.current, { xPercent: -25 }, { xPercent: 0, duration: 1, ease: 'power2.inOut' }, 0)
-          .fromTo(cover.current, { rotationY: 0, z: 2 }, { rotationY: -180, z: -3, duration: 1, ease: 'power2.inOut' }, 0)
-          .fromTo(left.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0.5)
-          .fromTo(cover.current, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.08 }, 0.92);
-      } else {
-        gsap.timeline({ scrollTrigger: st })
-          .fromTo(cover.current, { rotationX: 0 }, { rotationX: 172, duration: 1, ease: 'power2.inOut' }, 0)
-          .fromTo(cover.current, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.15 }, 0.85);
-      }
-    });
-  }, { scope: root, dependencies: [mobile] });
 
   // giro di pagina
   useLayoutEffect(() => {
@@ -115,11 +144,10 @@ export function Notebook() {
   const cur = notebook[target];
 
   return (
-    <Scene id="quaderno" label="Quaderno" className="nbk" ref={root}>
-      <div><SectionHead n="02" label="Quaderno" title="Lavori per clienti" sub="Identità visive e social" /></div>
+    <>
 
       <div className="nbk__stage" onKeyDown={onKey} data-enter>
-        <div className={`nbk__book${mobile ? ' is-single' : ''}`} ref={book} role="group" aria-roledescription="quaderno"
+        <div className={`nbk__book${mobile ? ' is-single' : ''}`} role="group" aria-roledescription="quaderno"
           aria-label={`Quaderno: ${cur.title}, pagina ${target + 1} di ${notebook.length}`}>
           <div ref={pageArea} className="nbk__pages">
             {mobile ? (
@@ -150,14 +178,6 @@ export function Notebook() {
             </div>
           )}
 
-          <div className="nbk__cover" ref={cover} aria-hidden="true">
-            <div className="nbk__face nbk__cover-out">
-              <p className="label">Portfolio · 2018 – oggi</p>
-              <b>Il quaderno<br />dei lavori</b>
-              <span className="label">Identità visive · social · clienti reali</span>
-            </div>
-            <div className="nbk__face nbk__face--back nbk__cover-in" />
-          </div>
           <i className="nbk__rings" aria-hidden="true" />
         </div>
       </div>
@@ -172,6 +192,6 @@ export function Notebook() {
         </button>
       </div>
       <p className="sr" aria-live="polite">{`${cur.title}, pagina ${target + 1} di ${notebook.length}`}</p>
-    </Scene>
+    </>
   );
 }

@@ -7,6 +7,8 @@ import { seg } from '../../scenes/layout';
 import { navigate, onProjectRequest } from '../../scenes/nav';
 import { SectionHead } from './SectionHead';
 import { ProjectCase } from './ProjectCase';
+import { projectCover } from '../../desk/textures';
+import { useHas3d } from '../../lib/useHas3d';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const featured = projects.filter((p) => p.featured);
@@ -20,14 +22,15 @@ function contributionLine(p: Project): { label: string; text: string } {
   return { label: 'Realizzato nel progetto', text: p.delivered };
 }
 
-function Cover({ p, n }: { p: Project; n: number }) {
-  return (
-    <div className="pcase__cover">
-      {p.cover ? <img src={p.cover} alt="" width={1100} height={619} loading="lazy" decoding="async" /> : <div className="pcase__type">{p.title}</div>}
-      <div className="pcase__meta"><span>{pad(n)}</span><span>{p.year}</span></div>
-      <div className="pcase__title"><b>{p.title}</b><span>{p.kind}</span></div>
-    </div>
-  );
+/** copertina disegnata (stessa della custodia 3D), mostrata quando la scrivania 3D non c'è */
+function FlatCover({ p }: { p: Project }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    void projectCover(p).then((c) => { if (on) setSrc(c.toDataURL('image/webp', 0.86)); });
+    return () => { on = false; };
+  }, [p]);
+  return src ? <img src={src} alt="" width={540} height={760} /> : <div className="pflat__ph" />;
 }
 
 /**
@@ -40,6 +43,7 @@ export function Projects() {
   const [open, setOpen] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
   const caseRef = useRef<HTMLDivElement>(null);
+  const has3d = useHas3d();
   const info = useRef<HTMLDivElement>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -61,13 +65,16 @@ export function Projects() {
     });
   }, { scope: root });
 
-  // la custodia scelta esce dallo scaffale e arriva in primo piano
+  // la custodia 3D scelta esce dalla pila e si gira verso la camera
+  useEffect(() => { dispatchEvent(new CustomEvent('desk:dvd', { detail: sel })); }, [sel]);
+
+  // testo e copertina cambiano insieme
   useLayoutEffect(() => {
     if (prevSel.current === sel) return;
     const dir = order.findIndex((x) => x.id === sel) > order.findIndex((x) => x.id === prevSel.current) ? 1 : -1;
     prevSel.current = sel;
     if (prefersReduced()) return;
-    gsap.fromTo(caseRef.current, { rotationY: -80 * dir, y: 60, x: 80 * dir, autoAlpha: 0.3 }, { rotationY: 0, y: 0, x: 0, autoAlpha: 1, duration: 0.6, ease: 'power3.out' });
+    if (caseRef.current) gsap.fromTo(caseRef.current, { rotationY: -60 * dir, x: 60 * dir, autoAlpha: 0.3 }, { rotationY: 0, x: 0, autoAlpha: 1, duration: 0.6, ease: 'power3.out' });
     gsap.fromTo(info.current!.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.04, ease: 'power2.out', clearProps: 'transform' });
   }, [sel]);
 
@@ -137,14 +144,11 @@ export function Projects() {
             {link && <a className="btn" href={link.url} target="_blank" rel="noopener">{link.label} <span aria-hidden="true">↗</span></a>}
           </p>
         </div>
-        <div className="pstage" data-enter aria-hidden="true">
-          <div className="pcase" ref={caseRef}>
-            <i className="pcase__spine"><span>{p.title}</span></i>
-            <Cover p={p} n={n} />
-            <i className="pcase__plastic" />
+        {!has3d && (
+          <div className="pflat" data-enter aria-hidden="true">
+            <div className="pflat__case" ref={caseRef}><FlatCover p={p} /></div>
           </div>
-          <i className="pstage__shadow" />
-        </div>
+        )}
       </div>
 
       <div className="shelf__row" data-enter>
