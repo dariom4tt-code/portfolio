@@ -36,6 +36,8 @@
   /* pannello di lettura: trasparente in cima, scuro (~90 %) prima della prima riga, di nuovo trasparente in fondo */
   .scene:not(.scene--top) .scene__content{position:relative;z-index:1;padding:var(--fade) var(--pad) 64px!important;
     background:linear-gradient(rgba(10,13,14,0),rgba(10,13,14,.9) var(--fade),rgba(10,13,14,.92) calc(100% - 64px),rgba(10,13,14,0))}
+  /* testo tenue: almeno 4,5:1 anche con la parte più chiara della stanza dietro al pannello */
+  .scene__content,.nbr,.vdlg,.zdlg{--faint:rgba(242,245,243,.62)}
   .has-3d .scene::before{display:none!important}
   .wipe,.ff{display:none}
   /* intestazione piena: il testo che sale non si legge sotto il logo e i comandi */
