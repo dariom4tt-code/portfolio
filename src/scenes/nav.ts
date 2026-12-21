@@ -48,6 +48,9 @@ export function resolve(hash: string): { scene: string; project: string | null }
  *  linea di lettura sotto il DVD (la riga attiva segue lo scroll) */
 export function targetOf(r: { scene: string; project: string | null }) {
   const start = seg(r.scene).start + 1;
+  // desktop, salto diretto al curriculum (menu, link del PDF): il testo del CV subito leggibile; la sequenza al prompt
+  // del monitor si legge arrivandoci con lo scroll
+  if (r.scene === 'cv' && !stage.flow) return Math.max(start, seg('cv').marks?.read0 ?? start);
   if (!r.project) return start;
   if (!stage.flow) {
     // desktop: la posizione in cui il progetto è in primo piano nella lista (stessa riga, stesso DVD)
