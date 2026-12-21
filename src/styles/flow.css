@@ -38,6 +38,16 @@
     background:linear-gradient(rgba(10,13,14,0),rgba(10,13,14,.9) var(--fade),rgba(10,13,14,.92) calc(100% - 64px),rgba(10,13,14,0))}
   .has-3d .scene::before{display:none!important}
   .wipe,.ff{display:none}
+  /* intestazione piena: il testo che sale non si legge sotto il logo e i comandi */
+  .head{background:rgba(10,13,14,.94)}
+  .head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;background:linear-gradient(rgba(10,13,14,.94),rgba(10,13,14,0))}
+
+  /* apertura con testo molto ingrandito (non entra nello schermo): pagina normale, niente custodia né barra */
+  html.hero-tall .scene--top .scene__inner{position:relative;height:auto}
+  html.hero-tall .scene--top .hero__pin{height:auto;overflow:visible;padding:calc(var(--head) + 12px) 0 32px}
+  html.hero-tall .hero__copy{position:relative;top:auto;left:auto;right:auto;padding:0 var(--pad);opacity:1!important;visibility:visible!important;transform:none!important}
+  html.hero-tall .hero__rig,html.hero-tall .hero__bar,html.hero-tall .hero__index{display:none}
+  .hero__name{overflow-wrap:anywhere}
 
   /* ---------- apertura: resta ferma mentre la custodia si apre e il muro esplode ---------- */
   .stage .scene.scene--top{height:var(--h0,100svh);padding-top:0;z-index:3}

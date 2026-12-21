@@ -45,7 +45,16 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
     const P = ctx.conditions?.desktop ? DESKTOP : MOBILE;
     const mobile = !!ctx.conditions?.mobile;
     // telefono: dove finisce il testo (la custodia chiusa si centra nello spazio sotto) e quanto è alto l'indice
-    const measure = () => { if (mobile) r.pin.style.setProperty('--copyb', `${Math.round(r.copy.offsetTop + r.copy.offsetHeight)}px`); };
+    const measure = () => {
+      if (!mobile) return;
+      r.pin.style.setProperty('--copyb', `${Math.round(r.copy.offsetTop + r.copy.offsetHeight)}px`);
+      // testo molto ingrandito: se titolo e pulsanti non entrano sopra la barra, l'apertura diventa una pagina normale
+      // (si misura sempre nella disposizione normale)
+      const html = document.documentElement;
+      html.classList.remove('hero-tall');
+      const need = r.copy.offsetTop + r.copy.offsetHeight + r.bar.offsetHeight + 8;
+      html.classList.toggle('hero-tall', need > r.pin.clientHeight);
+    };
     measure();
     if (mobile) ScrollTrigger.addEventListener('refreshInit', measure);
     const idxH = () => (mobile && r.index ? r.index.offsetHeight + 12 : 0);
@@ -123,6 +132,7 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
 
     return () => {
       api.playToOpen = () => {}; api.close = () => {}; setOpen(false);
+      document.documentElement.classList.remove('hero-tall');
       if (mobile) ScrollTrigger.removeEventListener('refreshInit', measure);
     };
   });
