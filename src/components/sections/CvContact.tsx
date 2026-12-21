@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tools, cv, documents, person } from '../../data/site';
+import { variantB } from '../../lib/variant';
 import { spots, BOARD } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
 import { useHas3d, useFlat } from '../../lib/useHas3d';
@@ -8,13 +9,15 @@ import { useOverlay } from '../../lib/useOverlay';
 import { SectionHead } from './SectionHead';
 
 /**
- * Curriculum (scena 05). Con la scrivania 3D il monitor si accende con la domanda dell'investigatore; durante la
- * lettura la barra "ANALISI DEL PROFILO" avanza con lo scroll; a monitor libero PROFILO TROVATO e i programmi,
- * un gruppo alla volta. Sotto il monitor una didascalia HTML ripete la categoria con una prova concreta.
+ * Curriculum (scena 05). Con la scrivania 3D il monitor si accende in modo testo: al prompt la sequenza
+ * "dariomatteucci.exe non trovato. Chi è Dario Matteucci?" e il comando "apri complici_digitali", digitati con lo
+ * scroll; poi nome, conteggio e CARICAMENTO. La barra avanza durante la lettura del CV e a monitor libero arriva a
+ * 100 %: subito "I MIEI COMPLICI DIGITALI", una categoria alla volta. Sotto il monitor una didascalia HTML.
  * L'elenco completo dei programmi resta nella pagina (lettori di schermo; visibile senza 3D e con movimento ridotto).
  */
 export function CvScene() {
   const has3d = useHas3d();
+  const prop = useToolTexts();
   return (
     <Scene id="cv" label="Curriculum" className="cvs" after={has3d}>
       <SectionHead n="05" label="Indagine · il profilo" title="Curriculum" />
@@ -36,7 +39,7 @@ export function CvScene() {
             <div key={g.group}>
               <h4 className="label">{g.group}</h4>
               <ul>{g.items.map((i) => <li key={i}>{i}</li>)}</ul>
-              <p className="tools__proof"><b>{g.proof.what}</b> · {g.proof.text}</p>
+              {prop?.[g.group] ? <p className="tools__proof">{prop[g.group]}</p> : <p className="tools__proof"><b>{g.proof.what}</b> · {g.proof.text}</p>}
             </div>
           ))}
         </div>
@@ -47,8 +50,16 @@ export function CvScene() {
 }
 
 /** didascalia sotto il monitor: la categoria sullo schermo e una prova concreta (posizione e visibilità dalla regia 3D) */
+/** variante di anteprima: una frase proposta per categoria (caricata solo lì) */
+function useToolTexts() {
+  const [t, setT] = useState<Record<string, string> | null>(null);
+  useEffect(() => { if (variantB) void import('../../data/proposte').then((m) => setT(m.toolTexts)); }, []);
+  return t;
+}
+
 function ToolCaption() {
   const [g, setG] = useState(0);
+  const prop = useToolTexts();
   useEffect(() => {
     const on = (e: Event) => setG(Math.max(0, Math.min(tools.length - 1, (e as CustomEvent<number>).detail)));
     addEventListener('desk:tool', on);
@@ -58,7 +69,8 @@ function ToolCaption() {
   return createPortal(
     <div className="cvcap" aria-hidden="true">
       <p className="cvcap__g"><span>{String(g + 1).padStart(2, '0')} / {String(tools.length).padStart(2, '0')}</span> {t.group}</p>
-      <p className="cvcap__p"><b>{t.proof.what}</b> · {t.proof.text}</p>
+      {/* variante: titolo della categoria e un solo testo, senza l'etichetta del caso */}
+      {prop?.[t.group] ? <p className="cvcap__p">{prop[t.group]}</p> : <p className="cvcap__p"><b>{t.proof.what}</b> · {t.proof.text}</p>}
     </div>, document.body);
 }
 

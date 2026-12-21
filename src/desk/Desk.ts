@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { stage, bandPx, HEAD, NB_CTRL, GAP } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World } from './world';
-import { vcrDisplay, type MonitorState } from './textures';
+import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
 import { tools as TOOLS } from '../data/site';
 import * as B from './board';
@@ -50,7 +50,8 @@ const FLOW: Record<string, FlowShot> = {
   quaderno: { look: [26.1, 1.4, 32], dir: [0, 1, 0.49], fit: [21.4, 26.5] },
   video: { look: [-65.5, 30, -14.6], dir: [0.13, 0.16, 1], fit: [50, 41] },
   progetti: { look: [75, 11, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
-  cv: { look: [55.3, 21.5, -13.7], dir: [-0.22, 0.14, 1], fit: [42, 37] },
+  // PC: inquadrato sul vetro (la scocca può uscire ai lati), il testo del terminale si legge sul telefono
+  cv: { look: [55.3, 22.4, -13.7], dir: [-0.22, 0.14, 1], fit: [33, 28] },
   contatti: { look: [0, 78, -88], dir: [0, 0.01, 1], fit: [84, 54.6] },
 };
 
@@ -345,25 +346,28 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return open;
   };
 
-  /* ---- monitor: si accende con la domanda, la barra segue la lettura del CV, poi i programmi ---- */
-  const OFF: MonitorState = { power: 0, bar: 0, barIn: 0, found: 0, reveal: 0, tool: 0 };
-  const cvState = (y: number): MonitorState => {
+  /* ---- monitor: si accende, la sequenza al prompt, la barra segue la lettura del CV, poi i complici digitali ---- */
+  const cvState = (y: number, now: number): MonitorState => {
     const m = stage.byId.cv?.marks;
-    if (!m) return OFF;
+    if (!m) return MONITOR_OFF;
     const power = range(y, m.on0, m.on1);
-    const bar = y < m.free ? 0.1 + 0.8 * range(y, m.read0, m.read1) : 0.9 + 0.1 * range(y, m.free, m.found);
-    const barIn = range(y, m.read0 - stage.vh * 0.1, m.read0);
-    const found = range(y, m.found, m.found + (m.reveal - m.found) * 0.3);
-    const reveal = range(y, m.reveal, m.tools0);
+    const type = range(y, m.type0, m.type1);
+    const out = range(y, m.type1, m.out1);
+    const bar = y < m.free ? 0.9 * range(y, m.out1, m.free) : 0.9 + 0.1 * range(y, m.free, m.found);
+    // a 100 % subito i complici digitali con la prima categoria; le altre dopo, una per tratto
+    const reveal = range(y, m.found, m.found + stage.vh * 0.04);
     const tool = y < m.tools0 ? 0 : Math.min(TOOLS.length - 0.001, TOOLS.length * range(y, m.tools0, m.tools1));
-    return { power, bar, barIn, found, reveal, tool };
+    // cursore a blocco: lampeggia solo a schermo acceso (e fermo con il movimento ridotto)
+    const blink = power < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.floor(now / 530) % 2 ? 0 : 1;
+    return { power, type, out, bar, reveal, tool, blink };
   };
   let lastMon = '';
   const monitorAt = (st: MonitorState) => {
-    const q = (v: number) => Math.round(v * 100);
-    const key = [st.power, st.bar, st.barIn, st.found, st.reveal, st.tool].map(q).join(',');
+    const q = (v: number) => Math.round(v * 200);
+    const key = [st.power, st.type, st.out, st.bar, st.reveal, st.tool, st.blink].map(q).join(',') + (stage.flow ? 'c' : '');
     if (key === lastMon) return false;
     lastMon = key;
+    W.monitor.painter.compact = stage.flow;
     W.monitor.painter.draw(st);
     W.monitor.screenTex.needsUpdate = true;
     W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 4 : 0);
@@ -560,7 +564,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         const m = stage.byId.cv.marks!;
         const c = smooth(range(ys, m.free - (m.free - m.read1) * 0.4, m.found));
         if (c > 0) {
-          if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.16 * c).add(A.look);
+          if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.05 * c).add(A.look);
           else {
             const C = shotOf(w.a, 'cvClose');
             cam.pos.lerp(C.pos, c); cam.look.lerp(C.look, c);
@@ -582,7 +586,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     } else {
       const B = shotOf(w.b);
       // telefono, verso la TV: prima la camera, poi la cassetta entra nel lettore
-      const t = ease(flow && stage.segs[w.b]?.id === 'video' ? range(w.t, 0, 0.46) : w.t);
+      // (verso il PC la camera arriva a metà strada: poi il monitor si accende e la sequenza si legge da ferma)
+      const bid = stage.segs[w.b]?.id;
+      const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.36) : w.t);
       const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
@@ -634,7 +640,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     // monitor: lo stato segue la posizione di scroll (accensione, lettura, rivelazione, programmi)
     const nearCv = w.a >= ic - 1 && w.b <= ic + 1;
-    const monitorChanged = nearCv && monitorAt(cvState(ys));
+    const monitorChanged = nearCv && monitorAt(cvState(ys, now));
     placeCap(w.a === ic && w.b === ic);
 
     // video: avanzamento nel tratto della scena (0 prima, 1 dopo)

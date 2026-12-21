@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { gsap, useGSAP } from '../lib/gsap';
+import { gsap, useGSAP, prefersReduced } from '../lib/gsap';
+import { navigate } from '../scenes/nav';
 import { createHeroTimeline } from '../animations/heroTimeline';
 import { DvdCase, chapters } from './DvdCase';
 import { person } from '../data/site';
@@ -86,7 +87,8 @@ export function Hero() {
 
         {/* invito iniziale: sparisce al primo gesto, torna in cima; tocco o Invio accompagnano all'apertura del DVD */}
         <div className="hero__bar" ref={bar}>
-          <button type="button" className="hero__hint" onClick={() => api.current?.playToOpen()}>
+          {/* con il movimento ridotto nessuna sequenza: porta direttamente al primo contenuto */}
+          <button type="button" className="hero__hint" onClick={() => (prefersReduced() ? navigate('#profilo', { push: true, focus: true }) : api.current?.playToOpen())}>
             Scorri per esplorare <span aria-hidden="true">↓</span>
           </button>
         </div>

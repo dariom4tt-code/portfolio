@@ -218,7 +218,7 @@ export function buildWorld(mobile: boolean): World {
   const mBezel = new THREE.Mesh(rbox(34, 26.5, 1, 1.4), std('#0B0F10', 0.4));
   mBezel.position.set(0, 22.5, 12.2);
   const mPainter = new T.MonitorScreen();
-  const OFF: T.MonitorState = { power: 0, bar: 0, barIn: 0, found: 0, reveal: 0, tool: 0 };
+  const OFF = T.MONITOR_OFF;
   mPainter.draw(OFF);
   const mTex = tex(mPainter.canvas);
   const mScreen = new THREE.Mesh(crtGlass(30.5, 23, 0.9), new THREE.MeshBasicMaterial({ map: mTex, toneMapped: false }));

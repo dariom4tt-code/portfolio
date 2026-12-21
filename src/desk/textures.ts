@@ -392,27 +392,41 @@ export async function notebookBlankPage() {
 /* ------------------------------------------------------------------ monitor CRT: i complici digitali */
 
 /** sigla da due lettere per la tessera di un programma (non è il logo del programma) */
-function initials(name: string) {
-  const w = name.replace(/[^A-Za-zÀ-ú ]/g, '').split(/\s+/).filter(Boolean);
-  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^(.)(.)$/, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase());
-}
-
 /**
- * Stato dello schermo, ricavato dalla posizione di scroll (Desk):
+ * Stato dello schermo, ricavato dalla posizione di scroll (Desk); tutto torna indietro scorrendo all'indietro:
  *  power  0 → 1 accensione con un breve bagliore verde
- *  bar    barra "ANALISI DEL PROFILO" (0 nascosta; 0.1 → 0.9 durante la lettura del CV; 1 a monitor libero)
- *  found  "PROFILO TROVATO"
- *  reveal "I MIEI COMPLICI DIGITALI" e la prima categoria
- *  tool   gruppo di programmi (0 → n, con la parte decimale per il cambio pagina)
+ *  type   0 → 1 la sequenza al prompt (comando, risposta, domanda, secondo comando), digitata con lo scroll
+ *  out    0 → 1 la risposta al secondo comando: nome, conteggio, CARICAMENTO, barra e percentuale
+ *  bar    0 → 1 la barra (fino a circa 0.9 durante il CV, l'ultimo tratto a monitor libero)
+ *  reveal 0 → 1 a 100 %: "I MIEI COMPLICI DIGITALI" e la prima categoria
+ *  tool   categoria (0 → n, con la parte decimale per il cambio pagina)
+ *  blink  fase del cursore a blocco (0 o 1)
  */
-export interface MonitorState { power: number; bar: number; barIn: number; found: number; reveal: number; tool: number }
+export interface MonitorState { power: number; type: number; out: number; bar: number; reveal: number; tool: number; blink: number }
+export const MONITOR_OFF: MonitorState = { power: 0, type: 0, out: 0, bar: 0, reveal: 0, tool: 0, blink: 0 };
+
+const PROMPT = 'C:\\PORTFOLIO>';
+/** la sequenza all'accensione: comandi digitati carattere per carattere, risposte una riga alla volta */
+const DOS: { cmd?: string; text?: string; u: number }[] = [
+  { cmd: 'dariomatteucci.exe', u: 18 },
+  { text: 'dariomatteucci.exe non trovato.', u: 10 },
+  { text: 'Chi è Dario Matteucci?', u: 14 },
+  { text: '', u: 4 },
+  { cmd: 'apri complici_digitali', u: 22 },
+];
+const DOS_U = DOS.reduce((n, l) => n + l.u, 0);
+/** conteggio ricavato dai dati: strumenti e attività */
+const COUNT = `${tools.reduce((n, g) => n + g.items.length, 0)} strumenti · ${tools.length} attività`;
+const PH = '#A9F0A4', PH_DIM = 'rgba(169,240,164,.62)', PH_LOW = 'rgba(169,240,164,.16)';
 
 /**
- * Schermo del monitor: all'accensione solo la domanda dell'investigatore; durante il CV la barra discreta;
- * a monitor libero PROFILO TROVATO, poi i programmi in cinque gruppi (icona a sigla e nome).
+ * Schermo del monitor in modo testo, come un vecchio terminale a fosfori verdi: carattere monospaziato allineato
+ * a sinistra, cursore a blocco, barra a segmenti. Nessun comando reale: è solo un disegno sulla texture.
+ * compact (telefono): corpo adattato alla riga più lunga, con il ritorno a capo dopo il prompt.
  */
 export class MonitorScreen {
   readonly canvas: HTMLCanvasElement;
+  compact = false;
   private g: CanvasRenderingContext2D;
   constructor() { [this.canvas, this.g] = canvas(800, 600); }
 
@@ -426,39 +440,16 @@ export class MonitorScreen {
       return;
     }
     const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
-    bg.addColorStop(0, '#0d2014'); bg.addColorStop(1, '#030806');
+    bg.addColorStop(0, '#0c1d12'); bg.addColorStop(1, '#030806');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     const on = Math.min(1, st.power * 1.25);
-    const tools0 = st.reveal > 0;
-    // domanda: unico testo all'accensione; lascia il posto ai programmi
-    const qa = on * (1 - smooth01(st.reveal * 2));
-    if (qa > 0) {
-      g.globalAlpha = qa;
-      g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 12;
-      g.font = `700 76px ${F.h}`;
-      const y = st.bar > 0 && st.barIn > 0 ? 200 : 270;
-      g.fillText('CHI È', W / 2, y);
-      fit(g, 'DARIO MATTEUCCI?', (v) => `700 ${v}px ${F.h}`, W - 90, 84);
-      g.fillText('DARIO MATTEUCCI?', W / 2, y + 86);
-      g.shadowBlur = 0;
-      // barra discreta, legata alla lettura del curriculum
-      if (st.bar > 0 && st.barIn > 0) {
-        g.globalAlpha = qa * st.barIn;
-        const bx = 110, bw = W - 220, by = 430;
-        g.font = `500 30px ${F.m}`; g.fillStyle = 'rgba(167,232,161,.85)';
-        const label = st.found > 0.5 ? 'PROFILO TROVATO' : 'ANALISI DEL PROFILO';
-        if (st.found > 0.5) { g.fillStyle = C.acc; g.font = `700 48px ${F.h}`; g.shadowColor = C.acc; g.shadowBlur = 12; }
-        g.fillText(label, W / 2, by - 22);
-        g.shadowBlur = 0;
-        g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 3; g.strokeRect(bx, by, bw, 26);
-        g.fillStyle = C.acc; g.fillRect(bx + 5, by + 5, Math.max(0, (bw - 10) * Math.min(1, st.bar)), 16);
-      }
-      g.globalAlpha = 1;
-    }
-    if (tools0) this.tools(st);
+    const term = on * (1 - smooth01(st.reveal));
+    if (term > 0) { g.globalAlpha = term; this.terminal(st); }
+    if (st.reveal > 0) { g.globalAlpha = smooth01(st.reveal); this.tools(st); }
     // accensione: un breve bagliore verde che si spegne, senza lampo bianco
     if (st.power < 1) {
+      g.globalAlpha = 1;
       const k = Math.sin(Math.PI * st.power);
       const glow = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.75);
       glow.addColorStop(0, `rgba(120,230,130,${0.42 * k})`); glow.addColorStop(1, `rgba(40,120,60,${0.12 * k})`);
@@ -468,55 +459,124 @@ export class MonitorScreen {
     this.lines();
   }
 
+  /** testo al prompt e risposta al secondo comando; scorre come un terminale, il comando resta in alto se c'è posto */
+  private terminal(st: MonitorState) {
+    const { g } = this, W = 800, H = 600, x0 = 64, top = 64, bottom = 52, maxW = W - x0 - 56;
+    // corpo: la riga più lunga entra nella larghezza (telefono: a capo dopo il prompt)
+    const wrap = this.compact;
+    const longest = wrap ? ['dariomatteucci.exe non trovato.', 'apri complici_digitali'] : [`${PROMPT} apri complici_digitali`, 'dariomatteucci.exe non trovato.'];
+    let fs = wrap ? 46 : 34;
+    g.font = `500 ${fs}px ${F.m}`;
+    while (fs > 18 && Math.max(...longest.map((t) => g.measureText(t).width)) > maxW) { fs -= 1; g.font = `500 ${fs}px ${F.m}`; }
+    const lh = Math.round(fs * 1.38);
+    type Row = { h: number; draw: (y: number) => void; cmd2?: boolean };
+    const rows: Row[] = [];
+    const text = (t: string, color = PH, size = fs, weight = 500) => rows.push({
+      h: Math.round(size * 1.38), draw: (y) => { g.font = `${weight} ${size}px ${F.m}`; g.fillStyle = color; g.fillText(t, x0, y + size); },
+    });
+    let cursor: { x: number; row: number } | null = null;
+    // sequenza digitata
+    let u = st.type * DOS_U;
+    for (let i = 0; i < DOS.length && u > 0; i++) {
+      const l = DOS[i], k = Math.min(1, u / l.u);
+      u -= l.u;
+      if (l.cmd !== undefined) {
+        const typed = l.cmd.slice(0, Math.round(l.cmd.length * k));
+        const second = i === DOS.length - 1;
+        if (wrap) {
+          text(PROMPT); if (second) rows[rows.length - 1].cmd2 = true;
+          text(typed);
+          g.font = `500 ${fs}px ${F.m}`;
+          if (k < 1 || (second && st.out <= 0)) cursor = { x: x0 + g.measureText(typed).width + 4, row: rows.length - 1 };
+        } else {
+          text(`${PROMPT} ${typed}`); if (second) rows[rows.length - 1].cmd2 = true;
+          g.font = `500 ${fs}px ${F.m}`;
+          if (k < 1 || (second && st.out <= 0)) cursor = { x: x0 + g.measureText(`${PROMPT} ${typed}`).width + 4, row: rows.length - 1 };
+        }
+      } else if (k >= 0.5) {
+        if (l.text) text(l.text, i === 2 ? PH : PH_DIM); else rows.push({ h: Math.round(lh * 0.6), draw: () => {} });
+        cursor = null;
+      }
+    }
+    if (st.type > 0 && st.type < 1 && !cursor) cursor = { x: x0, row: rows.length };
+    // risposta al secondo comando
+    const steps = st.out * 5;
+    if (steps > 0) {
+      rows.push({ h: Math.round(lh * 0.55), draw: () => {} });
+      const big = Math.round(fs * 1.3);
+      rows.push({ h: Math.round(big * 1.3), draw: (y) => { g.font = `500 ${big}px ${F.m}`; g.fillStyle = PH; g.shadowBlur = 14; g.fillText('DARIO MATTEUCCI', x0, y + big); g.shadowBlur = 8; } });
+      if (steps > 1) text(COUNT, PH_DIM);
+      if (steps > 2) { rows.push({ h: Math.round(lh * 0.55), draw: () => {} }); text('CARICAMENTO'); }
+      if (steps > 3) {
+        // barra a segmenti in una cornice, come nella foto di riferimento
+        const bh = Math.round(fs * 1.25);
+        rows.push({ h: bh + Math.round(fs * 0.5), draw: (y) => {
+          const bw = W - x0 - 64, n = 24, pad = 6, gap = 4, sw = (bw - pad * 2 - gap * (n - 1)) / n, on = Math.floor(Math.min(1, st.bar) * n + 1e-6);
+          g.strokeStyle = PH; g.lineWidth = 3; g.shadowBlur = 6; g.strokeRect(x0, y + 4, bw, bh - 8);
+          for (let i = 0; i < n; i++) { g.fillStyle = i < on ? PH : PH_LOW; g.fillRect(x0 + pad + i * (sw + gap), y + 4 + pad, sw, bh - 8 - pad * 2); }
+        } });
+      }
+      if (steps > 4) { text(`${Math.round(Math.min(1, st.bar) * 100)}%`); cursor = { x: x0, row: rows.length }; }
+    }
+    // scorrimento: l'ultima riga sempre visibile; con la risposta, il secondo comando in cima se c'è posto
+    const tops: number[] = [];
+    let acc = 0;
+    rows.forEach((r) => { tops.push(acc); acc += r.h; });
+    const view = H - top - bottom, total = acc + (cursor && cursor.row >= rows.length ? lh : 0);
+    const iCmd = rows.findIndex((r) => r.cmd2);
+    const before = Math.max(0, total - view);
+    const target = iCmd >= 0 && steps > 0 ? Math.max(total - view, tops[iCmd]) : before;
+    const off = before + (target - before) * smooth01(st.out * 1.6);
+    g.save();
+    g.beginPath(); g.rect(0, top - 8, W, view + 16); g.clip();
+    g.shadowColor = PH; g.shadowBlur = 8;
+    rows.forEach((r, i) => { const y = top + tops[i] - off; if (y > -r.h && y < H) r.draw(y); });
+    // cursore a blocco
+    if (cursor && st.blink) {
+      const y = top + (cursor.row < rows.length ? tops[cursor.row] : acc) - off;
+      g.fillStyle = PH; g.fillRect(cursor.x, y + fs * 0.12, fs * 0.6, fs * 1.02);
+    }
+    g.restore();
+    g.shadowBlur = 0;
+  }
+
+  /** a 100 %: i complici digitali, una categoria alla volta, in modo testo */
   private tools(st: MonitorState) {
-    const { g } = this, W = 800, H = 600;
-    const n = tools.length;
+    const { g } = this, W = 800, H = 600, x0 = 64, n = tools.length;
     const idx = Math.max(0, Math.min(n - 1, Math.floor(st.tool)));
     const local = Math.min(1, Math.max(0, st.tool - idx));
-    const a = smooth01(st.reveal);
     const group = tools[idx];
-    g.globalAlpha = a;
-    g.textAlign = 'left'; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
-    g.font = `600 24px ${F.m}`;
-    g.fillText('I MIEI COMPLICI DIGITALI', 36, 50);
-    g.textAlign = 'right'; g.fillStyle = 'rgba(167,232,161,.75)';
-    g.fillText(`${idx + 1}/${n}`, W - 36, 50);
-    g.textAlign = 'left'; g.fillStyle = C.acc;
-    g.font = `700 60px ${F.h}`;
-    g.fillText(group.group.toUpperCase(), 36, 118);
-    g.fillRect(36, 132, 64, 4);
-    // tessere: sigla grande e nome; la prima categoria si apre con la rivelazione
-    const items = group.items, m = items.length, cols = m > 4 ? 3 : Math.min(m, m === 4 ? 2 : 3), rows = Math.ceil(m / cols);
-    const gap = 16, tw = Math.min(236, (W - 72 - gap * (cols - 1)) / cols), th = rows > 1 ? 178 : 220;
-    const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = 160 + (rows > 1 ? 0 : 40);
-    const open = idx === 0 ? smooth01((st.reveal - 0.35) / 0.65) : 1;
-    items.forEach((name, i) => {
-      const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
-      g.globalAlpha = a * Math.min(1, Math.max(0, open * m - i * 0.6));
-      g.shadowBlur = 0;
-      g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 2; g.strokeRect(x, y, tw, th);
-      g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(x, y, tw, th);
-      g.shadowBlur = 8; g.fillStyle = C.acc; g.textAlign = 'center';
-      g.font = `700 ${th > 200 ? 84 : 70}px ${F.h}`;
-      g.fillText(initials(name), x + tw / 2, y + th * 0.5);
-      fit(g, name.toUpperCase(), (v) => `600 ${v}px ${F.h}`, tw - 16, 42);
-      g.fillText(name.toUpperCase(), x + tw / 2, y + th - 22);
-      g.textAlign = 'left';
+    const big = this.compact;
+    g.textAlign = 'left'; g.shadowColor = PH; g.shadowBlur = 8;
+    g.font = `500 ${big ? 30 : 26}px ${F.m}`; g.fillStyle = PH;
+    g.fillText('I MIEI COMPLICI DIGITALI', x0, 76);
+    g.textAlign = 'right'; g.fillStyle = PH_DIM;
+    g.fillText(`${idx + 1}/${n}`, W - 56, 76);
+    g.textAlign = 'left';
+    g.fillStyle = PH_LOW; g.fillRect(x0, 96, W - x0 - 56, 3);
+    // categoria e strumenti: le righe compaiono in fila al cambio pagina (la prima categoria subito)
+    fit(g, `> ${group.group.toUpperCase()}`, (v) => `500 ${v}px ${F.m}`, W - x0 - 56, big ? 52 : 46);
+    g.fillStyle = PH; g.shadowBlur = 14;
+    g.fillText(`> ${group.group.toUpperCase()}`, x0, 170);
+    g.shadowBlur = 8;
+    const fs = big ? 40 : 34, lh = Math.round(fs * 1.34), m = group.items.length;
+    const show = idx === 0 ? m : Math.min(m, Math.floor(local * m * 14) + 1);
+    g.font = `400 ${fs}px ${F.m}`;
+    group.items.slice(0, show).forEach((name, i) => {
+      g.fillStyle = PH; g.fillText(`  ■ ${name}`, x0, 236 + i * lh);
     });
-    g.globalAlpha = a; g.shadowBlur = 0;
-    // indicatore dei gruppi
-    tools.forEach((_, i) => {
-      g.fillStyle = i === idx ? C.acc : 'rgba(167,232,161,.25)';
-      g.fillRect(W / 2 - n * 14 + i * 28, H - 34, 18, 6);
-    });
-    // cambio gruppo: una banda luminosa scende sullo schermo
-    if (local < 0.1 && idx > 0) {
-      const y = (local / 0.1) * H;
+    // cursore a blocco sotto l'elenco
+    if (st.blink) { g.fillStyle = PH; g.fillRect(x0, 236 + show * lh - fs * 0.88, fs * 0.6, fs * 1.02); }
+    g.shadowBlur = 0;
+    // indicatore delle categorie, a segmenti
+    for (let i = 0; i < n; i++) { g.fillStyle = i === idx ? PH : PH_LOW; g.fillRect(x0 + i * 40, H - 62, 30, 12); }
+    // cambio categoria: una banda luminosa scende sullo schermo
+    if (local < 0.06 && idx > 0) {
+      const y = (local / 0.06) * H;
       const band = g.createLinearGradient(0, y - 60, 0, y);
-      band.addColorStop(0, 'rgba(167,232,161,0)'); band.addColorStop(1, 'rgba(167,232,161,.35)');
+      band.addColorStop(0, 'rgba(169,240,164,0)'); band.addColorStop(1, 'rgba(169,240,164,.3)');
       g.fillStyle = band; g.fillRect(0, y - 60, W, 60);
     }
-    g.globalAlpha = 1;
   }
 
   private lines() {
