@@ -155,11 +155,11 @@ export function Stage({ children }: { children: ReactNode }) {
       gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { start: () => stage.segs[0].end, end: () => stage.segs[1].start, scrub: 0.4, invalidateOnRefresh: true } })
         .to(hero, { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, 0)
         .to({}, { duration: 0.86 });
-      // i testi entrano alla fine del movimento della camera (il video: dopo la cassetta e l'anteprima).
+      // i testi entrano alla fine del movimento della camera (il video: dopo la cassetta, a TV accesa sull'anteprima).
       // Variabile CSS sulla scena: vale anche per i contenuti che React monta dopo (versione 3D, player…)
       SCENES.forEach((sc, i) => {
         if (i === 0) return;
-        const k = sc.id === 'video' ? 0.2 : 0.3;
+        const k = sc.id === 'video' ? 0.1 : 0.3;
         // la sezione si cerca ogni volta: la versione 3D di una scena può sostituirla
         const set = (p: number) => {
           const s = document.getElementById(sc.id);

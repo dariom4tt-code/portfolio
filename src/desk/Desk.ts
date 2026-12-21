@@ -573,7 +573,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const sv = stage.segs[iv];
     // telefono: mentre la camera arriva la cassetta entra nel lettore e la TV si accende; il testo non resta ad aspettare
     const v = !flow ? clamp01((ys - sv.start) / Math.max(1, sv.end - sv.start))
-      : w.a === iv && w.b === iv ? 0.72 + 0.12 * w.p : w.b === iv && w.a !== w.b ? 0.72 * range(w.t, 0.46, 0.95)
+      : w.a === iv && w.b === iv ? 0.72 + 0.12 * w.p : w.b === iv && w.a !== w.b ? 0.72 * range(w.t, 0.46, 0.85)
         : w.a === iv ? 0.84 + 0.16 * range(w.t, 0, 0.7) : w.a > iv ? 1 : 0;
     const near = w.a >= iv - 1 && w.b <= iv + 1;
     const animating = near && videoAt(v, now);
