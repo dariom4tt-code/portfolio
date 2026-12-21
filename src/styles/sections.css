@@ -63,3 +63,8 @@
 @media (max-width:480px){ .path{grid-template-columns:1fr} }
 .path__desc{color:var(--dim);font-size:14px;margin-top:6px}
 @media (max-width:820px){.path__desc{font-size:16px}}
+/* curriculum: l'attività accanto al programma; con la scrivania 3D l'elenco sta sul monitor (visibile in pagina solo sul telefono) */
+.tools li span{font:500 13px var(--fm);letter-spacing:.04em;text-transform:none;color:var(--dim)}
+.tools--3d{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* chi sono: il primo esempio porta al lavoro nel quaderno */
+.prof__ex{color:var(--accent);font-weight:600;white-space:nowrap}

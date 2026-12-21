@@ -12,6 +12,8 @@ export interface Shot { src: string; alt: string; w: number; h: number }
 export interface Project {
   id: string;              // anchor (#id), già condiviso nei link esistenti
   title: string;
+  /** competenza in breve, per l'indice dei progetti sul telefono */
+  skill: string;
   year: string;
   kind: string;            // tipo di lavoro (etichetta tecnica)
   context: string;         // dove nasce: ITS, hackathon, cliente…
@@ -34,13 +36,13 @@ export const person = {
   name: 'Dario Matteucci',
   first: 'Dario',
   last: 'Matteucci',
-  role: 'Marketing digitale e comunicazione visiva',
+  role: 'Graphic Design e Marketing Digitale',
   city: 'Napoli',
   year: '2026',
-  /** descrizione iniziale: la prima frase (lavoro grafico) resta visibile anche sul telefono */
+  /** descrizione iniziale, in due frasi */
   intro: [
-    'Progetto identità visive, contenuti social e video.',
-    'Porto nel marketing digitale cinque anni di esperienza nell’e-commerce, dalla ricerca di mercato alla creazione di schede prodotto.',
+    'Creo identità visive, contenuti social e video.',
+    'Ho cinque anni di esperienza nell’e-commerce.',
   ],
   email: 'dariom4tt@gmail.com',
   /** profili esterni: null finché il collegamento non è confermato (bacheca e contatti non mostrano il pulsante) */
@@ -56,28 +58,31 @@ export const documents = {
 };
 
 export const profile = {
-  title: ["Dall'e-commerce alla", 'comunicazione visiva'],
+  label: 'Identikit',
+  title: 'Chi sono',
+  /** prima riga: un lavoro concreto, collegato alla sua pagina nel quaderno */
+  lead: { text: 'Per ClimbCity ho disegnato il logo e curato i post prima e dopo l’apertura della palestra.', work: 'climbcity', cta: 'Guarda ClimbCity nel quaderno' },
   paragraphs: [
-    'Dal 2018 lavoro come grafico freelance. Per ClimbCity ho curato il logo e i contenuti social prima e dopo l’apertura. Per Gelavì ho progettato l’identità visiva della gelateria.',
+    'Dal 2018 lavoro come grafico freelance. Per Gelavì ho progettato l’identità visiva della gelateria.',
     'Nell’e-commerce ho lavorato tra spedizioni, controllo dei margini e gestione delle vendite su Amazon. Oggi studio marketing, comunicazione e internazionalizzazione delle imprese presso ITS NewtechSi Academy.',
   ],
   path: [
     {
-      when: '2022 – 2024', where: 'BS S.r.l.', what: 'Account del marchio su Amazon', type: 'Esperienza lavorativa · settore ricambi auto',
+      when: '2022 – 2024', where: 'BS S.r.l.', what: 'Account di marchio su Amazon FBA', type: 'Esperienza lavorativa · settore ricambi auto',
       desc: 'Ho gestito l’account del marchio aziendale su Amazon con logistica FBA. In un catalogo di più categorie seguivo soprattutto i ricambi auto, dalla ricerca di mercato alle foto, alle grafiche e alle parole chiave delle schede prodotto.',
       items: [] as string[],
     },
     {
-      when: '2019 – 2022', where: 'Global Dream S.r.l.s.', what: 'Spedizioni e vendite su Amazon', type: 'Esperienza lavorativa',
+      when: '2019 – 2022', where: 'Global Dream S.r.l.s.', what: 'Spedizioni multicanale e vendite su Amazon', type: 'Esperienza lavorativa',
       desc: 'Ho coordinato le spedizioni degli ordini provenienti da più canali di vendita. In seguito mi sono concentrato sulle vendite tramite Amazon e sulla logistica FBA.',
       items: [] as string[],
     },
     {
-      when: '2018 – oggi', where: 'Freelance', what: 'Grafica, identità visive, video', type: 'Attività autonoma', desc: null as string | null,
+      when: 'Dal 2018', where: 'Freelance', what: 'Grafica, identità visive, video', type: 'Attività autonoma', desc: null as string | null,
       items: ['Identità visive, social e video per clienti reali: gelateria, palestra di arrampicata, DJ'],
     },
     {
-      when: '2026', where: 'ITS NewtechSi Academy', what: 'Marketing e internazionalizzazione', type: 'Formazione', desc: null as string | null,
+      when: 'In corso', where: 'ITS NewtechSi Academy', what: 'Marketing, comunicazione e internazionalizzazione', type: 'Formazione', desc: null as string | null,
       items: ['Project work individuali e di gruppo: casi didattici e simulazioni'],
     },
   ],
@@ -117,7 +122,7 @@ export const videos = [
 
 export const projects: Project[] = [
   {
-    id: 'viva', title: 'VIVA Frame', year: '2026', kind: 'Prototipo web', context: 'Project work ITS',
+    id: 'viva', skill: 'Prototipo web e IA', title: 'VIVA Frame', year: '2026', kind: 'Prototipo web', context: 'Project work ITS',
     team: 'idea condivisa', teamNote: 'ideato in due', status: 'prototipo', featured: true,
     cover: '/img/viva-stanza-foto.webp',
     idea: 'Vera e Ivo, due assistenti 3D da usare nel browser, in una stanza virtuale.',
@@ -134,7 +139,7 @@ export const projects: Project[] = [
     note: 'I personaggi e i visual di presentazione sono generati con IA.',
   },
   {
-    id: 'casa-vico', title: 'Casa Vico', year: '2027', kind: 'Digital marketing', context: 'Progetto ITS',
+    id: 'casa-vico', skill: 'Identità e piano social', title: 'Casa Vico', year: '2027', kind: 'Digital marketing', context: 'Progetto ITS',
     team: 'individuale', teamNote: 'lavoro individuale', status: 'didattico', featured: true,
     cover: '/img/p/cv-11.jpg',
     idea: 'Un B&B di quattro camere a Napoli: dalla Storia Instagram alla camera La Corte, fino alla verifica della disponibilità.',
@@ -151,7 +156,7 @@ export const projects: Project[] = [
     note: 'Prototipo privato: tariffe illustrative, prenotazione simulata.',
   },
   {
-    id: 'puok', title: 'PUOK oltre Napoli', year: '2026', kind: 'Internazionalizzazione', context: 'Project work ITS',
+    id: 'puok', skill: 'Strategia per Madrid', title: 'PUOK oltre Napoli', year: '2026', kind: 'Internazionalizzazione', context: 'Project work ITS',
     team: null, teamNote: null, status: 'proposta', featured: true,
     cover: '/img/p/puok-01.jpg',
     idea: 'Proposta di ingresso a Madrid per un marchio napoletano di panini.',
@@ -168,7 +173,7 @@ export const projects: Project[] = [
     note: 'Dati, calendario e budget sono ipotesi didattiche.',
   },
   {
-    id: 'aegis', title: 'AEGIS', year: '2026', kind: 'Identità e prodotto', context: 'Progetto ITS',
+    id: 'aegis', skill: 'Identità e packaging', title: 'AEGIS', year: '2026', kind: 'Identità e prodotto', context: 'Progetto ITS',
     team: 'gruppo', teamNote: 'gruppo di 6', status: 'proposta', featured: false,
     cover: '/img/p/aegis-logo.jpg',
     idea: 'Gioielli smart per la sicurezza personale e un\'app per controllarli.',
@@ -185,7 +190,7 @@ export const projects: Project[] = [
     note: null,
   },
   {
-    id: 'kpart', title: 'K-PART', year: '2026', kind: 'Hackathon', context: 'Hackathon IMPACT per Würth',
+    id: 'kpart', skill: 'Concept e pitch per Würth', title: 'K-PART', year: '2026', kind: 'Hackathon', context: 'Hackathon IMPACT per Würth',
     team: 'gruppo', teamNote: 'gruppo di 8', status: 'proposta', featured: false,
     cover: null,
     idea: 'Un magazzino automatico con IA per le squadre di manutenzione: il pezzo che manca arriva prima del fermo linea.',
@@ -198,7 +203,7 @@ export const projects: Project[] = [
     note: "Immagini non pubblicate: le slide mostrano il marchio dell'azienda committente.",
   },
   {
-    id: 'origini', title: 'Origini', year: '2026', kind: 'Grafica e marketing', context: 'Progetto ITS',
+    id: 'origini', skill: 'Brand premium e reel', title: 'Origini', year: '2026', kind: 'Grafica e marketing', context: 'Progetto ITS',
     team: 'coppia', teamNote: 'lavoro di coppia', status: 'proposta', featured: false,
     cover: '/img/p/orig-01.jpg',
     idea: 'Pasta premium di un pastificio: la tradizione, nelle tue mani.',
@@ -215,7 +220,7 @@ export const projects: Project[] = [
     note: 'Visual e rendering di concept; prezzi e materiali da validare, come dichiarato nel progetto.',
   },
   {
-    id: 'vesu', title: 'Vesù Hostel', year: '2027', kind: 'Piano social', context: 'Project work ITS',
+    id: 'vesu', skill: 'Piano social e marketing', title: 'Vesù Hostel', year: '2027', kind: 'Piano social', context: 'Project work ITS',
     team: 'gruppo', teamNote: 'gruppo di 3', status: 'proposta', featured: false,
     cover: '/img/p/vesu-01.jpg',
     idea: 'Piano social e marketing per un ostello di 72 posti vicino alla Stazione Centrale di Napoli.',
@@ -240,18 +245,27 @@ export const statusLabel: Record<Status, string> = {
   didattico: 'Caso didattico · nessun risultato osservato',
 };
 
-export const tools = [
-  { group: 'Design e grafica', items: ['Illustrator', 'Photoshop', 'InDesign', 'Figma', 'Canva'] },
-  { group: 'Video', items: ['Premiere Pro', 'After Effects', 'CapCut'] },
-  { group: 'Social', items: ['Meta Business Suite', 'Instagram', 'Facebook', 'TikTok', 'LinkedIn', 'YouTube'] },
-  { group: 'E-commerce e dati', items: ['Amazon Seller Central', 'Excel'] },
-  { group: 'Intelligenza artificiale', items: ['ChatGPT', 'Claude', 'Gemini'] },
+/** "I miei complici digitali": programmi per attività, ognuno con l'uso principale */
+export interface Tool { name: string; use: string }
+export const tools: { group: string; items: Tool[] }[] = [
+  { group: 'Grafica e identità', items: [
+    { name: 'Illustrator', use: 'loghi' }, { name: 'Photoshop', use: 'foto e grafiche' }, { name: 'InDesign', use: 'impaginati' },
+    { name: 'Figma', use: 'prototipi' }, { name: 'Canva', use: 'post e presentazioni' },
+  ] },
+  { group: 'Video', items: [{ name: 'Premiere Pro', use: 'montaggio' }, { name: 'After Effects', use: 'animazioni' }, { name: 'CapCut', use: 'video social' }] },
+  { group: 'Social', items: [
+    { name: 'Meta Business Suite', use: 'pubblicazione' }, { name: 'Instagram', use: 'canale' }, { name: 'Facebook', use: 'canale' },
+    { name: 'TikTok', use: 'canale' }, { name: 'LinkedIn', use: 'canale' }, { name: 'YouTube', use: 'canale' },
+  ] },
+  { group: 'E-commerce e dati', items: [{ name: 'Amazon Seller Central', use: 'schede prodotto' }, { name: 'Excel', use: 'margini' }] },
+  { group: 'Intelligenza artificiale', items: [{ name: 'ChatGPT', use: 'ricerca e bozze' }, { name: 'Claude', use: 'ricerca e bozze' }, { name: 'Gemini', use: 'ricerca e bozze' }] },
 ];
 
 export const cv = {
   education: [
-    { when: '2026', what: 'ITS NewtechSi Academy, marketing e comunicazione' },
-    { when: '2025', what: 'Qualifica Grafico Pubblicitario, ILAS Academy' },
+    { when: 'In corso', what: 'ITS NewtechSi Academy, marketing, comunicazione e internazionalizzazione delle imprese' },
+    { when: '12/11/2025', what: 'Grafico pubblicitario, ILAS · qualifica regionale EQF 4' },
+    { when: '2025', what: 'Content Creator, 240 ore · Noesi Evolution, finanziato da Forma.Temp' },
     { when: '2024–25', what: 'EIPASS 7 Moduli, Certipass' },
     { when: '2005', what: 'Diploma di Ragioneria, 93/100' },
   ],
@@ -260,7 +274,7 @@ export const cv = {
 
 export const nav = [
   { href: '#profilo', label: 'Chi sono' },
-  { href: '#quaderno', label: 'Quaderno' },
+  { href: '#quaderno', label: 'Lavori grafici' },
   { href: '#video', label: 'Video' },
   { href: '#progetti', label: 'Progetti' },
   { href: '#cv', label: 'CV' },

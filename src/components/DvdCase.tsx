@@ -12,8 +12,8 @@ import { person } from '../data/site';
  */
 export const chapters = [
   { label: 'Chi sono', href: '#profilo' },
-  { label: 'Quaderno', href: '#quaderno' },
-  { label: 'VHS', href: '#video' },
+  { label: 'Lavori grafici', href: '#quaderno' },
+  { label: 'Video', href: '#video' },
   { label: 'Progetti', href: '#progetti' },
   { label: 'Curriculum', href: '#cv' },
   { label: 'Contatti', href: '#contatti' },

@@ -414,7 +414,7 @@ export class MonitorScreen {
       g.fillText(cmd.slice(0, Math.round(cmd.length * Math.min(1, 0.35 + p / l0))), 40, 70);
       g.fillText(person.name.toUpperCase(), 40, 140);
       g.fillStyle = 'rgba(167,232,161,.7)';
-      g.fillText(`${this.count} programmi · ${tools.length} tipi`, 40, 176);
+      g.fillText(`${this.count} programmi · ${tools.length} attività`, 40, 176);
       g.fillStyle = C.acc;
       g.fillText('CARICAMENTO', 40, 280);
       g.strokeStyle = C.acc; g.lineWidth = 2; g.strokeRect(40, 300, W - 80, 36);
@@ -429,7 +429,7 @@ export class MonitorScreen {
       const group = tools[idx];
       // intestazione: tipo di programma e pagina
       g.font = `600 22px ${F.m}`;
-      g.fillText('> COMPLICI DIGITALI', 36, 48);
+      g.fillText('> I MIEI COMPLICI DIGITALI', 36, 48);
       g.textAlign = 'right'; g.fillStyle = 'rgba(167,232,161,.75)';
       g.fillText(`PAGINA ${idx + 1}/${tools.length}`, W - 36, 48);
       g.textAlign = 'left'; g.fillStyle = C.acc;
@@ -441,17 +441,22 @@ export class MonitorScreen {
       const gap = 18, tw = Math.min(220, (W - 72 - gap * (cols - 1)) / cols), th = rows > 1 ? 150 : 190;
       const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = 160 + (rows > 1 ? 0 : 40);
       const shown = Math.ceil(n * Math.min(1, local / 0.45));
-      group.items.forEach((name, i) => {
+      group.items.forEach(({ name, use }, i) => {
         if (i >= shown) return;
         const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
         g.shadowBlur = 0;
         g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 2; g.strokeRect(x, y, tw, th);
         g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(x, y, tw, th);
         g.shadowBlur = 8; g.fillStyle = C.acc; g.textAlign = 'center';
-        g.font = `700 ${th > 160 ? 76 : 62}px ${F.h}`;
-        g.fillText(initials(name), x + tw / 2, y + th * 0.56);
-        fit(g, name, (v) => `500 ${v}px ${F.m}`, tw - 18, 19);
-        g.fillText(name, x + tw / 2, y + th - 20);
+        g.font = `700 ${th > 160 ? 70 : 56}px ${F.h}`;
+        g.fillText(initials(name), x + tw / 2, y + th * 0.48);
+        fit(g, name, (v) => `600 ${v}px ${F.m}`, tw - 18, 19);
+        g.fillText(name, x + tw / 2, y + th - 40);
+        // l'attività sotto il nome: si legge anche senza conoscere il programma
+        g.fillStyle = 'rgba(167,232,161,.75)';
+        fit(g, use, (v) => `500 ${v}px ${F.m}`, tw - 18, 17);
+        g.fillText(use, x + tw / 2, y + th - 16);
+        g.fillStyle = C.acc;
         g.textAlign = 'left';
       });
       // indicatore delle pagine

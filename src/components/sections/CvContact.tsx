@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tools, cv, documents, person } from '../../data/site';
+import { tools, cv, documents, person, profile } from '../../data/site';
 import { spots, BOARD } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
 import { useHas3d, useFlat } from '../../lib/useHas3d';
 import { SectionHead } from './SectionHead';
 
 /**
- * Formazione, lingue e strumenti. Le esperienze di lavoro sono in "Chi sono": qui non si ripetono.
+ * Curriculum: esperienze (in breve, gli stessi dati di "Chi sono"), formazione, lingue e strumenti.
  * Con la scrivania 3D gli strumenti ("complici digitali") compaiono sullo schermo del monitor scorrendo;
  * l'elenco resta nella pagina per i lettori di schermo e per #strumenti.
  */
@@ -18,6 +18,7 @@ export function CvScene() {
       <SectionHead n="05" label="Strumenti e curriculum" title="Curriculum" />
       <div className="cvs__grid">
         <div className="cv" data-enter>
+          <div><h3 className="label acc">Esperienze</h3><dl>{profile.path.filter((e) => e.type !== 'Formazione').map((e) => <div key={e.where}><dt>{e.when}</dt><dd>{e.where} · {e.what}</dd></div>)}</dl></div>
           <div><h3 className="label acc">Formazione</h3><dl>{cv.education.map((e) => <div key={e.what}><dt>{e.when}</dt><dd>{e.what}</dd></div>)}</dl></div>
           <div><h3 className="label acc">Lingue</h3><p>{cv.languages}</p></div>
           {(documents.cvPdf || documents.portfolioPdf) && (
@@ -27,11 +28,11 @@ export function CvScene() {
             </p>
           )}
         </div>
-        {has3d && <p className="label cvs__hint" aria-hidden="true">Scorri: sul monitor i complici digitali, divisi per tipo</p>}
-        <div className={`tools${has3d ? ' sr' : ''}`} id="strumenti" data-enter>
-          <h3 className="label acc">Complici digitali, per attività</h3>
+        {has3d && <p className="label cvs__hint" aria-hidden="true">Scorri: sul monitor i complici digitali, divisi per attività</p>}
+        <div className={`tools${has3d ? ' tools--3d' : ''}`} id="strumenti" data-enter>
+          <h3 className="label acc">I miei complici digitali</h3>
           {tools.map((g) => (
-            <div key={g.group}><h4 className="label">{g.group}</h4><ul>{g.items.map((i) => <li key={i}>{i}</li>)}</ul></div>
+            <div key={g.group}><h4 className="label">{g.group}</h4><ul>{g.items.map((i) => <li key={i.name}>{i.name} <span>— {i.use}</span></li>)}</ul></div>
           ))}
         </div>
       </div>
