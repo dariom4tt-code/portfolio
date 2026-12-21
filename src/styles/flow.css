@@ -1,11 +1,12 @@
 /*
  * TELEFONO · scene in flusso (≤ 820 px, senza movimento ridotto). Il desktop non usa nulla di questo file.
- * In alto la fascia visiva: il canvas 3D è fisso e si disegna solo lì (--band, aggiornato dalla regia 3D).
- * Sotto, il testo su fondo scuro con altezza naturale: scorrendo passa sotto la fascia, mai sopra gli oggetti.
- * Livelli: testo (auto) < canvas (2) < apertura e comandi sopra la fascia (3) < intestazione (60).
+ * La stanza 3D riempie lo schermo dietro alla pagina (canvas fisso). Ogni scena comincia con una finestra libera
+ * (--win, misurata dalla regia): l'oggetto sta lì, sotto l'intestazione. Poi il pannello di lettura, sullo stesso
+ * sfondo, scurito da un gradiente che arriva a circa il 90 % prima della prima riga: la stanza resta dietro al testo.
+ * Livelli: canvas (0) < finestra e pannelli (1) < apertura (3) < intestazione (60).
  */
-.scene__chap{display:none}
-.nbk__zoom,.shelf__nav,.contact__zoom,.hero__index,.head__work--m{display:none}
+.scene__win{display:none}
+.nbk__zoom,.shelf__nav,.contact__zoom,.hero__index,.head__work--m,.pindex{display:none}
 
 @media (max-width:820px){
   /* comandi tattili da almeno 44 × 44 px */
@@ -20,38 +21,41 @@
 }
 
 @media (max-width:820px) and (prefers-reduced-motion:no-preference){
-  :root{--band:50svh}
+  :root{--band:50svh;--fade:44px}
   .reel{height:auto!important}
   .stage{position:static;height:auto;overflow:visible}
-  .desk{position:fixed;inset:0;z-index:2;pointer-events:none}
-  .scene,.scene.is-active,.scene:first-child,html[data-scene] .scene:first-child:not(.is-active){position:relative;inset:auto;opacity:1;pointer-events:auto;z-index:auto}
-  .scene{padding-top:var(--lead,30svh)}
+  .desk{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .scene,.scene.is-active,.scene:first-child,html[data-scene] .scene:first-child:not(.is-active){position:relative;inset:auto;opacity:1;z-index:auto}
+  /* la scena lascia passare tocchi e scorrimento nella finestra; comandi e pannello restano attivi */
+  .scene:not(.scene--top){padding-top:0;pointer-events:none}
+  .scene__win{display:block;position:relative;height:var(--win,40svh)}
+  .scene__win>*,.scene__content{pointer-events:auto}
   .scene__inner{position:relative;inset:auto;will-change:auto}
   .scene .scene__inner,.has-3d .scene .scene__inner{-webkit-mask-image:none!important;mask-image:none!important}
-  .scene__content{min-height:var(--minb,0);will-change:auto}
-  .scene:not(.scene--top) .scene__content{padding:0 var(--pad) 36px!important}
+  .scene__content{will-change:auto}
+  /* pannello di lettura: trasparente in cima, scuro (~90 %) prima della prima riga, di nuovo trasparente in fondo */
+  .scene:not(.scene--top) .scene__content{position:relative;z-index:1;padding:var(--fade) var(--pad) 64px!important;
+    background:linear-gradient(rgba(10,13,14,0),rgba(10,13,14,.9) var(--fade),rgba(10,13,14,.92) calc(100% - 64px),rgba(10,13,14,0))}
   .has-3d .scene::before{display:none!important}
   .wipe,.ff{display:none}
-
-  /* etichetta del capitolo, nel tratto in cui la camera vola verso l'oggetto */
-  .scene__chap{display:flex;position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--lead,30svh) * .38);gap:.3em;align-items:baseline;
-    font:700 clamp(40px,12vw,64px)/.9 var(--fh);text-transform:uppercase;color:var(--ink)}
-  .scene__chap b{font:500 14px var(--fm);letter-spacing:.2em;color:var(--accent)}
 
   /* ---------- apertura: resta ferma mentre la custodia si apre e il muro esplode ---------- */
   .stage .scene.scene--top{height:var(--h0,100svh);padding-top:0;z-index:3}
   .scene--top .scene__inner{position:sticky;top:0;height:100svh}
   .scene--top .scene__content--flush{height:100%}
-  .hero__pin{--w:clamp(60px,min(58vw,(100svh - var(--copyb,560px) - 104px) * .71),300px)}
+  .hero__pin{--w:min(40vw,calc(30svh * .71),220px)}
   .hero__copy{top:calc(var(--head) + 1.5svh)}
+  /* il retino della parete si attenua dietro alle parole */
+  .hero__copy::before{content:"";position:absolute;z-index:-1;inset:-30px calc(var(--pad) * -1) -40px;pointer-events:none;
+    background:linear-gradient(rgba(10,13,14,.8),rgba(10,13,14,.62) 70%,rgba(10,13,14,0))}
   .hero__name{margin:8px 0 10px}
   .hero__role{max-width:none;font-size:clamp(24px,7.8vw,38px)}
-  .hero__line{display:block;font-size:16px;margin:12px 0 16px;max-width:40ch}
-  .hero__line span+span{display:none}
+  .hero__line{display:block;font-size:16px;margin:12px 0 16px;max-width:40ch;color:var(--ink)}
   .hero__cta{gap:10px}
   .hero__cta .btn{font-size:17px;padding:10px 16px}
-  /* custodia chiusa: al centro, sotto i pulsanti, grande quanto lo spazio libero */
-  .hero__rig{right:auto;bottom:auto;left:calc(50% - var(--w) / 2);top:calc(var(--copyb,560px) + (100svh - var(--copyb,560px) - 74px - var(--h)) / 2)}
+  /* custodia: non c'è sotto i pulsanti; entra grande, al centro, al primo scorrimento (heroTimeline) */
+  .hero__rig{right:auto;bottom:auto;left:calc(50% - var(--w) / 2);top:calc(50% - var(--h) / 2)}
+  .hero__pin[data-open] .hero__skip{visibility:hidden}
   .hero__bar{background:linear-gradient(transparent,rgba(10,13,14,.85) 40%);padding-top:10px}
   /* indice HTML della custodia aperta: voci grandi, raggiungibili anche se il lettering del DVD è piccolo */
   .hero__index{display:block;position:absolute;left:var(--pad);right:var(--pad);bottom:calc(66px + env(safe-area-inset-bottom));z-index:4}
@@ -94,6 +98,17 @@
   .vplayer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .vid__state{margin-top:12px;color:var(--dim);font-size:16px}
 
+  /* ---------- progetti: il DVD scelto nella finestra; sotto un indice verticale, una riga per progetto ---------- */
+  .shelf .shelf__top,.shelf .shelf__row{display:none}
+  .pindex{display:block;list-style:none;padding:0;margin-top:14px;border-top:1px solid var(--line)}
+  .pindex__row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;min-height:64px;padding:10px 2px;
+    border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+  .pindex__n{font:500 13px var(--fm);color:var(--accent);letter-spacing:.08em}
+  .pindex__t b{display:block;font:700 clamp(22px,6.6vw,30px)/1 var(--fh);text-transform:uppercase;letter-spacing:.02em}
+  .pindex__t small{display:block;margin-top:4px;font:400 15px/1.3 var(--fb);color:var(--dim)}
+  .pindex__go{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--line);font-size:18px}
+  .pindex__row.is-sel .pindex__go,.pindex__row:focus-visible .pindex__go,.pindex__row:hover .pindex__go{border-color:var(--accent);color:var(--accent)}
+  .pindex__row.is-sel b{color:var(--accent)}
   /* ---------- scaffale: copertina scelta nella fascia, poi titolo, contributo e azioni; tutti i dorsi raggiungibili ---------- */
   .shelf .scene__content{display:block}
   .shelf__top{display:block}

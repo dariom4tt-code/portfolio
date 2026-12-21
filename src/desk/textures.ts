@@ -47,6 +47,17 @@ function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y:
   g.drawImage(img, (img.width - sw) * fx, (img.height - sh) * fy, sw, sh, x, y, w, h);
 }
 
+/** disegna un'immagine intera (contain) nel rettangolo, su un fondo del colore del suo bordo */
+function contain(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const [t, tg] = canvas(1, 1);
+  tg.drawImage(img, 0, 0, Math.max(1, img.width * 0.04), Math.max(1, img.height * 0.04), 0, 0, 1, 1);
+  const [r, gg, b] = tg.getImageData(0, 0, 1, 1).data;
+  void t;
+  g.fillStyle = `rgb(${r},${gg},${b})`; g.fillRect(x, y, w, h);
+  const s = Math.min(w / img.width, h / img.height), dw = img.width * s, dh = img.height * s;
+  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) * 0.4, dw, dh);
+}
+
 /** retino ordinato: quadrati in griglia, con intensità data da una funzione */
 function halftone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cell: number, color: string, amount: (u: number, v: number) => number) {
   g.fillStyle = color;
@@ -99,7 +110,9 @@ async function drawCover(p: Project) {
   // fascia immagine: ritaglio verticale dell'immagine orizzontale del progetto
   const iy = 56, ih = 430;
   if (img) {
-    cover(g, img, 0, iy, W, ih, 0.5, 0.45);
+    // copertine col lettering vicino al bordo (PUOK): immagine intera, niente ritaglio
+    if (p.coverFit === 'contain') contain(g, img, 0, iy, W, ih);
+    else cover(g, img, 0, iy, W, ih, 0.5, 0.45);
     const fade = g.createLinearGradient(0, iy, 0, iy + ih);
     fade.addColorStop(0, 'rgba(14,20,22,.35)'); fade.addColorStop(0.55, 'rgba(14,20,22,0)'); fade.addColorStop(1, 'rgba(14,20,22,1)');
     g.fillStyle = fade; g.fillRect(0, iy, W, ih);

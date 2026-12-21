@@ -26,7 +26,7 @@ interface Params {
 }
 
 const DESKTOP: Params = { rot: { y: 26, x: 8, z: -3 }, open: -166, maxScale: 1.3, fitW: 0.8, fitH: 0.74 };
-const MOBILE: Params = { rot: { y: 14, x: 5, z: -2 }, open: -170, maxScale: 1.6, fitW: 0.91, fitH: 0.56 };
+const MOBILE: Params = { rot: { y: 14, x: 5, z: -2 }, open: -170, maxScale: 2.4, fitW: 0.88, fitH: 0.56 };
 
 /**
  * Timeline unica legata allo scroll (scrub): funziona anche scorrendo all'indietro.
@@ -34,8 +34,8 @@ const MOBILE: Params = { rot: { y: 14, x: 5, z: -2 }, open: -170, maxScale: 1.6,
  * la custodia viene verso la camera, il muro esplode e si arriva su "Chi sono".
  * Restituisce "Apri il DVD" (scorre fino alla custodia aperta) e "Chiudi DVD" (torna alla custodia chiusa).
  *
- * Telefono: titolo, ruolo e pulsanti in alto; sotto, la custodia al centro, grande quanto lo spazio libero.
- * Aperta, la custodia sta sopra l'indice HTML (voci grandi) e la barra "Chiudi DVD" resta fino al giro del disco.
+ * Telefono: titolo, ruolo e pulsanti in alto, senza custodia. Al primo scorrimento il testo sfuma ed entra la custodia,
+ * grande e al centro. Aperta, sta sopra l'indice HTML (voci grandi); "Apri il DVD" porta subito alla custodia aperta.
  */
 export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close: () => void } {
   const api = { playToOpen: () => {}, close: () => {} };
@@ -63,6 +63,8 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
     const dy = () => (mobile ? 64 + 10 + room() / 2 : r.pin.clientHeight / 2) - (r.rig.offsetTop + r.rig.offsetHeight / 2);
 
     gsap.set(r.dvd, { rotationY: P.rot.y, rotationX: P.rot.x, rotationZ: P.rot.z });
+    // telefono: la custodia non c'è finché non si scorre (niente miniatura sotto i pulsanti)
+    if (mobile) gsap.set(r.rig, { autoAlpha: 0 });
     gsap.set(disc, { visibility: 'hidden' });
 
     // indice attivo solo ad anta aperta
@@ -83,11 +85,13 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
 
     // 1 · la custodia ruota verso la camera e arriva al centro
     tl.addLabel('turn', 0)
-      .to(r.copy, { autoAlpha: 0, y: -40, duration: 1.4, ease: 'power1.in' }, 0.2)
+      .to(r.copy, { autoAlpha: 0, y: -40, duration: mobile ? 1 : 1.4, ease: 'power1.in' }, mobile ? 0.05 : 0.2)
       .to(r.dvd, { rotationY: 0, rotationX: 0, rotationZ: 0, duration: 3, ease: 'power2.inOut' }, 0)
       .to(r.rig, { x: dx, y: dy, scale, duration: 3, ease: 'power2.inOut' }, 0)
       .fromTo(sheen, { xPercent: -130 }, { xPercent: 130, duration: 5, ease: 'power1.inOut' }, 0.4)
-      .fromTo(r.progress, { scaleX: 0 }, { scaleX: 1, duration: 5.5 }, 0)
+      .fromTo(r.progress, { scaleX: 0 }, { scaleX: 1, duration: 5.5 }, 0);
+    if (mobile) tl.fromTo(r.rig, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, ease: 'power1.out', immediateRender: false }, 0.6);
+    tl
 
     // 2 · l'anta si apre intorno alla cerniera; la coppia aperta resta centrata
       .addLabel('open', 3)
@@ -111,7 +115,9 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
     api.playToOpen = () => {
       const st = tl.scrollTrigger!;
       const at = st.start + (st.end - st.start) * ((tl.labels.hold + 0.2) / tl.duration());
-      gsap.to(window, { scrollTo: { y: at, autoKill: true }, duration: 2.2, ease: 'power1.inOut' });
+      // telefono: subito all'indice, poi il focus sulla prima voce
+      const first = () => { if (mobile) r.index?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true }); };
+      gsap.to(window, { scrollTo: { y: at, autoKill: true }, duration: mobile ? 0.8 : 2.2, ease: mobile ? 'power2.out' : 'power1.inOut', onComplete: () => { st.getTween()?.progress(1); requestAnimationFrame(first); } });
     };
     api.close = () => { gsap.to(window, { scrollTo: { y: 0, autoKill: true }, duration: 1.6, ease: 'power1.inOut' }); };
 

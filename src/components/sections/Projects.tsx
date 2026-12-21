@@ -101,8 +101,11 @@ export function Projects() {
 
   const onClosed = () => {
     document.documentElement.classList.remove('is-locked');
-    const back = opener.current && document.contains(opener.current) && !opener.current.closest('[inert]')
-      ? opener.current : root.current?.querySelector<HTMLElement>('.pinfo__open');
+    // il focus torna a chi ha aperto il caso; altrimenti al comando visibile del progetto (riga dell'indice o "Apri il caso")
+    const visible = (el: HTMLElement | null | undefined) => !!el && el.getClientRects().length > 0;
+    const row = root.current?.querySelector<HTMLElement>(`.pindex a[href="#${CSS.escape(sel)}"]`);
+    const back = opener.current && document.contains(opener.current) && !opener.current.closest('[inert]') && visible(opener.current)
+      ? opener.current : visible(row) ? row : root.current?.querySelector<HTMLElement>('.pinfo__open');
     back?.focus({ preventScroll: true });
     setOpen(null);
   };
@@ -138,6 +141,19 @@ export function Projects() {
   return (
     <Scene id="progetti" label="Progetti" className="shelf" ref={root}>
       <SectionHead n="04" label="Progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
+
+      {/* telefono: indice verticale, una riga per progetto; un tocco apre il caso (il DVD scelto resta nella stanza) */}
+      <ol className="pindex" aria-label="Progetti di marketing" data-enter>
+        {order.map((x) => (
+          <li key={x.id}>
+            <a className={`pindex__row${x.id === sel ? ' is-sel' : ''}`} href={`#${x.id}`} onPointerDown={() => setSel(x.id)} onFocus={() => setSel(x.id)}>
+              <span className="pindex__n" aria-hidden="true">{pad(projects.indexOf(x) + 1)}</span>
+              <span className="pindex__t"><b>{x.title}</b><small>{x.skill}</small></span>
+              <span className="pindex__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
 
       <div className="shelf__top">
         <div className="pinfo" ref={info} role="tabpanel" id="shelf-panel" aria-labelledby={sel} data-enter>

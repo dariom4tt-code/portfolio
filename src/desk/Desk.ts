@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { stage, bandPx, HEAD } from '../scenes/layout';
+import { stage, bandPx, HEAD, GAP } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World } from './world';
 import { vcrDisplay } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
@@ -37,7 +37,8 @@ const SHOTS: Record<string, Shot> = {
 };
 
 /*
- * Telefono (scene in flusso): la scrivania si disegna solo nella fascia visiva in alto, sotto c'è il testo.
+ * Telefono (scene in flusso): la stanza riempie lo schermo dietro alla pagina; l'oggetto sta nella fascia in alto,
+ * sopra il pannello di lettura.
  * Ogni oggetto ha un'inquadratura sua: centro (look), direzione della camera (dir) e ingombro da far stare
  * nella fascia (fit, larghezza × altezza), con un margine. Il quaderno si inquadra una pagina alla volta.
  */
@@ -86,9 +87,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const camera = new THREE.PerspectiveCamera(35, 1, 1, 1200);
 
   /* ---- dimensioni ---- */
-  let vw = 0, vh = 0, rh = 0, lastR = -1;
+  let vw = 0, vh = 0, lastR = -1;
   const resize = () => {
-    vw = canvas.clientWidth; vh = canvas.clientHeight; rh = vh; lastR = -1;
+    vw = canvas.clientWidth; vh = canvas.clientHeight; lastR = -1;
     renderer.setSize(vw, vh, false);
     renderer.setScissorTest(false);
     camera.aspect = vw / vh;
@@ -338,15 +339,17 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   /* ---- rettangolo dello schermo TV sulla pagina: il player HTML ci si appoggia sopra ---- */
   const corners = [new THREE.Vector3(-18, 13.5, 0.6), new THREE.Vector3(18, -13.5, 0.6)];
   const pt = new THREE.Vector3();
-  const placeTvScreen = (visible: boolean) => {
+  /** limit: sul telefono, dove comincia il pannello di lettura (lo schermo non deve finirci sotto) */
+  const placeTvScreen = (visible: boolean, limit = Infinity) => {
     const el = tvEl();
     if (!el) return;
     if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
     const xs: number[] = [], ys2: number[] = [];
     for (const c of corners) {
       pt.copy(c).applyMatrix4(W.tv.screen.matrixWorld).project(camera);
-      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * rh);
+      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
     }
+    if (Math.max(...ys2) > limit) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
     el.style.visibility = 'visible';
     el.style.left = `${Math.min(...xs)}px`; el.style.top = `${Math.min(...ys2)}px`;
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
@@ -370,7 +373,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const xs: number[] = [], ys2: number[] = [];
     for (const c of bc) {
       pt.copy(c).applyMatrix4(W.board.surface.matrixWorld).project(camera);
-      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * rh);
+      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
     }
     el.style.visibility = 'visible';
     el.style.left = `${Math.min(...xs)}px`; el.style.top = `${Math.min(...ys2)}px`;
@@ -399,7 +402,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       R = Math.round(w.a === w.b ? bA : bA + (bB - bA) * (w.a === 0 ? smooth(range(w.t, 0.55, 0.95)) : ease(w.t)));
     }
     if (R !== lastR) {
-      lastR = R; rh = R; dirty = true;
+      lastR = R; dirty = true;
       if (flow) {
         camera.fov = fovFor(R); camera.aspect = vw / R; camera.updateProjectionMatrix();
         document.documentElement.style.setProperty('--band', `${R}px`);
@@ -465,7 +468,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     // nebbia: dal muro, lontano, la stanza resta leggibile attraverso il buco
     const fog = W.scene.fog as THREE.Fog;
     fog.near = 190 + Math.max(0, camera.position.z - 130); fog.far = fog.near + 330;
-    camera.setViewOffset(vw, rh, -cam.sx * vw, cam.sy * rh, vw, rh);
+    // l'inquadratura vale per la fascia in alto (alta R); sotto, la stanza continua dietro al testo
+    camera.setViewOffset(vw, R, -cam.sx * vw, cam.sy * R, vw, vh);
 
     // parete: c'è solo finché la camera non l'ha attraversata
     const wallOn = w.a === 0;
@@ -505,7 +509,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         : w.a === iv ? 0.84 + 0.16 * range(w.t, 0, 0.7) : w.a > iv ? 1 : 0;
     const near = w.a >= iv - 1 && w.b <= iv + 1;
     const animating = near && videoAt(v, now);
-    placeTvScreen(w.a === iv && w.b === iv);
+    // telefono: il tasto Play sulla TV c'è finché il pannello di lettura non sale a coprire lo schermo
+    placeTvScreen(w.a === iv && w.b === iv, flow ? R + GAP - (ys - sv.start) : Infinity);
 
     // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
@@ -516,19 +521,10 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     if (moved > 1e-3 || dirty || animating || monitorChanged || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
-      if (flow) {
-        // solo la fascia in alto: il resto del canvas resta trasparente sopra il testo (che passa sotto la fascia)
-        renderer.setScissorTest(false);
-        renderer.setViewport(0, 0, vw, vh);
-        renderer.setClearColor(0x000000, 0);
-        renderer.clear();
-        renderer.setViewport(0, vh - R, vw, R);
-        renderer.setScissor(0, vh - R, vw, R);
-        renderer.setScissorTest(true);
-      }
       renderer.render(W.scene, camera);
     }
-    placeBoard(w.a === ik);
+    // telefono: la bacheca si apre dalla sua finestra; le zone cliccabili restano al desktop
+    placeBoard(!flow && w.a === ik);
     const band = flow && w.a === w.b ? ids[w.a] : '';
     if (document.documentElement.dataset.band !== band) document.documentElement.dataset.band = band;
   };

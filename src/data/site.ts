@@ -22,6 +22,8 @@ export interface Project {
   status: Status;
   featured: boolean;       // in evidenza nello scaffale
   cover: string | null;
+  /** come stendere l'immagine sulla copertina verticale: 'contain' la mostra intera (default: ritaglio centrale) */
+  coverFit?: 'contain';
   idea: string;            // una frase sull'idea
   contribution: string | null; // una frase sul contributo personale; null = da confermare, non mostrata
   delivered: string;       // cosa è stato realizzato (dal progetto)
@@ -158,7 +160,7 @@ export const projects: Project[] = [
   {
     id: 'puok', skill: 'Strategia per Madrid', title: 'PUOK oltre Napoli', year: '2026', kind: 'Internazionalizzazione', context: 'Project work ITS',
     team: null, teamNote: null, status: 'proposta', featured: true,
-    cover: '/img/p/puok-01.jpg',
+    cover: '/img/p/puok-01.jpg', coverFit: 'contain',
     idea: 'Proposta di ingresso a Madrid per un marchio napoletano di panini.',
     contribution: null,
     delivered: 'Confronto Spagna, Francia, Germania con punteggio pesato (Spagna 86/100), test con roulotte per sei settimane, menu 4+4, carosello di lancio, budget a fasi.',
