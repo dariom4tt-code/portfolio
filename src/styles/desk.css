@@ -14,7 +14,6 @@
 @media (min-width:821px){
   .has-3d :is(.scene--profilo,.scene--video,.scene--progetti,.scene--cv) .scene__content{max-width:min(45vw,700px)}
   .has-3d .prof__grid{grid-template-columns:1fr}
-  .has-3d .shelf__top{grid-template-columns:1fr}
   .has-3d .cvs__grid{grid-template-columns:1fr}
   .has-3d .cv{grid-template-columns:1fr}
 }

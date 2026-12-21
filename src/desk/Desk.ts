@@ -239,7 +239,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   /* ---- DVD scelto sullo scaffale: esce dalla pila e si gira verso la camera ---- */
-  let selected = document.querySelector('.shelf [role=tab][aria-selected=true]')?.id ?? W.dvds[0].id;
+  let selected = document.querySelector('.pindex__row.is-sel')?.getAttribute('href')?.slice(1) ?? W.dvds[0].id;
   const placeDvds = (instant = false) => {
     W.dvds.forEach((d, i) => {
       const on = d.id === selected;

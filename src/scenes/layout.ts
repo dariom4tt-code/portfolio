@@ -14,7 +14,7 @@
  *    sotto l'oggetto senza coprirlo, e la scena finisce quando l'ultima riga è sparita al bordo;
  *  - solo dopo la camera va all'oggetto successivo (MOVE), mentre sale la finestra della scena seguente.
  */
-import { tools } from '../data/site';
+import { tools, projectOrder } from '../data/site';
 
 /** tIn: lunghezza della transizione che porta a questa scena (se diversa da T); f: tratto minimo in flusso */
 export interface SceneDef { id: string; label: string; body: { d: number; m: number; f: number }; tIn?: number }
@@ -33,7 +33,7 @@ export const SCENES: SceneDef[] = [
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6, f: 0.1 }, tIn: 1.6 },
   { id: 'quaderno', label: 'Quaderno', body: { d: 1.8, m: 1.8, f: 0.3 } },
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0, f: 0.15 } },
-  { id: 'progetti', label: 'Progetti', body: { d: 0.9, m: 0.9, f: 0.1 } },
+  { id: 'progetti', label: 'Progetti', body: { d: 1.5, m: 0.9, f: 0.1 } },
   { id: 'cv', label: 'Curriculum', body: { d: 4.0, m: 2.6, f: 0.2 } },
   { id: 'contatti', label: 'Contatti', body: { d: 1.3, m: 1.2, f: 0.1 } },
 ];
@@ -186,4 +186,19 @@ export function sceneAt(y: number): number {
   const s = stage.segs;
   for (let i = 0; i < s.length - 1; i++) if (y < (s[i].end + s[i + 1].start) / 2) return i;
   return s.length - 1;
+}
+
+/*
+ * Progetti su desktop: il tratto della scena (meno un margine all'inizio e alla fine) è diviso in parti uguali,
+ * una per progetto nell'ordine della lista. projectAt: progetto in primo piano a una posizione di scroll;
+ * projectY: dove portano il link diretto e il focus da tastiera (metà della sua parte).
+ */
+const projectSpan = () => { const s = seg('progetti'); return [s.start + stage.vh * 0.05, s.end - stage.vh * 0.05] as const; };
+export function projectAt(y: number) {
+  const [a, b] = projectSpan(), n = projectOrder.length;
+  return Math.max(0, Math.min(n - 1, Math.floor(((y - a) / Math.max(1, b - a)) * n)));
+}
+export function projectY(k: number) {
+  const [a, b] = projectSpan();
+  return Math.round(a + ((k + 0.5) / projectOrder.length) * (b - a));
 }

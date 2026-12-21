@@ -256,6 +256,9 @@ export const projects: Project[] = [
   },
 ];
 
+/** ordine della lista dei progetti (telefono e desktop): prima quelli in evidenza, poi gli altri */
+export const projectOrder: Project[] = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
+
 /** chi ha realizzato il lavoro, in prima persona: "ho" se individuale, "abbiamo" se di gruppo, neutro se non confermato */
 export function deliveredLabel(p: Project) {
   if (p.team === 'individuale') return 'Cosa ho realizzato';
