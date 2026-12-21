@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tools, cv, documents, person, profile } from '../../data/site';
+import { tools, cv, documents, person } from '../../data/site';
 import { spots, BOARD } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
 import { useHas3d, useFlat } from '../../lib/useHas3d';
@@ -19,7 +19,7 @@ export function CvScene() {
       <SectionHead n="05" label="Strumenti e curriculum" title="Curriculum" />
       <div className="cvs__grid">
         <div className="cv" data-enter>
-          <div><h3 className="label acc">Esperienze</h3><dl>{profile.path.filter((e) => e.type !== 'Formazione').map((e) => <div key={e.where}><dt>{e.when}</dt><dd>{e.where} · {e.what}</dd></div>)}</dl></div>
+          <div><h3 className="label acc">Esperienze</h3><dl>{cv.experience.map((e) => <div key={e.where}><dt>{e.when}</dt><dd><b>{e.where}</b> {e.desc}</dd></div>)}</dl></div>
           <div><h3 className="label acc">Formazione</h3><dl>{cv.education.map((e) => <div key={e.what}><dt>{e.when}</dt><dd>{e.what}</dd></div>)}</dl></div>
           <div><h3 className="label acc">Lingue</h3><p>{cv.languages}</p></div>
           {(documents.cvPdf || documents.portfolioPdf) && (
@@ -33,7 +33,11 @@ export function CvScene() {
         <div className={`tools${has3d ? ' tools--3d' : ''}`} id="strumenti" data-enter>
           <h3 className="label acc">I miei complici digitali</h3>
           {tools.map((g) => (
-            <div key={g.group}><h4 className="label">{g.group}</h4><ul>{g.items.map((i) => <li key={i.name}>{i.name} <span>— {i.use}</span></li>)}</ul></div>
+            <div key={g.group}>
+              <h4 className="label">{g.group}</h4>
+              <ul>{g.items.map((i) => <li key={i}>{i}</li>)}</ul>
+              <p className="tools__proof"><b>{g.proof.what}</b> · {g.proof.text}</p>
+            </div>
           ))}
         </div>
       </div>
@@ -195,15 +199,22 @@ export function Contact() {
   return (
     <Scene id="contatti" label="Contatti" className="contact" win={win}>
       <SectionHead n="06" label="Contatti" title="Parliamone" />
+      <p className="contact__ask" data-enter>Scrivimi</p>
       <a className="contact__mail" href={`mailto:${person.email}`} data-enter>{person.email}</a>
-      <p className="contact__more" data-enter>
-        {linkedin && <a className="btn contact__li" href={linkedin} target="_blank" rel="noopener">LinkedIn</a>}
-        {linktree && <a className="btn" href={linktree} target="_blank" rel="noopener">Linktree</a>}
-        <a className="btn btn--ghost" href="#progetti">Rivedi i progetti</a>
-        <a className="btn btn--ghost" href="#top">Torna all'apertura</a>
-      </p>
+      {linkedin && (
+        <p className="contact__more" data-enter>
+          <a className="contact__li" href={linkedin} target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M6.5 10v7.5M6.5 6.6v.1M10.5 17.5V10m0 3.2c0-1.9 1.2-3.3 3-3.3s2.8 1.2 2.8 3.2v4.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            LinkedIn <span aria-hidden="true">↗</span>
+          </a>
+        </p>
+      )}
       {flat && <FlatBoard />}
-      <p className="label contact__foot">{person.name} · {person.year}</p>
+      <footer className="contact__foot">
+        <span className="label">{person.name}</span>
+        {linktree && <a href={linktree} target="_blank" rel="noopener">Linktree <span aria-hidden="true">↗</span></a>}
+        <a href="#top">Torna su <span aria-hidden="true">↑</span></a>
+      </footer>
       {has3d && <div className="boardhit"><BoardSpots /></div>}
       {createPortal(
         <dialog className="zdlg zdlg--board" ref={dlg} aria-label="La bacheca dell'indagine">

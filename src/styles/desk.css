@@ -14,7 +14,6 @@
 @media (min-width:821px){
   .has-3d :is(.scene--profilo,.scene--video,.scene--progetti,.scene--cv) .scene__content{max-width:min(45vw,700px)}
   .has-3d .prof__grid{grid-template-columns:1fr}
-  .has-3d .path{grid-template-columns:1fr 1fr}
   .has-3d .shelf__top{grid-template-columns:1fr}
   .has-3d .cvs__grid{grid-template-columns:1fr}
   .has-3d .cv{grid-template-columns:1fr}
@@ -102,7 +101,6 @@
   .has-3d .scene--contatti::before{background:linear-gradient(90deg,rgba(10,13,14,.92) 0,rgba(10,13,14,.75) 26%,rgba(10,13,14,0) 38%)}
   .has-3d .contact .scene__content{max-width:min(31vw,520px)}
   .has-3d .contact__mail{font-size:clamp(20px,2.3vw,44px)}
-  .has-3d .contact__more .btn{background:rgba(10,13,14,.7)}
 }
 .boardhit{position:absolute;visibility:hidden;z-index:2}
 .boardhit__spot,.bflat .boardhit__spot{position:absolute;display:block;border-radius:6px;transition:box-shadow .2s,background-color .2s}

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { projects, statusLabel, type Project } from '../../data/site';
+import { projects, statusLabel, deliveredLabel, type Project } from '../../data/site';
 import { gsap, useGSAP, MQ, prefersReduced } from '../../lib/gsap';
 import { Scene } from '../../scenes/Scene';
 import { seg } from '../../scenes/layout';
@@ -15,11 +15,10 @@ const featured = projects.filter((p) => p.featured);
 const others = projects.filter((p) => !p.featured);
 const order = [...featured, ...others];
 
-/** frase sul contributo: personale solo se confermata, altrimenti dichiarata come lavoro del gruppo/progetto */
+/** frase sul contributo: personale solo se confermata, altrimenti il lavoro del gruppo o del progetto */
 function contributionLine(p: Project): { label: string; text: string } {
   if (p.contribution) return { label: 'Il mio contributo', text: p.contribution };
-  if (p.team === 'gruppo' || p.team === 'coppia') return { label: `Realizzato dal gruppo · ${p.teamNote}`, text: p.delivered };
-  return { label: 'Realizzato nel progetto', text: p.delivered };
+  return { label: p.teamNote ? `${deliveredLabel(p)} · ${p.teamNote}` : deliveredLabel(p), text: p.delivered };
 }
 
 /** copertina disegnata (stessa della custodia 3D), mostrata quando la scrivania 3D non c'è */

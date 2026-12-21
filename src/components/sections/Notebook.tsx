@@ -21,7 +21,7 @@ function PageText({ p, n }: { p: Item; n: number }) {
       <p className="nbk__label" data-pop><span>{String(n + 1).padStart(2, '0')}</span> · {p.client}</p>
       <h3 data-pop>{p.title}</h3>
       <p data-pop>{p.idea}</p>
-      <p className="nbk__mine" data-pop><b>Il mio lavoro</b> {p.contribution}</p>
+      <p className="nbk__mine" data-pop><b>Il mio contributo</b> {p.contribution}</p>
       <div className="nbk__colors" data-pop>
         <p className="nbk__label">Colori del logo</p>
         <ul>{p.colors.map((c) => <li key={c.hex} data-pop><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
@@ -171,7 +171,7 @@ function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: bo
             <ul className="nbr__palette">{w.colors.map((c) => <li key={c.hex}><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
           )}
           <p>{sh.text}</p>
-          {sh.si === 0 && <p className="nbr__mine"><b>Il mio lavoro</b> {w.contribution}</p>}
+          {sh.si === 0 && <p className="nbr__mine"><b>Il mio contributo</b> {w.contribution}</p>}
         </div>
       </div>
       <div className="nbr__nav">

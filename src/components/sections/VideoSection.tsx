@@ -84,7 +84,8 @@ function VideoFlow() {
     <Scene id="video" label="Video" className="vid">
       <div className="vid__copy">
         <SectionHead n="03" label="Video · VHS 01" title={v.title} sub={v.subtitle} />
-        {v.role && <p className="label acc">{v.role}</p>}
+        {v.role && <p className="label acc vid__credit" data-enter>{v.role}</p>}
+        <p className="vid__text" data-enter>{v.text}</p>
         <p className="vid__actions" data-enter>
           <button type="button" className="btn btn--fill" onClick={watch}><span aria-hidden="true">▶</span> Guarda il video</button>
           <a className="btn btn--ghost" href={v.url} target="_blank" rel="noopener">Apri su YouTube <span aria-hidden="true">↗</span></a>
@@ -92,7 +93,7 @@ function VideoFlow() {
       </div>
       {/* schermo della TV nella finestra in alto: Play apre il player */}
       <div className="tvscreen">
-        <button type="button" className="tvscreen__play" onClick={watch} tabIndex={tvOn ? 0 : -1} aria-label={`Riproduci ${v.title}`}>
+        <button type="button" className="tvscreen__play" onClick={watch} tabIndex={tvOn ? 0 : -1} aria-label={`Guarda il video: ${v.fullTitle}`}>
           <span aria-hidden="true">▶</span> Play
         </button>
       </div>
@@ -100,13 +101,13 @@ function VideoFlow() {
         <dialog className="vdlg" ref={dlg} aria-labelledby="vdlg-h">
           <div className="vdlg__in">
             <div className="vdlg__bar">
-              <h2 id="vdlg-h" className="label acc">{v.title} · {v.subtitle}</h2>
+              <h2 id="vdlg-h" className="label acc">{v.fullTitle}</h2>
               <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setOpen(false)}>Chiudi <span aria-hidden="true">✕</span></button>
             </div>
             <div className="vplayer" ref={box}>
               {open && (
                 <iframe ref={frame} onLoad={onLoad} src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`}
-                  title={`${v.title} · ${v.subtitle}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+                  title={v.fullTitle} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
               )}
             </div>
             <p className="vdlg__foot">
@@ -145,14 +146,15 @@ function VideoStage() {
 
   const iframe = (
     <iframe src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0`}
-      title={`${v.title} · ${v.subtitle}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" />
+      title={v.fullTitle} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" />
   );
 
   return (
     <Scene id="video" label="Video" className="vid">
       <div className="vid__copy">
         <SectionHead n="03" label="Video · VHS 01" title={v.title} sub={v.subtitle} />
-        {v.role && <p className="label acc">{v.role}</p>}
+        {v.role && <p className="label acc vid__credit" data-enter>{v.role}</p>}
+        <p className="vid__text" data-enter>{v.text}</p>
         <p className="vid__actions" data-enter>
           {!playing && <button type="button" className="btn btn--fill" onClick={play}><span aria-hidden="true">▶</span> Guarda il video</button>}
           {playing && <button type="button" className="btn" onClick={() => setPlaying(false)}><span aria-hidden="true">■</span> Ferma il video</button>}
@@ -165,7 +167,7 @@ function VideoStage() {
       {has3d && (
         <div className={`tvscreen${playing ? ' is-playing' : ''}`}>
           {playing ? iframe : (
-            <button type="button" className="tvscreen__play" onClick={play} tabIndex={tvOn ? 0 : -1} aria-label={`Riproduci ${v.title}`}>
+            <button type="button" className="tvscreen__play" onClick={play} tabIndex={tvOn ? 0 : -1} aria-label={`Guarda il video: ${v.fullTitle}`}>
               <span aria-hidden="true">▶</span> Play
             </button>
           )}
@@ -178,7 +180,7 @@ function VideoStage() {
           {playing ? iframe : (
             <>
               <img src={v.poster.src} alt={v.poster.alt} width={v.poster.w} height={v.poster.h} loading="lazy" decoding="async" />
-              <button type="button" className="vflat__play" onClick={play} aria-label={`Riproduci ${v.title}`}><span aria-hidden="true">▶</span> Play</button>
+              <button type="button" className="vflat__play" onClick={play} aria-label={`Guarda il video: ${v.fullTitle}`}><span aria-hidden="true">▶</span> Play</button>
             </>
           )}
         </figure>

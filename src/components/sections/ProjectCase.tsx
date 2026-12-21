@@ -1,5 +1,5 @@
 import type { Project } from '../../data/site';
-import { statusLabel } from '../../data/site';
+import { statusLabel, deliveredLabel } from '../../data/site';
 
 const teamLabel = (p: Project) => p.teamNote ?? null;
 
@@ -30,7 +30,7 @@ export function ProjectCase({ p, n }: { p: Project; n: number }) {
         </div>
       )}
       <div className="case__cells">
-        <div><h4 className="label">Lavoro realizzato nel progetto</h4><p>{p.delivered}</p></div>
+        <div><h4 className="label">{deliveredLabel(p)}</h4><p>{p.delivered}</p></div>
         <div><h4 className="label">Obiettivo dichiarato · proposta</h4><p>{p.goal}</p></div>
       </div>
       {(p.links.length > 0 || p.materials.length > 0) && (

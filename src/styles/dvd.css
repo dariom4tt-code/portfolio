@@ -55,7 +55,7 @@
 .dvd__insert{position:absolute;inset:2.5% 2.5% 2.5% 7%;overflow:hidden;background:var(--base);border-radius:2px}
 .dvd__insert img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .dvd__insert::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,13,14,.95) 0,rgba(10,13,14,.5) 28%,transparent 48%)}
-.dvd__meta{position:absolute;left:8%;right:8%;top:5%;z-index:1;display:flex;align-items:center;gap:.6em;font:500 calc(var(--w) * .03) var(--fm);letter-spacing:.16em;color:var(--ink)}
+.dvd__meta{position:absolute;left:8%;right:8%;top:5%;z-index:1;display:flex;text-transform:uppercase;align-items:center;gap:.6em;font:500 calc(var(--w) * .03) var(--fm);letter-spacing:.16em;color:var(--ink)}
 .dvd__meta i{width:.8em;height:.8em;background:var(--accent)}
 .dvd__meta span{margin-left:auto}
 .dvd__title{position:absolute;left:8%;right:8%;bottom:6%;z-index:1}

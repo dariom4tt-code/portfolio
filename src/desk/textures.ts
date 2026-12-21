@@ -229,22 +229,21 @@ export async function folderTexture() {
   g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(sx + 8, sy + 10, sw, sh);
   g.fillStyle = '#F1F3EF'; g.fillRect(sx, sy, sw, sh);
   g.fillStyle = '#14201B';
-  g.font = `500 16px ${F.m}`; g.fillText('SCHEDA · PORTFOLIO ' + person.year, sx + 34, sy + 52);
+  g.font = `500 16px ${F.m}`; g.fillText('IDENTIKIT · FOGLIO PERSONALE', sx + 34, sy + 52);
   g.fillStyle = '#2f7a3a'; g.fillRect(sx + 34, sy + 66, 60, 4);
   g.fillStyle = '#14201B'; g.font = `700 72px ${F.h}`;
   g.fillText(person.first.toUpperCase(), sx + 34, sy + 150); g.fillText(person.last.toUpperCase(), sx + 34, sy + 214);
   g.font = `600 22px ${F.b}`; g.fillStyle = '#2f5a3f';
   wrap(g, person.role, sx + 34, sy + 262, sw - 68, 28);
   g.font = `500 15px ${F.m}`; g.fillStyle = '#4A5A53';
-  let y = sy + 340;
-  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, y); y += 34;
-  for (const s of profile.path.slice(0, 4)) {
-    g.fillStyle = '#4A5A53'; g.font = `500 14px ${F.m}`;
-    g.fillText(s.when, sx + 34, y);
-    g.fillStyle = '#14201B'; g.font = `600 18px ${F.b}`;
-    g.fillText(s.where, sx + 140, y);
-    y += 40;
-  }
+  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, sy + 340);
+  // il testo del foglio si legge nella pagina: qui solo le righe scritte, non leggibili, e la firma
+  g.fillStyle = 'rgba(20,32,27,.22)';
+  const rows = [0.94, 0.88, 0.97, 0.62, 0, 0.91, 0.84, 0.7, 0, 0.95, 0.9, 0.78];
+  rows.forEach((w, i) => { if (w) g.fillRect(sx + 34, sy + 384 + i * 22, (sw - 68) * w, 7); });
+  g.save(); g.translate(sx + 40, sy + sh - 46); g.rotate(-0.06);
+  g.font = `400 40px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(profile.signature, 0, 0);
+  g.restore();
   // timbro
   g.save(); g.translate(sx + sw - 150, sy + sh - 90); g.rotate(-0.16);
   g.strokeStyle = 'rgba(47,122,58,.75)'; g.lineWidth = 4; g.strokeRect(-90, -30, 180, 60);
@@ -454,7 +453,7 @@ export class MonitorScreen {
       const gap = 18, tw = Math.min(220, (W - 72 - gap * (cols - 1)) / cols), th = rows > 1 ? 150 : 190;
       const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = 160 + (rows > 1 ? 0 : 40);
       const shown = Math.ceil(n * Math.min(1, local / 0.45));
-      group.items.forEach(({ name, use }, i) => {
+      group.items.forEach((name, i) => {
         if (i >= shown) return;
         const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
         g.shadowBlur = 0;
@@ -464,12 +463,7 @@ export class MonitorScreen {
         g.font = `700 ${th > 160 ? 70 : 56}px ${F.h}`;
         g.fillText(initials(name), x + tw / 2, y + th * 0.48);
         fit(g, name, (v) => `600 ${v}px ${F.m}`, tw - 18, 19);
-        g.fillText(name, x + tw / 2, y + th - 40);
-        // l'attività sotto il nome: si legge anche senza conoscere il programma
-        g.fillStyle = 'rgba(167,232,161,.75)';
-        fit(g, use, (v) => `500 ${v}px ${F.m}`, tw - 18, 17);
-        g.fillText(use, x + tw / 2, y + th - 16);
-        g.fillStyle = C.acc;
+        g.fillText(name, x + tw / 2, y + th - 24);
         g.textAlign = 'left';
       });
       // indicatore delle pagine
@@ -644,7 +638,7 @@ export function boardTexture() {
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.06})`; g.fillRect(-d.w / 2 + Math.random() * d.w, -d.h / 2 + Math.random() * d.h, 3, 3); }
     const x = -d.w / 2 + 20;
     let y = -d.h / 2 + 44;
-    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA N. ' + person.year, x, y);
+    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA · IDENTIKIT', x, y);
     g.fillStyle = '#8B1E24'; g.fillRect(x, y + 8, 40, 3);
     y += 50;
     g.fillStyle = '#1d1a16'; g.font = `700 36px ${F.h}`;

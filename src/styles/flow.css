@@ -142,10 +142,10 @@
   .has-3d .contact .scene__content{display:block;max-width:none}
   .contact__mail{font-size:clamp(28px,8.6vw,48px)}
   .contact__more{margin-top:22px}
-  .contact__more .contact__li{background:var(--accent);color:var(--base)}
   .boardhit{display:none}
   .board__open{position:absolute;inset:0;display:block;width:100%;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
   .contact__foot{position:static;margin-top:32px}
+  .contact__foot .label{width:100%}
 }
 
 /* finestre sopra la pagina (lettore del quaderno, video, bacheca): chiusura sempre visibile in alto */

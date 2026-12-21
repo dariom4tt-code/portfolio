@@ -40,7 +40,6 @@ export const person = {
   last: 'Matteucci',
   role: 'Graphic Design e Marketing Digitale',
   city: 'Napoli',
-  year: '2026',
   /** descrizione iniziale, in due frasi */
   intro: [
     'Creo identità visive, contenuti social e video.',
@@ -53,41 +52,32 @@ export const person = {
   coverArt: { src: '/img/foto-cover.png', w: 768, h: 1200 },
 };
 
+/**
+ * Edizione del portfolio: indicazione editoriale, mostrata una sola volta (dorso della custodia DVD).
+ * È indipendente dalle date reali e dagli anni dei lavori: non usarla per date di progetti, corsi o esperienze.
+ */
+export const EDITION = 'Edizione 2027';
+
 /** PDF reali. Quando esistono, inserire il percorso (es. '/cv/dario-matteucci-cv.pdf'). */
 export const documents = {
   cvPdf: null as string | null,
   portfolioPdf: null as string | null,
 };
 
+/**
+ * Identikit: un foglio personale, in prima persona. Niente nomi di lavori, clienti o cronologia
+ * (le esperienze sono nel curriculum).
+ */
 export const profile = {
   label: 'Identikit',
   title: 'Chi sono',
-  /** prima riga: un lavoro concreto, collegato alla sua pagina nel quaderno */
-  lead: { text: 'Per ClimbCity ho disegnato il logo e curato i post prima e dopo l’apertura della palestra.', work: 'climbcity', cta: 'Guarda ClimbCity nel quaderno' },
   paragraphs: [
-    'Dal 2018 lavoro come grafico freelance. Per Gelavì ho progettato l’identità visiva della gelateria.',
-    'Nell’e-commerce ho lavorato tra spedizioni, controllo dei margini e gestione delle vendite su Amazon. Oggi studio marketing, comunicazione e internazionalizzazione delle imprese presso ITS NewtechSi Academy.',
+    'Sono Dario Matteucci, grafico pubblicitario di Napoli. Quando disegno un logo o preparo un contenuto per i social, mi chiedo sempre cosa debba arrivare al primo sguardo.',
+    'Nell’e-commerce ho imparato a guardare un prodotto con gli occhi di chi lo compra e a scegliere quali dettagli mettere in risalto.',
+    'Oggi studio marketing, comunicazione e internazionalizzazione delle imprese presso ITS NewtechSi Academy. Voglio unire la cura per le immagini alla capacità di capire a chi sto parlando.',
   ],
-  path: [
-    {
-      when: '2022 – 2024', where: 'BS S.r.l.', what: 'Account di marchio su Amazon FBA', type: 'Esperienza lavorativa · settore ricambi auto',
-      desc: 'Ho gestito l’account del marchio aziendale su Amazon con logistica FBA. In un catalogo di più categorie seguivo soprattutto i ricambi auto, dalla ricerca di mercato alle foto, alle grafiche e alle parole chiave delle schede prodotto.',
-      items: [] as string[],
-    },
-    {
-      when: '2019 – 2022', where: 'Global Dream S.r.l.s.', what: 'Spedizioni multicanale e vendite su Amazon', type: 'Esperienza lavorativa',
-      desc: 'Ho coordinato le spedizioni degli ordini provenienti da più canali di vendita. In seguito mi sono concentrato sulle vendite tramite Amazon e sulla logistica FBA.',
-      items: [] as string[],
-    },
-    {
-      when: 'Dal 2018', where: 'Freelance', what: 'Grafica, identità visive, video', type: 'Attività autonoma', desc: null as string | null,
-      items: ['Identità visive, social e video per clienti reali: gelateria, palestra di arrampicata, DJ'],
-    },
-    {
-      when: 'In corso', where: 'ITS NewtechSi Academy', what: 'Marketing, comunicazione e internazionalizzazione', type: 'Formazione', desc: null as string | null,
-      items: ['Project work individuali e di gruppo: casi didattici e simulazioni'],
-    },
-  ],
+  /** firma discreta in calce al foglio */
+  signature: 'Dario',
 };
 
 /**
@@ -99,12 +89,15 @@ export interface NbSheet { title: string; text: string; shot?: number; palette?:
 /** Colori campionati dai file dei loghi (non inventati). */
 export const notebook: {
   id: string; title: string; client: string; idea: string; contribution: string;
+  /** didascalia unica sotto il quaderno */
+  caption: string;
   colors: { hex: string; name: string }[]; shots: Shot[]; sheets: NbSheet[];
 }[] = [
   {
     id: 'climbcity', title: 'ClimbCity', client: 'Cliente · palestra di arrampicata a Nola',
     idea: 'Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»',
     contribution: 'Logo, identità e social di lancio.',
+    caption: 'Identità visiva e lancio sui social',
     colors: [{ hex: '#FC7C0F', name: 'Arancio' }, { hex: '#FFFFFF', name: 'Bianco' }],
     shots: [
       { src: '/img/p/cc-logo.jpg', alt: 'Logo ClimbCity', w: 800, h: 1000 },
@@ -112,20 +105,21 @@ export const notebook: {
       { src: '/img/p/cc-post-2.jpg', alt: 'Post social ClimbCity dopo il lancio', w: 400, h: 500 },
     ],
     sheets: [
-      { title: 'Il logo', text: 'Due C che disegnano la montagna.', shot: 0 },
-      { title: 'Countdown di apertura', text: 'I post prima dell’apertura della palestra.', shot: 1 },
-      { title: 'Dopo il lancio', text: 'I post dopo l’apertura.', shot: 2 },
+      { title: 'Il logo', text: 'Il marchio nasce dalle due C del nome, che insieme disegnano la montagna.', shot: 0 },
+      { title: 'Prima dell’apertura', text: 'Ho preparato i post di attesa per l’apertura della palestra.', shot: 1 },
+      { title: 'Dopo il lancio', text: 'Ho continuato con i contenuti dopo l’apertura.', shot: 2 },
     ],
   },
   {
     id: 'gelavi', title: 'Gelavì', client: 'Cliente · gelateria',
     idea: "Un'identità visiva che racconta l'anima artigianale della gelateria: eleganza e genuinità.",
     contribution: 'Logo e identità visiva.',
+    caption: 'Logo e identità per una gelateria artigianale',
     colors: [{ hex: '#D2A779', name: 'Sabbia' }, { hex: '#F27E81', name: 'Rosa' }, { hex: '#FFFFFF', name: 'Bianco' }],
     shots: [{ src: '/img/p/gelavi-logo.jpg', alt: 'Logo Gelavì', w: 1000, h: 866 }],
     sheets: [
-      { title: 'Il logo', text: 'Logo e identità visiva della gelateria.', shot: 0 },
-      { title: 'Obiettivo', text: "Raccontare l'anima artigianale della gelateria: eleganza e genuinità." },
+      { title: 'Il logo', text: 'Ho disegnato il logo e l’identità visiva della gelateria.', shot: 0 },
+      { title: 'Obiettivo', text: 'L’identità doveva raccontare l’anima artigianale della gelateria: eleganza e genuinità.' },
       { title: 'Palette', text: 'I colori del logo.', palette: true },
     ],
   },
@@ -133,21 +127,25 @@ export const notebook: {
 
 export const videos = [
   {
-    id: 'forma-colore', title: 'Forma & Colore', subtitle: 'Backstage di uno shooting',
+    id: 'forma-colore', title: 'Forma & Colore', subtitle: 'Backstage',
+    /** titolo locale del video (su YouTube il titolo è diverso) */
+    fullTitle: 'Forma & Colore · Backstage dello shooting',
+    text: 'Ho seguito il team durante lo shooting annuale del salone. Ho realizzato il video in autonomia, dalla scelta delle inquadrature al montaggio finale.',
     poster: { src: '/img/p/vhs-backstage.jpg', alt: 'Fotogramma del backstage del servizio «Forma e Colore»', w: 814, h: 458 },
     youtubeId: 'ZmxdjST2TAc',
     url: 'https://www.youtube.com/watch?v=ZmxdjST2TAc',
-    role: null as string | null, // da confermare con i materiali
+    /** credito: solo video (la direzione dello shooting fotografico e la musica non sono di Dario) */
+    role: 'Regia, riprese e montaggio di Dario Matteucci' as string | null,
   },
 ];
 
 export const projects: Project[] = [
   {
-    id: 'viva', skill: 'Prototipo web e IA', title: 'VIVA Frame', year: '2026', kind: 'Prototipo web', context: 'Project work ITS',
+    id: 'viva', skill: 'Prototipo web con assistente IA', title: 'VIVA Frame', year: '2026', kind: 'Prototipo web', context: 'Project work ITS',
     team: 'idea condivisa', teamNote: 'ideato in due', status: 'prototipo', featured: true,
     cover: '/img/viva-stanza-foto.webp',
     idea: 'Vera e Ivo, due assistenti 3D da usare nel browser, in una stanza virtuale.',
-    contribution: "Ho sviluppato il sito e implementato l'assistente.",
+    contribution: 'Abbiamo ideato VIVA Frame in due. Ho sviluppato il sito e implementato l’assistente virtuale.',
     delivered: 'Prototipo web funzionante con scelta del personaggio, chat, voce e gesti; piano di marketing con 7P e budget ipotetico.',
     goal: '5.000 visite, 1.000 demo avviate e 100 abbonati Plus in 12 mesi. Ipotesi, non risultati.',
     shots: [
@@ -160,11 +158,11 @@ export const projects: Project[] = [
     note: 'I personaggi e i visual di presentazione sono generati con IA.',
   },
   {
-    id: 'casa-vico', skill: 'Identità e piano social', title: 'Casa Vico', year: '2027', kind: 'Digital marketing', context: 'Progetto ITS',
+    id: 'casa-vico', skill: 'Rebranding e piano editoriale', title: 'Casa Vico', year: '2027', kind: 'Digital marketing', context: 'Progetto ITS',
     team: 'individuale', teamNote: 'lavoro individuale', status: 'didattico', featured: true,
     cover: '/img/p/cv-11.jpg',
     idea: 'Un B&B di quattro camere a Napoli: dalla Storia Instagram alla camera La Corte, fino alla verifica della disponibilità.',
-    contribution: 'Posizionamento, tono di voce, piano editoriale, landing del weekend e prototipo del sito in cinque lingue.',
+    contribution: 'Ho curato posizionamento, tono di voce, piano editoriale, landing del weekend e prototipo del sito in cinque lingue.',
     delivered: 'Posizionamento e tono di voce, profilo Instagram, piano editoriale 15–21 gennaio 2027 (Reel, carosello, Storia con link tracciato), landing del weekend, prototipo del sito in cinque lingue.',
     goal: 'Entro 45 giorni 4 persone su 5 trovano camera, totale e cancellazione da telefono; entro 6 mesi +15 punti di notti prenotate direttamente. Caso didattico: nessun risultato osservato.',
     shots: [
@@ -177,7 +175,7 @@ export const projects: Project[] = [
     note: 'Prototipo privato: tariffe illustrative, prenotazione simulata.',
   },
   {
-    id: 'puok', skill: 'Strategia per Madrid', title: 'PUOK oltre Napoli', year: '2026', kind: 'Internazionalizzazione', context: 'Project work ITS',
+    id: 'puok', skill: 'Strategia di internazionalizzazione a Madrid', title: 'PUOK oltre Napoli', year: '2026', kind: 'Internazionalizzazione', context: 'Project work ITS',
     team: null, teamNote: null, status: 'proposta', featured: true,
     cover: '/img/p/puok-01.jpg', coverFit: 'contain',
     idea: 'Proposta di ingresso a Madrid per un marchio napoletano di panini.',
@@ -194,7 +192,7 @@ export const projects: Project[] = [
     note: 'Dati, calendario e budget sono ipotesi didattiche.',
   },
   {
-    id: 'aegis', skill: 'Identità e packaging', title: 'AEGIS', year: '2026', kind: 'Identità e prodotto', context: 'Progetto ITS',
+    id: 'aegis', skill: 'Identità visiva e packaging', title: 'AEGIS', year: '2026', kind: 'Identità e prodotto', context: 'Progetto ITS',
     team: 'gruppo', teamNote: 'gruppo di 6', status: 'proposta', featured: false,
     cover: '/img/p/aegis-logo.jpg',
     idea: 'Gioielli smart per la sicurezza personale e un\'app per controllarli.',
@@ -211,7 +209,7 @@ export const projects: Project[] = [
     note: null,
   },
   {
-    id: 'kpart', skill: 'Concept e pitch per Würth', title: 'K-PART', year: '2026', kind: 'Hackathon', context: 'Hackathon IMPACT per Würth',
+    id: 'kpart', skill: 'Gestione dei ricambi · Hackathon Würth', title: 'K-PART', year: '2026', kind: 'Hackathon', context: 'Hackathon IMPACT per Würth',
     team: 'gruppo', teamNote: 'gruppo di 8', status: 'proposta', featured: false,
     cover: null,
     idea: 'Un magazzino automatico con IA per le squadre di manutenzione: il pezzo che manca arriva prima del fermo linea.',
@@ -224,7 +222,7 @@ export const projects: Project[] = [
     note: "Immagini non pubblicate: le slide mostrano il marchio dell'azienda committente.",
   },
   {
-    id: 'origini', skill: 'Brand premium e reel', title: 'Origini', year: '2026', kind: 'Grafica e marketing', context: 'Progetto ITS',
+    id: 'origini', skill: 'Posizionamento e lancio di pasta premium', title: 'Origini', year: '2026', kind: 'Grafica e marketing', context: 'Progetto ITS',
     team: 'coppia', teamNote: 'lavoro di coppia', status: 'proposta', featured: false,
     cover: '/img/p/orig-01.jpg',
     idea: 'Pasta premium di un pastificio: la tradizione, nelle tue mani.',
@@ -241,7 +239,7 @@ export const projects: Project[] = [
     note: 'Visual e rendering di concept; prezzi e materiali da validare, come dichiarato nel progetto.',
   },
   {
-    id: 'vesu', skill: 'Piano social e marketing', title: 'Vesù Hostel', year: '2027', kind: 'Piano social', context: 'Project work ITS',
+    id: 'vesu', skill: 'Marketing e piano social', title: 'Vesù Hostel', year: '2027', kind: 'Piano social', context: 'Project work ITS',
     team: 'gruppo', teamNote: 'gruppo di 3', status: 'proposta', featured: false,
     cover: '/img/p/vesu-01.jpg',
     idea: 'Piano social e marketing per un ostello di 72 posti vicino alla Stazione Centrale di Napoli.',
@@ -258,6 +256,13 @@ export const projects: Project[] = [
   },
 ];
 
+/** chi ha realizzato il lavoro, in prima persona: "ho" se individuale, "abbiamo" se di gruppo, neutro se non confermato */
+export function deliveredLabel(p: Project) {
+  if (p.team === 'individuale') return 'Cosa ho realizzato';
+  if (p.team === 'gruppo' || p.team === 'coppia' || p.team === 'idea condivisa') return 'Cosa abbiamo realizzato';
+  return 'Realizzato nel progetto';
+}
+
 export const statusLabel: Record<Status, string> = {
   esperienza: 'Esperienza professionale',
   cliente: 'Lavoro per cliente',
@@ -266,23 +271,32 @@ export const statusLabel: Record<Status, string> = {
   didattico: 'Caso didattico · nessun risultato osservato',
 };
 
-/** "I miei complici digitali": programmi per attività, ognuno con l'uso principale */
-export interface Tool { name: string; use: string }
-export const tools: { group: string; items: Tool[] }[] = [
-  { group: 'Grafica e identità', items: [
-    { name: 'Illustrator', use: 'loghi' }, { name: 'Photoshop', use: 'foto e grafiche' }, { name: 'InDesign', use: 'impaginati' },
-    { name: 'Figma', use: 'prototipi' }, { name: 'Canva', use: 'post e presentazioni' },
-  ] },
-  { group: 'Video', items: [{ name: 'Premiere Pro', use: 'montaggio' }, { name: 'After Effects', use: 'animazioni' }, { name: 'CapCut', use: 'video social' }] },
-  { group: 'Social', items: [
-    { name: 'Meta Business Suite', use: 'pubblicazione' }, { name: 'Instagram', use: 'canale' }, { name: 'Facebook', use: 'canale' },
-    { name: 'TikTok', use: 'canale' }, { name: 'LinkedIn', use: 'canale' }, { name: 'YouTube', use: 'canale' },
-  ] },
-  { group: 'E-commerce e dati', items: [{ name: 'Amazon Seller Central', use: 'schede prodotto' }, { name: 'Excel', use: 'margini' }] },
-  { group: 'Intelligenza artificiale', items: [{ name: 'ChatGPT', use: 'ricerca e bozze' }, { name: 'Claude', use: 'ricerca e bozze' }, { name: 'Gemini', use: 'ricerca e bozze' }] },
+/**
+ * "I miei complici digitali": i programmi confermati, in cinque gruppi per attività.
+ * proof: la categoria ripetuta in HTML sotto il monitor, con una prova concreta.
+ * Video: il programma usato per il backstage non è confermato, quindi la prova non nomina un software.
+ */
+export interface ToolGroup { group: string; items: string[]; proof: { what: string; text: string } }
+export const tools: ToolGroup[] = [
+  { group: 'Grafica', items: ['Illustrator', 'Photoshop', 'InDesign', 'Figma', 'Canva'],
+    proof: { what: 'Illustrator', text: 'Il marchio di ClimbCity nasce dalle due C del nome.' } },
+  { group: 'Video', items: ['Premiere Pro', 'After Effects', 'CapCut'],
+    proof: { what: 'Video', text: 'Regia, riprese e montaggio del backstage di Forma & Colore.' } },
+  { group: 'Social', items: ['Meta Business Suite', 'Instagram', 'Facebook', 'TikTok', 'LinkedIn', 'YouTube'],
+    proof: { what: 'ClimbCity', text: 'Dai post di attesa ai contenuti dopo l’apertura.' } },
+  { group: 'E-commerce e dati', items: ['Amazon Seller Central', 'Excel'],
+    proof: { what: 'Excel', text: 'Controllo giornaliero dei margini sui prodotti venduti.' } },
+  { group: 'Intelligenza artificiale', items: ['ChatGPT', 'Claude', 'Gemini'],
+    proof: { what: 'VIVA Frame', text: 'Dalla simulazione al prototipo interattivo.' } },
 ];
 
 export const cv = {
+  /** cronologia completa: compare solo nel curriculum */
+  experience: [
+    { when: 'Dal 2018', where: 'Grafica freelance', desc: 'Identità visive, contenuti social e video per attività e professionisti.' },
+    { when: '2022–2024', where: 'BS S.r.l.', desc: 'Gestione dell’account del marchio su Amazon FBA. Ricerca di mercato, fotografie, grafiche e parole chiave per un catalogo con più categorie, con prevalenza di ricambi auto.' },
+    { when: '2019–2022', where: 'Global Dream S.r.l.s.', desc: 'Coordinamento delle spedizioni multicanale e successiva gestione delle vendite su Amazon FBA.' },
+  ],
   education: [
     { when: 'In corso', what: 'ITS NewtechSi Academy, marketing, comunicazione e internazionalizzazione delle imprese' },
     { when: '12/11/2025', what: 'Grafico pubblicitario, ILAS · qualifica regionale EQF 4' },
