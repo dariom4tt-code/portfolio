@@ -46,6 +46,8 @@ export const FLOW_MQ = '(max-width: 820px) and (prefers-reduced-motion: no-prefe
 export const isFlow = () => typeof window !== 'undefined' && matchMedia(FLOW_MQ).matches;
 /** altezza dell'intestazione (--head) e spazio tra la finestra dell'oggetto e il pannello di lettura */
 export const HEAD = 64;
+/** telefono: spazio in fondo alla fascia del quaderno per il comando "Apri il quaderno" (sotto il foglio) */
+export const NB_CTRL = 56;
 export const GAP = 16;
 
 /** testo ingrandito dal sistema (rem oltre 16 px): la finestra dell'oggetto si riduce */
@@ -62,6 +64,11 @@ export function bandPx(id: string, vw: number, vh: number) {
   const useful = vh - HEAD;
   if (id === 'contatti') return HEAD + Math.round(Math.min(useful * 0.46 * k, vw * 0.74));
   const f: Record<string, number> = { profilo: 0.44, quaderno: 0.48, video: 0.44, progetti: 0.4, cv: 0.44 };
+  if (id === 'quaderno') {
+    // la doppia pagina intera (circa 3:2) larga quasi quanto lo schermo, più il comando "Apri il quaderno" sotto
+    const need = (vw - 24) / 1.45 + NB_CTRL + 20;
+    return HEAD + Math.round(Math.min(useful * 0.58, Math.max(useful * 0.4 * k, need)));
+  }
   return HEAD + Math.round(useful * (f[id] ?? 0.44) * k);
 }
 

@@ -11,11 +11,11 @@ import { createPortal } from 'react-dom';
 
 /**
  * Video: la TV e il videoregistratore sono sulla scrivania 3D. La camera inquadra la TV, la cassetta «Forma & Colore»
- * entra nel lettore e il televisore mostra l'anteprima. "Guarda il video" (o un tocco sulla TV) avvicina la camera di
- * fronte allo schermo e il player YouTube si apre dentro la cornice: 16:9 a larghezza piena dell'apertura 4:3, con il
- * 12,5 % di nero sopra e sotto. Se lì i comandi del player sarebbero troppo piccoli, si apre il lettore espanso.
+ * entra nel lettore e il televisore mostra l'anteprima. "Guarda il video" (o un tocco sulla TV) porta la camera davanti
+ * al vetro e il player YouTube si apre dentro la TV: un contenitore nero 4:3 allineato al vetro, con il video 16:9 intero
+ * al centro e le bande nere sopra e sotto. Un solo player; schermo intero solo dal pulsante del player.
  * Uscendo dalla scena il player si smonta (l'audio si ferma) e la camera torna indietro.
- * Senza 3D resta un fotogramma con Play.
+ * Senza 3D la stessa TV frontale, disegnata in HTML.
  */
 export function VideoSection() {
   const has3d = useHas3d();
@@ -27,8 +27,8 @@ export function VideoSection() {
 type Yt = 'loading' | 'playing' | 'paused' | 'ended';
 /** idle: anteprima; zoom: la camera si avvicina; inline: player nella TV; overlay: lettore espanso */
 type Mode = 'idle' | 'zoom' | 'inline' | 'overlay';
-/** sotto queste misure i comandi del player nella TV non sono comodi: si usa il lettore espanso */
-const MIN_W = 300, MIN_H = 200;
+/** minimo di YouTube per un player incorporato (px): sotto, e solo allora, il lettore espanso */
+const YT_MIN = 200;
 
 /** ascolta gli eventi del player YouTube (stato di riproduzione) */
 function useYtState(frame: React.RefObject<HTMLIFrameElement | null>, setYt: (s: Yt) => void) {
@@ -106,12 +106,15 @@ function VideoFlow() {
   };
 
   useEffect(() => {
-    // avvicinata la TV: il player sta nella cornice se i comandi restano comodi, altrimenti lettore espanso
+    // avvicinata la TV: si misura il vetro vero (dopo lo zoom e dopo l'impaginazione); il player lo riempie.
+    // Il lettore espanso si apre solo se il vetro resta sotto il minimo di YouTube, non per la sola larghezza.
     const onZoomed = () => {
-      if (modeRef.current !== 'zoom') return;
-      const r = document.querySelector('.tvscreen')?.getBoundingClientRect();
-      const ok = !!r && r.width >= MIN_W && r.width * (9 / 16) >= MIN_H;
-      setMode(ok ? 'inline' : 'overlay');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (modeRef.current !== 'zoom') return;
+        const r = document.querySelector('.tvscreen')?.getBoundingClientRect();
+        const ok = !!r && r.width >= YT_MIN && r.height >= YT_MIN;
+        setMode(ok ? 'inline' : 'overlay');
+      }));
     };
     // uscendo dalla scena l'audio si ferma e la camera torna indietro
     const onBand = (e: Event) => { if ((e as CustomEvent<string>).detail !== 'video' && modeRef.current !== 'overlay') stop(); };
@@ -184,7 +187,12 @@ function VideoStage() {
   // "Guarda il video": se la cassetta non è ancora nel lettore, la sequenza scorre fino alla TV accesa; poi la TV si avvicina
   const play = () => {
     setTried(true); setYt('loading');
-    if (!has3d) { setMode('inline'); return; }
+    if (!has3d) {
+      // senza 3D: la TV HTML entra in vista (salto immediato, nessuna animazione)
+      setMode('inline');
+      requestAnimationFrame(() => document.querySelector('.vflat')?.scrollIntoView({ block: 'nearest', behavior: 'auto' }));
+      return;
+    }
     const zoom = () => { setMode('zoom'); dispatchEvent(new CustomEvent('desk:tvzoom', { detail: true })); };
     if (tvOn) { zoom(); return; }
     const s = seg('video');
@@ -197,7 +205,7 @@ function VideoStage() {
       <VideoCopy playing={playing} tried={tried} onWatch={play} onStop={stop} status={mode === 'zoom' ? 'La TV si avvicina…' : ytMsg[yt]} />
       {has3d && <p className="label vid__hint" aria-hidden="true">Scorri: la cassetta entra nel videoregistratore</p>}
 
-      {/* schermo della TV 3D: il player si apre qui, 16:9 nell'apertura 4:3 */}
+      {/* schermo della TV 3D: il player si apre qui, contenitore 4:3 nero con il video 16:9 intero */}
       {has3d && (
         <div className="tvscreen">
           {mode === 'inline' ? <div className="tvscreen__vid"><Player frame={frame} /></div> : (
@@ -206,15 +214,17 @@ function VideoStage() {
         </div>
       )}
 
-      {/* senza 3D: un fotogramma e Play */}
+      {/* senza 3D: la stessa TV frontale in HTML, vetro 4:3 con il fotogramma (o il player) 16:9 intero */}
       {!has3d && (
-        <figure className="vflat" data-enter>
-          {mode === 'inline' ? <Player frame={frame} /> : (
-            <>
-              <img src={videos[0].poster.src} alt={videos[0].poster.alt} width={videos[0].poster.w} height={videos[0].poster.h} loading="lazy" decoding="async" />
-              <button type="button" className="vflat__play" onClick={play} aria-label={`Guarda il video: ${videos[0].fullTitle}`}><span aria-hidden="true">▶</span> Play</button>
-            </>
-          )}
+        <figure className={`vflat${mode === 'inline' ? ' is-playing' : ''}`} data-enter>
+          <div className="vflat__glass">
+            {mode === 'inline' ? <Player frame={frame} /> : (
+              <>
+                <img src={videos[0].poster.src} alt={videos[0].poster.alt} width={videos[0].poster.w} height={videos[0].poster.h} loading="lazy" decoding="async" />
+                <button type="button" className="vflat__play" onClick={play} aria-label={`Guarda il video: ${videos[0].fullTitle}`}><span aria-hidden="true">▶</span> Play</button>
+              </>
+            )}
+          </div>
         </figure>
       )}
     </Scene>
