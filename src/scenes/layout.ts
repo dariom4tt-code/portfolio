@@ -31,7 +31,8 @@ export const CV_DESK = { type: 0.07, out: 0.09, show: 0.1, read0: 0.13, read: 0.
 export const SCENES: SceneDef[] = [
   { id: 'top', label: 'Apertura', body: { d: 2.5, m: 2.2, f: 2.2 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6, f: 0.1 }, tIn: 1.6 },
-  { id: 'quaderno', label: 'Quaderno', body: { d: 1.8, m: 1.8, f: 0.3 } },
+  // tre lavori (ClimbCity, Gelavì, Carlyno): un tratto in più per ogni giro di pagina
+  { id: 'quaderno', label: 'Quaderno', body: { d: 2.4, m: 2.4, f: 0.3 } },
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0, f: 0.15 } },
   { id: 'progetti', label: 'Progetti', body: { d: 1.5, m: 0.9, f: 0.1 } },
   { id: 'cv', label: 'Curriculum', body: { d: 4.6, m: 2.6, f: 0.2 } },

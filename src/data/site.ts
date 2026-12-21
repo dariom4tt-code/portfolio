@@ -123,6 +123,25 @@ export const notebook: {
       { title: 'Palette', text: 'I colori del logo.', palette: true },
     ],
   },
+  {
+    // testi dalla presentazione del portfolio di Dario (Canva, pp. 14–15); immagini dal progetto CARLYNO ID. (pp. 1, 4, 5).
+    // I post sono proposte per l'artista, pubblicate solo in parte: non presentarli come usciti.
+    id: 'carlyno', title: 'Carlyno', client: 'Cliente · DJ',
+    idea: 'Rinnovare l’identità visiva di un DJ nato dalla scena hip-hop, che oggi porta il suo sound anche in eventi più ampi e commerciali.',
+    contribution: 'Logo, identità visiva e proposte social.',
+    caption: 'Identità visiva e proposte social per un DJ',
+    colors: [{ hex: '#000000', name: 'Nero' }, { hex: '#FFFFFF', name: 'Bianco' }, { hex: '#9D0709', name: 'Rosso' }],
+    shots: [
+      { src: '/img/p/carlyno-logo.jpg', alt: 'Logo Carlyno sulla foto del DJ, con il motto «From the street to the beat»', w: 800, h: 1000 },
+      // due post consecutivi uniti in un'immagine: l'onda sonora passa dall'uno all'altro senza interruzioni
+      { src: '/img/p/carlyno-post-coppia.jpg', alt: 'Due proposte social consecutive per Carlyno: l’onda sonora continua da un post all’altro', w: 1600, h: 1000 },
+    ],
+    sheets: [
+      { title: 'Il logo', text: 'Il logo racconta il percorso dalle origini urban all’energia del palco: forme spigolose e irregolari al posto delle curve morbide del marchio precedente.', shot: 0 },
+      { title: 'Colori e lettering', text: 'Nero, bianco e rosso per l’impatto e il contrasto. Il lettering richiama la spontaneità dei graffiti, con una linea pulita e leggibile.', palette: true },
+      { title: 'Proposte social', text: 'Due proposte consecutive per il feed: l’onda sonora passa da un post all’altro.', shot: 1 },
+    ],
+  },
 ];
 
 export const videos = [

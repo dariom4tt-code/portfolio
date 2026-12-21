@@ -28,6 +28,9 @@
 .nbk__visual[data-count="1"]{grid-template-columns:1fr;grid-template-rows:1fr}
 .nbk__visual[data-count="1"] .is-logo{grid-row:auto}
 .nbk__visual[data-count="1"] figure{margin:6%}
+/* logo e una coppia di post affiancati (Carlyno): uno sopra l'altro, la coppia resta intera */
+.nbk__visual[data-count="2"]{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr}
+.nbk__visual[data-count="2"] .is-logo{grid-row:auto}
 
 /* foglio che gira */
 .nbk__leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;z-index:3}
@@ -63,6 +66,7 @@
 .nbk__full .nbk__visual{position:relative;inset:auto;padding:36px 16px 0;grid-template-rows:1fr;grid-template-columns:repeat(3,1fr);min-height:0}
 .nbk__full .nbk__visual .is-logo{grid-row:auto}
 .nbk__full .nbk__visual[data-count="1"]{grid-template-columns:1fr}
+.nbk__full .nbk__visual[data-count="2"]{grid-template-columns:1fr 2fr;grid-template-rows:1fr}
 .nbk__full .nbk__text{position:relative;inset:auto;padding:16px 22px 22px;gap:10px}
 .nbk__full .nbk__text h3{font-size:clamp(44px,13vw,64px)}
 .nbk__full .nbk__text p{font-size:15px}
