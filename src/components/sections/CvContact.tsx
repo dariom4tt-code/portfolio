@@ -8,15 +8,16 @@ import { useOverlay } from '../../lib/useOverlay';
 import { SectionHead } from './SectionHead';
 
 /**
- * Curriculum: esperienze (in breve, gli stessi dati di "Chi sono"), formazione, lingue e strumenti.
- * Con la scrivania 3D gli strumenti ("complici digitali") compaiono sullo schermo del monitor scorrendo;
- * l'elenco resta nella pagina per i lettori di schermo e per #strumenti.
+ * Curriculum (scena 05). Con la scrivania 3D il monitor si accende con la domanda dell'investigatore; durante la
+ * lettura la barra "ANALISI DEL PROFILO" avanza con lo scroll; a monitor libero PROFILO TROVATO e i programmi,
+ * un gruppo alla volta. Sotto il monitor una didascalia HTML ripete la categoria con una prova concreta.
+ * L'elenco completo dei programmi resta nella pagina (lettori di schermo; visibile senza 3D e con movimento ridotto).
  */
 export function CvScene() {
   const has3d = useHas3d();
   return (
-    <Scene id="cv" label="Curriculum" className="cvs">
-      <SectionHead n="05" label="Strumenti e curriculum" title="Curriculum" />
+    <Scene id="cv" label="Curriculum" className="cvs" after={has3d}>
+      <SectionHead n="05" label="Indagine · il profilo" title="Curriculum" />
       <div className="cvs__grid">
         <div className="cv" data-enter>
           <div><h3 className="label acc">Esperienze</h3><dl>{cv.experience.map((e) => <div key={e.where}><dt>{e.when}</dt><dd><b>{e.where}</b> {e.desc}</dd></div>)}</dl></div>
@@ -24,12 +25,11 @@ export function CvScene() {
           <div><h3 className="label acc">Lingue</h3><p>{cv.languages}</p></div>
           {(documents.cvPdf || documents.portfolioPdf) && (
             <p className="case__links">
-              {documents.cvPdf && <a className="btn btn--fill" href={documents.cvPdf} download>Scarica il CV (PDF)</a>}
+              {documents.cvPdf && <a className="btn btn--fill" href={documents.cvPdf} download>Scarica CV</a>}
               {documents.portfolioPdf && <a className="btn" href={documents.portfolioPdf} download>Portfolio (PDF)</a>}
             </p>
           )}
         </div>
-        {has3d && <p className="label cvs__hint" aria-hidden="true">Scorri: sul monitor i complici digitali, divisi per attività</p>}
         <div className={`tools${has3d ? ' tools--3d' : ''}`} id="strumenti" data-enter>
           <h3 className="label acc">I miei complici digitali</h3>
           {tools.map((g) => (
@@ -41,8 +41,25 @@ export function CvScene() {
           ))}
         </div>
       </div>
+      {has3d && <ToolCaption />}
     </Scene>
   );
+}
+
+/** didascalia sotto il monitor: la categoria sullo schermo e una prova concreta (posizione e visibilità dalla regia 3D) */
+function ToolCaption() {
+  const [g, setG] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => setG(Math.max(0, Math.min(tools.length - 1, (e as CustomEvent<number>).detail)));
+    addEventListener('desk:tool', on);
+    return () => removeEventListener('desk:tool', on);
+  }, []);
+  const t = tools[g];
+  return createPortal(
+    <div className="cvcap" aria-hidden="true">
+      <p className="cvcap__g"><span>{String(g + 1).padStart(2, '0')} / {String(tools.length).padStart(2, '0')}</span> {t.group}</p>
+      <p className="cvcap__p"><b>{t.proof.what}</b> · {t.proof.text}</p>
+    </div>, document.body);
 }
 
 /** zone cliccabili sopra la bacheca: doppioni dei link del testo, solo per il puntatore */
@@ -192,7 +209,7 @@ export function Contact() {
   const dlg = useOverlay(zoom, setZoom);
   const src = useBoardImage(zoom);
   const win = has3d ? (
-    <button type="button" className="board__open" onClick={() => setZoom(true)} aria-label="Ingrandisci la bacheca dell'indagine">
+    <button type="button" className="board__open winhit" onClick={() => setZoom(true)} aria-label="Ingrandisci la bacheca dell'indagine">
       <span className="board__icon" aria-hidden="true">⤢</span>
     </button>
   ) : null;

@@ -7,11 +7,11 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { stage, bandPx, HEAD, GAP } from '../scenes/layout';
+import { stage, bandPx, HEAD } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World } from './world';
-import { vcrDisplay } from './textures';
+import { vcrDisplay, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
-import { notebook as NOTEBOOK } from '../data/site';
+import { tools as TOOLS } from '../data/site';
 import * as B from './board';
 import { HERO_T, heroP } from '../animations/heroTiming';
 
@@ -30,6 +30,8 @@ const SHOTS: Record<string, Shot> = {
   progetti: { pos: [58, 58, 100], look: [76, 6, 30], sx: 0.3 },
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
+  // curriculum, dopo la lettura: il PC al centro, di fronte; sotto la didascalia della categoria
+  cvClose: { pos: [35.6, 27, 74], look: [55.3, 17.5, -13.7], sx: 0, sy: 0 },
   // finale: davanti alla bacheca appesa al muro, il testo a sinistra
   // finale: si arriva larghi (bacheca con TV e monitor sotto), poi scorrendo la camera si avvicina alla bacheca
   contatti: { pos: [0, 79, 120], look: [0, 58, -88], sx: 0.17, sy: 0, fit: B.BOARD.size, frac: [0.36, 0.5, 0.8, 0.3] },
@@ -51,8 +53,6 @@ const FLOW: Record<string, FlowShot> = {
   cv: { look: [55.3, 21.5, -13.7], dir: [-0.22, 0.14, 1], fit: [42, 37] },
   contatti: { look: [0, 78, -88], dir: [0, 0.01, 1], fit: [84, 54.6] },
 };
-/** pagina del quaderno sul telefono: con il solo logo la camera si avvicina al logo, con più lavori resta sulla pagina */
-const NB_FLOW = NOTEBOOK.map((it) => (it.shots.length === 1 ? { z: 31.1, w: 14, h: 11.5 } : { z: 32, w: 21.4, h: 26.5 }));
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
@@ -98,27 +98,40 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     dirty = true;
   };
 
-  /* ---- quaderno sul telefono: pagina scelta con i pulsanti (lo scroll non sfoglia) ---- */
+  /* ---- quaderno sul telefono: la pagina la sceglie la scena (posizione di scroll), una alla volta ---- */
   const nb = { v: pageRest(0) };
-  const nbPageF = () => {
-    for (let j = 0; j < NOTEBOOK.length - 1; j++) {
-      const a = pageRest(j), b = pageRest(j + 1);
-      if (nb.v <= b) return j + clamp01((nb.v - a) / (b - a));
-    }
-    return NOTEBOOK.length - 1;
-  };
   const onNbGo = (e: Event) => {
     gsap.to(nb, { v: pageRest((e as CustomEvent<number>).detail), duration: 0.9, ease: 'power2.inOut', onUpdate: () => { dirty = true; } });
+  };
+
+  /* ---- TV: "Guarda il video" avvicina la camera, di fronte allo schermo ---- */
+  const tvZoom = { v: 0 };
+  const onTvZoom = (e: Event) => {
+    const on = !!(e as CustomEvent<boolean>).detail;
+    gsap.to(tvZoom, {
+      v: on ? 1 : 0, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : on ? 0.8 : 0.5, ease: 'power2.inOut',
+      onUpdate: () => { dirty = true; },
+      onComplete: () => { if (on) window.dispatchEvent(new CustomEvent('desk:tvzoomed')); },
+    });
+  };
+  const tvC = new THREE.Vector3(), tvN = new THREE.Vector3(), tvQ = new THREE.Quaternion();
+  /** inquadratura frontale della TV: lo schermo (36 × 27, 4:3) largo quanto lo schermo del telefono, o metà desktop */
+  const tvClose = (R: number) => {
+    W.tv.screen.updateWorldMatrix(true, false);
+    W.tv.screen.getWorldPosition(tvC);
+    tvN.set(0, 0, 1).applyQuaternion(W.tv.screen.getWorldQuaternion(tvQ)).normalize();
+    const flow = stage.flow;
+    const fov = flow ? fovFor(R) : camera.fov, aspect = flow ? vw / R : vw / vh;
+    const target = flow ? Math.min(vw, ((R - HEAD - 12) / 0.75)) : Math.min(vw * 0.46, (vh * 0.62) / 0.75);
+    const d = 36 / ((target / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
+    return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? -HEAD / (2 * R) : 0 };
   };
 
   /* ---- fascia visiva (telefono): campo visivo continuo tra apertura a tutto schermo e fasce più basse ---- */
   const fovFor = (R: number) => 44 + 8 * range(R / vh, 0.6, 1);
   const flowShot = (id: string) => {
-    let f = FLOW[id];
-    if (id === 'quaderno') {
-      const pf = nbPageF(), a = NB_FLOW[Math.floor(pf)], b = NB_FLOW[Math.ceil(pf)], k = pf - Math.floor(pf);
-      f = { ...f, look: [f.look[0], f.look[1], a.z + (b.z - a.z) * k], fit: [a.w + (b.w - a.w) * k, a.h + (b.h - a.h) * k] };
-    }
+    // il quaderno resta inquadrato sulla pagina destra, con la camera ferma mentre le pagine girano
+    const f = FLOW[id];
     const R = bandPx(id, vw, vh);
     const look = new THREE.Vector3(...f.look), dir = new THREE.Vector3(...f.dir).normalize();
     const tan = Math.tan((fovFor(R) * Math.PI) / 360), aspect = vw / R, usable = (R - HEAD) / R;
@@ -267,15 +280,54 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return open;
   };
 
-  /* ---- monitor: prompt, caricamento, poi le tessere dei programmi ---- */
-  let lastMon = -1;
-  const monitorAt = (p: number) => {
-    const q = Math.round(p * 200) / 200;
-    if (q === lastMon) return false;
-    lastMon = q;
-    W.monitor.painter.draw(q);
+  /* ---- monitor: si accende con la domanda, la barra segue la lettura del CV, poi i programmi ---- */
+  const OFF: MonitorState = { power: 0, bar: 0, barIn: 0, found: 0, reveal: 0, tool: 0 };
+  const cvState = (y: number): MonitorState => {
+    const m = stage.byId.cv?.marks;
+    if (!m) return OFF;
+    const power = range(y, m.on0, m.on1);
+    const bar = y < m.free ? 0.1 + 0.8 * range(y, m.read0, m.read1) : 0.9 + 0.1 * range(y, m.free, m.found);
+    const barIn = range(y, m.read0 - stage.vh * 0.1, m.read0);
+    const found = range(y, m.found, m.found + (m.reveal - m.found) * 0.3);
+    const reveal = range(y, m.reveal, m.tools0);
+    const tool = y < m.tools0 ? 0 : Math.min(TOOLS.length - 0.001, TOOLS.length * range(y, m.tools0, m.tools1));
+    return { power, bar, barIn, found, reveal, tool };
+  };
+  let lastMon = '';
+  const monitorAt = (st: MonitorState) => {
+    const q = (v: number) => Math.round(v * 100);
+    const key = [st.power, st.bar, st.barIn, st.found, st.reveal, st.tool].map(q).join(',');
+    if (key === lastMon) return false;
+    lastMon = key;
+    W.monitor.painter.draw(st);
     W.monitor.screenTex.needsUpdate = true;
+    W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 4 : 0);
+    // didascalia della categoria sotto il monitor (HTML), solo con i programmi sullo schermo
+    const cap = capEl();
+    if (cap) {
+      const on = st.reveal > 0.6;
+      const g = Math.floor(st.tool);
+      if (cap.dataset.g !== String(g)) { cap.dataset.g = String(g); window.dispatchEvent(new CustomEvent('desk:tool', { detail: g })); }
+      cap.classList.toggle('is-on', on);
+    }
     return true;
+  };
+  const capEl = () => document.querySelector<HTMLElement>('.cvcap');
+  /* didascalia sotto il monitor: si appoggia al bordo inferiore del monitor sullo schermo */
+  const mBottom = [new THREE.Vector3(-21, 3, 12), new THREE.Vector3(21, 3, 12)];
+  const placeCap = (visible: boolean) => {
+    const el = capEl();
+    if (!el) return;
+    if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
+    const xs: number[] = [], ys2: number[] = [];
+    for (const c of mBottom) {
+      pt.copy(c).applyMatrix4(W.monitor.group.matrixWorld).project(camera);
+      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
+    }
+    el.style.visibility = 'visible';
+    const cx = (xs[0] + xs[1]) / 2;
+    el.style.setProperty('--cx', `${Math.round(cx)}px`);
+    el.style.setProperty('--cy', `${Math.round(Math.min(vh - 120, Math.max(...ys2) + 10))}px`);
   };
 
   /* ---- cassetta, lettore e televisore ---- */
@@ -436,7 +488,26 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       const k = w.a === 0 ? 1 : 1 - (flow ? 0.02 : 0.06) * w.p;
       cam.pos.copy(A.pos).sub(A.look).multiplyScalar(k).add(A.look);
       cam.look.copy(A.look); cam.sx = A.sx; cam.sy = A.sy;
-      if (!flow && stage.segs[w.a]?.id === 'contatti') {
+      const sid = stage.segs[w.a]?.id;
+      if (sid === 'cv') {
+        // dopo la lettura il PC si centra (desktop) o si avvicina (telefono) per i programmi
+        const m = stage.byId.cv.marks!;
+        const c = smooth(range(ys, m.free - (m.free - m.read1) * 0.4, m.found));
+        if (c > 0) {
+          if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.16 * c).add(A.look);
+          else {
+            const C = shotOf(w.a, 'cvClose');
+            cam.pos.lerp(C.pos, c); cam.look.lerp(C.look, c);
+            cam.sx += (C.sx - cam.sx) * c; cam.sy += (C.sy - cam.sy) * c;
+          }
+        }
+      }
+      if (sid === 'video' && tvZoom.v > 0) {
+        const C = tvClose(R), z = tvZoom.v;
+        cam.pos.lerp(C.pos, z); cam.look.lerp(C.look, z);
+        cam.sx += (C.sx - cam.sx) * z; cam.sy += (C.sy - cam.sy) * z;
+      }
+      if (!flow && sid === 'contatti') {
         // finale: dalla vista larga la camera si avvicina alla bacheca
         const C = shotOf(w.a, 'contattiClose'), c = smooth(range(w.p, 0.08, 0.85));
         cam.pos.lerpVectors(A.pos, C.pos, c); cam.look.lerpVectors(A.look, C.look, c);
@@ -444,8 +515,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       }
     } else {
       const B = shotOf(w.b);
-      // dal muro la camera parte quando i pezzi sono già partiti
-      const t = ease(w.t);
+      // telefono, verso la TV: prima la camera, poi la cassetta entra nel lettore
+      const t = ease(flow && stage.segs[w.b]?.id === 'video' ? range(w.t, 0, 0.46) : w.t);
       const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
@@ -493,24 +564,21 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       camera.lookAt(cam.look);
     }
 
-    // monitor
-    const sc = stage.segs[ic];
-    // telefono: il caricamento avviene mentre la camera arriva, le pagine continuano anche uscendo
-    const mp = !flow ? clamp01((ys - sc.start) / Math.max(1, sc.end - sc.start))
-      : w.a === ic && w.b === ic ? 0.28 + 0.5 * w.p : w.b === ic && w.a !== w.b ? 0.28 * range(w.t, 0.2, 1)
-        : w.a === ic ? 0.78 + 0.22 * w.t : w.a > ic ? 1 : 0;
-    const monitorChanged = monitorAt(mp);
+    // monitor: lo stato segue la posizione di scroll (accensione, lettura, rivelazione, programmi)
+    const nearCv = w.a >= ic - 1 && w.b <= ic + 1;
+    const monitorChanged = nearCv && monitorAt(cvState(ys));
+    placeCap(w.a === ic && w.b === ic);
 
     // video: avanzamento nel tratto della scena (0 prima, 1 dopo)
     const sv = stage.segs[iv];
     // telefono: mentre la camera arriva la cassetta entra nel lettore e la TV si accende; il testo non resta ad aspettare
     const v = !flow ? clamp01((ys - sv.start) / Math.max(1, sv.end - sv.start))
-      : w.a === iv && w.b === iv ? 0.62 + 0.22 * w.p : w.b === iv && w.a !== w.b ? 0.62 * range(w.t, 0.12, 1)
+      : w.a === iv && w.b === iv ? 0.72 + 0.12 * w.p : w.b === iv && w.a !== w.b ? 0.72 * range(w.t, 0.46, 0.95)
         : w.a === iv ? 0.84 + 0.16 * range(w.t, 0, 0.7) : w.a > iv ? 1 : 0;
     const near = w.a >= iv - 1 && w.b <= iv + 1;
     const animating = near && videoAt(v, now);
-    // telefono: il tasto Play sulla TV c'è finché il pannello di lettura non sale a coprire lo schermo
-    placeTvScreen(w.a === iv && w.b === iv, flow ? R + GAP - (ys - sv.start) : Infinity);
+    // lo schermo della TV (comando e player) c'è quando la TV è l'oggetto della scena: il testo non la copre
+    placeTvScreen(w.a === iv && w.b === iv);
 
     // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
@@ -518,15 +586,13 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || animating || monitorChanged || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
+    if (moved > 1e-3 || dirty || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);
     }
     // telefono: la bacheca si apre dalla sua finestra; le zone cliccabili restano al desktop
     placeBoard(!flow && w.a === ik);
-    const band = flow && w.a === w.b ? ids[w.a] : '';
-    if (document.documentElement.dataset.band !== band) document.documentElement.dataset.band = band;
   };
 
   resize();
@@ -534,6 +600,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('desk:dvd', onDvd);
   addEventListener('desk:nbgo', onNbGo);
+  addEventListener('desk:tvzoom', onTvZoom);
   raf = requestAnimationFrame(frame);
   // il primo fotogramma è pronto: il canvas compare
   requestAnimationFrame(() => canvas.classList.add('is-ready'));
@@ -544,6 +611,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     removeEventListener('pointermove', onPointer);
     removeEventListener('desk:dvd', onDvd);
     removeEventListener('desk:nbgo', onNbGo);
+    removeEventListener('desk:tvzoom', onTvZoom);
     renderer.dispose();
   };
 }
