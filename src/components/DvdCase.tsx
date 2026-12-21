@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { person } from '../data/site';
+import { person, EDITION } from '../data/site';
 
 /**
  * Custodia DVD trasparente in CSS 3D. Ogni parte è un livello distinto, animato da heroTimeline:
@@ -12,8 +12,8 @@ import { person } from '../data/site';
  */
 export const chapters = [
   { label: 'Chi sono', href: '#profilo' },
-  { label: 'Quaderno', href: '#quaderno' },
-  { label: 'VHS', href: '#video' },
+  { label: 'Lavori grafici', href: '#quaderno' },
+  { label: 'Video', href: '#video' },
   { label: 'Progetti', href: '#progetti' },
   { label: 'Curriculum', href: '#cv' },
   { label: 'Contatti', href: '#contatti' },
@@ -28,7 +28,7 @@ export const DvdCase = forwardRef<HTMLDivElement>(function DvdCase(_props, ref) 
           <p className="dvd__mono">Contenuti</p>
           <ol>{chapters.map((c, i) => <li key={c.label}><span>0{i + 1}</span>{c.label}</li>)}</ol>
           <div className="dvd__barcode" />
-          <p className="dvd__mono dvd__tiny">{person.city} · {person.year}</p>
+          <p className="dvd__mono dvd__tiny">{person.city}</p>
         </div>
       </div>
 
@@ -41,7 +41,7 @@ export const DvdCase = forwardRef<HTMLDivElement>(function DvdCase(_props, ref) 
       </div>
 
       {/* bordi e dorso */}
-      <div className="dvd__spine" aria-hidden="true"><span>{person.name} — Portfolio {person.year}</span></div>
+      <div className="dvd__spine" aria-hidden="true"><span>{person.name} — Portfolio</span></div>
       <div className="dvd__edge dvd__edge--r" aria-hidden="true" />
       <div className="dvd__edge dvd__edge--t" aria-hidden="true" />
       <div className="dvd__edge dvd__edge--b" aria-hidden="true" />
@@ -51,7 +51,7 @@ export const DvdCase = forwardRef<HTMLDivElement>(function DvdCase(_props, ref) 
         <div className="dvd__disc">
           <div className="dvd__discart">
             <span className="dvd__disclabel">{person.first} {person.last}</span>
-            <span className="dvd__discsub">Portfolio · {person.year}</span>
+            <span className="dvd__discsub">Portfolio</span>
           </div>
         </div>
       </div>
@@ -62,7 +62,8 @@ export const DvdCase = forwardRef<HTMLDivElement>(function DvdCase(_props, ref) 
           <div className="dvd__face dvd__front-out" aria-hidden="true">
             <div className="dvd__insert">
               <img src={person.coverArt.src} alt="" width={person.coverArt.w} height={person.coverArt.h} decoding="async" />
-              <div className="dvd__meta"><i />FRAME_01<span>{person.year}</span></div>
+              {/* l'edizione compare solo qui (indicazione editoriale, non una data dei lavori) */}
+              <div className="dvd__meta"><i />FRAME_01<span>{EDITION}</span></div>
               <div className="dvd__title">
                 <b>{person.first}<br />{person.last}</b>
                 <i />

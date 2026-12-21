@@ -47,6 +47,17 @@ function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y:
   g.drawImage(img, (img.width - sw) * fx, (img.height - sh) * fy, sw, sh, x, y, w, h);
 }
 
+/** disegna un'immagine intera (contain) nel rettangolo, su un fondo del colore del suo bordo */
+function contain(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const [t, tg] = canvas(1, 1);
+  tg.drawImage(img, 0, 0, Math.max(1, img.width * 0.04), Math.max(1, img.height * 0.04), 0, 0, 1, 1);
+  const [r, gg, b] = tg.getImageData(0, 0, 1, 1).data;
+  void t;
+  g.fillStyle = `rgb(${r},${gg},${b})`; g.fillRect(x, y, w, h);
+  const s = Math.min(w / img.width, h / img.height), dw = img.width * s, dh = img.height * s;
+  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) * 0.4, dw, dh);
+}
+
 /** retino ordinato: quadrati in griglia, con intensità data da una funzione */
 function halftone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cell: number, color: string, amount: (u: number, v: number) => number) {
   g.fillStyle = color;
@@ -99,7 +110,9 @@ async function drawCover(p: Project) {
   // fascia immagine: ritaglio verticale dell'immagine orizzontale del progetto
   const iy = 56, ih = 430;
   if (img) {
-    cover(g, img, 0, iy, W, ih, 0.5, 0.45);
+    // copertine col lettering vicino al bordo (PUOK): immagine intera, niente ritaglio
+    if (p.coverFit === 'contain') contain(g, img, 0, iy, W, ih);
+    else cover(g, img, 0, iy, W, ih, 0.5, 0.45);
     const fade = g.createLinearGradient(0, iy, 0, iy + ih);
     fade.addColorStop(0, 'rgba(14,20,22,.35)'); fade.addColorStop(0.55, 'rgba(14,20,22,0)'); fade.addColorStop(1, 'rgba(14,20,22,1)');
     g.fillStyle = fade; g.fillRect(0, iy, W, ih);
@@ -216,22 +229,21 @@ export async function folderTexture() {
   g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(sx + 8, sy + 10, sw, sh);
   g.fillStyle = '#F1F3EF'; g.fillRect(sx, sy, sw, sh);
   g.fillStyle = '#14201B';
-  g.font = `500 16px ${F.m}`; g.fillText('SCHEDA · PORTFOLIO ' + person.year, sx + 34, sy + 52);
+  g.font = `500 16px ${F.m}`; g.fillText('IDENTIKIT · FOGLIO PERSONALE', sx + 34, sy + 52);
   g.fillStyle = '#2f7a3a'; g.fillRect(sx + 34, sy + 66, 60, 4);
   g.fillStyle = '#14201B'; g.font = `700 72px ${F.h}`;
   g.fillText(person.first.toUpperCase(), sx + 34, sy + 150); g.fillText(person.last.toUpperCase(), sx + 34, sy + 214);
   g.font = `600 22px ${F.b}`; g.fillStyle = '#2f5a3f';
   wrap(g, person.role, sx + 34, sy + 262, sw - 68, 28);
   g.font = `500 15px ${F.m}`; g.fillStyle = '#4A5A53';
-  let y = sy + 340;
-  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, y); y += 34;
-  for (const s of profile.path.slice(0, 4)) {
-    g.fillStyle = '#4A5A53'; g.font = `500 14px ${F.m}`;
-    g.fillText(s.when, sx + 34, y);
-    g.fillStyle = '#14201B'; g.font = `600 18px ${F.b}`;
-    g.fillText(s.where, sx + 140, y);
-    y += 40;
-  }
+  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, sy + 340);
+  // il testo del foglio si legge nella pagina: qui solo le righe scritte, non leggibili, e la firma
+  g.fillStyle = 'rgba(20,32,27,.22)';
+  const rows = [0.94, 0.88, 0.97, 0.62, 0, 0.91, 0.84, 0.7, 0, 0.95, 0.9, 0.78];
+  rows.forEach((w, i) => { if (w) g.fillRect(sx + 34, sy + 384 + i * 22, (sw - 68) * w, 7); });
+  g.save(); g.translate(sx + 40, sy + sh - 46); g.rotate(-0.06);
+  g.font = `400 40px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(profile.signature, 0, 0);
+  g.restore();
   // timbro
   g.save(); g.translate(sx + sw - 150, sy + sh - 90); g.rotate(-0.16);
   g.strokeStyle = 'rgba(47,122,58,.75)'; g.lineWidth = 4; g.strokeRect(-90, -30, 180, 60);
@@ -385,93 +397,135 @@ function initials(name: string) {
   return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^(.)(.)$/, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase());
 }
 
-/** tempi dello schermo nel tratto del curriculum (0 → 1): caricamento, poi una pagina per tipo di programma */
-export const MONITOR = { load: [0.04, 0.26] as [number, number], pages: [0.3, 0.97] as [number, number] };
+/**
+ * Stato dello schermo, ricavato dalla posizione di scroll (Desk):
+ *  power  0 → 1 accensione con un breve bagliore verde
+ *  bar    barra "ANALISI DEL PROFILO" (0 nascosta; 0.1 → 0.9 durante la lettura del CV; 1 a monitor libero)
+ *  found  "PROFILO TROVATO"
+ *  reveal "I MIEI COMPLICI DIGITALI" e la prima categoria
+ *  tool   gruppo di programmi (0 → n, con la parte decimale per il cambio pagina)
+ */
+export interface MonitorState { power: number; bar: number; barIn: number; found: number; reveal: number; tool: number }
 
 /**
- * Schermo del monitor, disegnato a ogni passo dello scroll:
- * prima il prompt che carica i "complici digitali", poi una pagina per ogni tipo di programma,
- * con le tessere che compaiono una alla volta.
+ * Schermo del monitor: all'accensione solo la domanda dell'investigatore; durante il CV la barra discreta;
+ * a monitor libero PROFILO TROVATO, poi i programmi in cinque gruppi (icona a sigla e nome).
  */
 export class MonitorScreen {
   readonly canvas: HTMLCanvasElement;
   private g: CanvasRenderingContext2D;
-  private count = tools.reduce((n, t) => n + t.items.length, 0);
   constructor() { [this.canvas, this.g] = canvas(800, 600); }
 
-  draw(p: number) {
+  draw(st: MonitorState) {
     const { g } = this, W = 800, H = 600;
+    g.shadowBlur = 0; g.globalAlpha = 1;
+    if (st.power <= 0) {
+      // spento: vetro scuro
+      g.fillStyle = '#060908'; g.fillRect(0, 0, W, H);
+      this.lines();
+      return;
+    }
     const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
     bg.addColorStop(0, '#0d2014'); bg.addColorStop(1, '#030806');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
-    const [l0, l1] = MONITOR.load, [p0, p1] = MONITOR.pages;
-    const load = Math.min(1, Math.max(0, (p - l0) / (l1 - l0)));
-    if (p < p0) {
-      g.font = `500 26px ${F.m}`;
-      const cmd = 'C:\\PORTFOLIO> apri complici_digitali';
-      g.fillText(cmd.slice(0, Math.round(cmd.length * Math.min(1, 0.35 + p / l0))), 40, 70);
-      g.fillText(person.name.toUpperCase(), 40, 140);
-      g.fillStyle = 'rgba(167,232,161,.7)';
-      g.fillText(`${this.count} programmi · ${tools.length} tipi`, 40, 176);
-      g.fillStyle = C.acc;
-      g.fillText('CARICAMENTO', 40, 280);
-      g.strokeStyle = C.acc; g.lineWidth = 2; g.strokeRect(40, 300, W - 80, 36);
-      const cells = 30, cw = (W - 92) / cells;
-      for (let i = 0; i < Math.round(cells * load); i++) g.fillRect(46 + i * cw, 306, cw - 4, 24);
-      g.fillText(`${Math.round(load * 100)}%`, 40, 386);
-      g.fillRect(40, 420, 16, 26);
-    } else {
-      const span = (p1 - p0) / tools.length;
-      const idx = Math.min(tools.length - 1, Math.floor((p - p0) / span));
-      const local = Math.min(1, (p - p0 - idx * span) / span);
-      const group = tools[idx];
-      // intestazione: tipo di programma e pagina
-      g.font = `600 22px ${F.m}`;
-      g.fillText('> COMPLICI DIGITALI', 36, 48);
-      g.textAlign = 'right'; g.fillStyle = 'rgba(167,232,161,.75)';
-      g.fillText(`PAGINA ${idx + 1}/${tools.length}`, W - 36, 48);
-      g.textAlign = 'left'; g.fillStyle = C.acc;
-      g.font = `700 54px ${F.h}`;
-      g.fillText(group.group.toUpperCase(), 36, 112);
-      g.fillRect(36, 128, 64, 4);
-      // tessere: compaiono nella prima metà della pagina
-      const n = group.items.length, cols = Math.min(3, n), rows = Math.ceil(n / cols);
-      const gap = 18, tw = Math.min(220, (W - 72 - gap * (cols - 1)) / cols), th = rows > 1 ? 150 : 190;
-      const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = 160 + (rows > 1 ? 0 : 40);
-      const shown = Math.ceil(n * Math.min(1, local / 0.45));
-      group.items.forEach((name, i) => {
-        if (i >= shown) return;
-        const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
-        g.shadowBlur = 0;
-        g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 2; g.strokeRect(x, y, tw, th);
-        g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(x, y, tw, th);
-        g.shadowBlur = 8; g.fillStyle = C.acc; g.textAlign = 'center';
-        g.font = `700 ${th > 160 ? 76 : 62}px ${F.h}`;
-        g.fillText(initials(name), x + tw / 2, y + th * 0.56);
-        fit(g, name, (v) => `500 ${v}px ${F.m}`, tw - 18, 19);
-        g.fillText(name, x + tw / 2, y + th - 20);
-        g.textAlign = 'left';
-      });
-      // indicatore delle pagine
+    g.textBaseline = 'alphabetic'; g.textAlign = 'center';
+    const on = Math.min(1, st.power * 1.25);
+    const tools0 = st.reveal > 0;
+    // domanda: unico testo all'accensione; lascia il posto ai programmi
+    const qa = on * (1 - smooth01(st.reveal * 2));
+    if (qa > 0) {
+      g.globalAlpha = qa;
+      g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 12;
+      g.font = `700 76px ${F.h}`;
+      const y = st.bar > 0 && st.barIn > 0 ? 200 : 270;
+      g.fillText('CHI È', W / 2, y);
+      fit(g, 'DARIO MATTEUCCI?', (v) => `700 ${v}px ${F.h}`, W - 90, 84);
+      g.fillText('DARIO MATTEUCCI?', W / 2, y + 86);
       g.shadowBlur = 0;
-      tools.forEach((_, i) => {
-        g.fillStyle = i === idx ? C.acc : 'rgba(167,232,161,.25)';
-        g.fillRect(W / 2 - tools.length * 14 + i * 28, H - 40, 18, 6);
-      });
-      // cambio pagina: una banda luminosa scende sullo schermo
-      if (local < 0.12 && idx > 0) {
-        const y = (local / 0.12) * H;
-        const band = g.createLinearGradient(0, y - 60, 0, y);
-        band.addColorStop(0, 'rgba(167,232,161,0)'); band.addColorStop(1, 'rgba(167,232,161,.35)');
-        g.fillStyle = band; g.fillRect(0, y - 60, W, 60);
+      // barra discreta, legata alla lettura del curriculum
+      if (st.bar > 0 && st.barIn > 0) {
+        g.globalAlpha = qa * st.barIn;
+        const bx = 110, bw = W - 220, by = 430;
+        g.font = `500 30px ${F.m}`; g.fillStyle = 'rgba(167,232,161,.85)';
+        const label = st.found > 0.5 ? 'PROFILO TROVATO' : 'ANALISI DEL PROFILO';
+        if (st.found > 0.5) { g.fillStyle = C.acc; g.font = `700 48px ${F.h}`; g.shadowColor = C.acc; g.shadowBlur = 12; }
+        g.fillText(label, W / 2, by - 22);
+        g.shadowBlur = 0;
+        g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 3; g.strokeRect(bx, by, bw, 26);
+        g.fillStyle = C.acc; g.fillRect(bx + 5, by + 5, Math.max(0, (bw - 10) * Math.min(1, st.bar)), 16);
       }
+      g.globalAlpha = 1;
     }
-    g.shadowBlur = 0;
-    for (let y = 0; y < H; y += 4) { g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(0, y, W, 2); }
+    if (tools0) this.tools(st);
+    // accensione: un breve bagliore verde che si spegne, senza lampo bianco
+    if (st.power < 1) {
+      const k = Math.sin(Math.PI * st.power);
+      const glow = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * 0.75);
+      glow.addColorStop(0, `rgba(120,230,130,${0.42 * k})`); glow.addColorStop(1, `rgba(40,120,60,${0.12 * k})`);
+      g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    }
+    g.shadowBlur = 0; g.globalAlpha = 1; g.textAlign = 'left';
+    this.lines();
+  }
+
+  private tools(st: MonitorState) {
+    const { g } = this, W = 800, H = 600;
+    const n = tools.length;
+    const idx = Math.max(0, Math.min(n - 1, Math.floor(st.tool)));
+    const local = Math.min(1, Math.max(0, st.tool - idx));
+    const a = smooth01(st.reveal);
+    const group = tools[idx];
+    g.globalAlpha = a;
+    g.textAlign = 'left'; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 8;
+    g.font = `600 24px ${F.m}`;
+    g.fillText('I MIEI COMPLICI DIGITALI', 36, 50);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(167,232,161,.75)';
+    g.fillText(`${idx + 1}/${n}`, W - 36, 50);
+    g.textAlign = 'left'; g.fillStyle = C.acc;
+    g.font = `700 60px ${F.h}`;
+    g.fillText(group.group.toUpperCase(), 36, 118);
+    g.fillRect(36, 132, 64, 4);
+    // tessere: sigla grande e nome; la prima categoria si apre con la rivelazione
+    const items = group.items, m = items.length, cols = m > 4 ? 3 : Math.min(m, m === 4 ? 2 : 3), rows = Math.ceil(m / cols);
+    const gap = 16, tw = Math.min(236, (W - 72 - gap * (cols - 1)) / cols), th = rows > 1 ? 178 : 220;
+    const gx = (W - (cols * tw + gap * (cols - 1))) / 2, gy = 160 + (rows > 1 ? 0 : 40);
+    const open = idx === 0 ? smooth01((st.reveal - 0.35) / 0.65) : 1;
+    items.forEach((name, i) => {
+      const x = gx + (i % cols) * (tw + gap), y = gy + Math.floor(i / cols) * (th + gap);
+      g.globalAlpha = a * Math.min(1, Math.max(0, open * m - i * 0.6));
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(167,232,161,.6)'; g.lineWidth = 2; g.strokeRect(x, y, tw, th);
+      g.fillStyle = 'rgba(167,232,161,.12)'; g.fillRect(x, y, tw, th);
+      g.shadowBlur = 8; g.fillStyle = C.acc; g.textAlign = 'center';
+      g.font = `700 ${th > 200 ? 84 : 70}px ${F.h}`;
+      g.fillText(initials(name), x + tw / 2, y + th * 0.5);
+      fit(g, name.toUpperCase(), (v) => `600 ${v}px ${F.h}`, tw - 16, 42);
+      g.fillText(name.toUpperCase(), x + tw / 2, y + th - 22);
+      g.textAlign = 'left';
+    });
+    g.globalAlpha = a; g.shadowBlur = 0;
+    // indicatore dei gruppi
+    tools.forEach((_, i) => {
+      g.fillStyle = i === idx ? C.acc : 'rgba(167,232,161,.25)';
+      g.fillRect(W / 2 - n * 14 + i * 28, H - 34, 18, 6);
+    });
+    // cambio gruppo: una banda luminosa scende sullo schermo
+    if (local < 0.1 && idx > 0) {
+      const y = (local / 0.1) * H;
+      const band = g.createLinearGradient(0, y - 60, 0, y);
+      band.addColorStop(0, 'rgba(167,232,161,0)'); band.addColorStop(1, 'rgba(167,232,161,.35)');
+      g.fillStyle = band; g.fillRect(0, y - 60, W, 60);
+    }
+    g.globalAlpha = 1;
+  }
+
+  private lines() {
+    const { g } = this;
+    for (let y = 0; y < 600; y += 4) { g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(0, y, 800, 2); }
   }
 }
+
+const smooth01 = (v: number) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
 
 /* ------------------------------------------------------------------ superfici */
 
@@ -536,7 +590,8 @@ export class TvScreen {
       if (card) this.card(t);
       else if (this.poster && on > 0.5) {
         g.globalAlpha = Math.min(1, (on - 0.5) * 3);
-        cover(g, this.poster, 0, 0, W, H);
+        // 16:9 a larghezza piena, centrato nel 4:3: il 12,5 % sopra e sotto resta nero
+        cover(g, this.poster, 0, H * 0.125, W, H * 0.75);
         g.globalAlpha = 1;
       }
       if (stat > 0.01) {
@@ -626,7 +681,7 @@ export function boardTexture() {
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.06})`; g.fillRect(-d.w / 2 + Math.random() * d.w, -d.h / 2 + Math.random() * d.h, 3, 3); }
     const x = -d.w / 2 + 20;
     let y = -d.h / 2 + 44;
-    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA N. ' + person.year, x, y);
+    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA · IDENTIKIT', x, y);
     g.fillStyle = '#8B1E24'; g.fillRect(x, y + 8, 40, 3);
     y += 50;
     g.fillStyle = '#1d1a16'; g.font = `700 36px ${F.h}`;

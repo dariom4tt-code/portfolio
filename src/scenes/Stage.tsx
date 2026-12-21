@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap';
-import { stage, computeLayout, sceneAt, SCENES, seg } from './layout';
-import { installLinkHandling, navigate, resolve } from './nav';
+import { stage, computeLayout, sceneAt, SCENES, GAP, CV_DESK } from './layout';
+import { installLinkHandling, navigate, resolve, targetOf } from './nav';
 import { DeskCanvas } from '../desk/DeskCanvas';
+import { installNbLinks } from '../lib/nbStore';
 
 /**
  * Lo stage: una pellicola alta (scroll nativo) e una scena fissa sopra. GSAP legge lo scroll e anima;
@@ -22,7 +23,7 @@ export function Stage({ children }: { children: ReactNode }) {
     const setHeight = () => {
       computeLayout();
       reel.current!.style.height = `${stage.total + stage.vh}px`;
-      reel.current!.dataset.segs = JSON.stringify(stage.segs.map((s) => [s.id, s.start, s.end])); // usato dai test
+      reel.current!.dataset.segs = JSON.stringify(stage.segs.map((s) => [s.id, s.start, s.end, s.marks ?? null])); // usato dai test
     };
     setHeight();
     ScrollTrigger.addEventListener('refreshInit', setHeight);
@@ -95,14 +96,26 @@ export function Stage({ children }: { children: ReactNode }) {
       });
 
       // contenuto più alto dello schermo: scorre dentro la scena durante il suo tratto
+      // (curriculum: solo nel tratto di lettura; poi il testo lascia il monitor ai programmi)
       scenes().forEach((s, i) => {
         if (i === 0) return;
         const c = s.querySelector<HTMLElement>('.scene__content')!;
         const over = () => Math.max(0, c.scrollHeight - s.clientHeight);
+        const cv = SCENES[i].id === 'cv';
+        const L = () => stage.segs[i].end - stage.segs[i].start;
         gsap.fromTo(c, { y: 0 }, {
           y: () => -over(), ease: 'none',
-          scrollTrigger: { start: () => stage.segs[i].start + stage.vh * 0.05, end: () => stage.segs[i].end - stage.vh * 0.05, scrub: 0.4, invalidateOnRefresh: true },
+          scrollTrigger: {
+            start: () => stage.segs[i].start + stage.vh * 0.05,
+            end: () => (cv ? stage.segs[i].start + L() * CV_DESK.read : stage.segs[i].end - stage.vh * 0.05), scrub: 0.4, invalidateOnRefresh: true,
+          },
         });
+        if (cv) {
+          gsap.fromTo(c, { autoAlpha: 1 }, {
+            autoAlpha: 0, ease: 'power1.in', immediateRender: false,
+            scrollTrigger: { start: () => stage.segs[i].start + L() * CV_DESK.read, end: () => stage.segs[i].start + L() * CV_DESK.free, scrub: 0.3, invalidateOnRefresh: true },
+          });
+        }
       });
       return () => { active = -1; };
     });
@@ -113,29 +126,66 @@ export function Stage({ children }: { children: ReactNode }) {
      */
     mm.add(MQ.mobile, () => {
       setHeight();
+      // scene in cui l'oggetto racconta il lavoro: il pannello è ritagliato al bordo della fascia (anche per i tocchi)
+      const clip = (y: number) => {
+        scenes().forEach((s, i) => {
+          if (!i || !s.classList.contains('is-protect')) return;
+          const m = Math.round(stage.band[i] + GAP - (stage.panel[i] - y));
+          s.style.setProperty('--clip', `${Math.max(-4000, m)}px`);
+        });
+      };
+      // scena corrente (oggetto fermo nella fascia): i comandi sull'oggetto restano sopra la fascia
+      let band = '';
+      const bandAt = (y: number) => {
+        const s = stage.segs.find((x, i) => i > 0 && y >= x.start - 2 && y <= x.end + 2);
+        const id = s ? s.id : '';
+        if (id === band) return;
+        band = id;
+        document.documentElement.dataset.band = id;
+        window.dispatchEvent(new CustomEvent('bandchange', { detail: id }));
+      };
+      const update = (y: number) => { apply(y); clip(y); bandAt(y); };
       ScrollTrigger.create({
         start: 0, end: () => stage.total,
-        onUpdate: (self) => apply(self.scroll()),
-        onRefresh: (self) => apply(self.scroll()),
+        onUpdate: (self) => update(self.scroll()),
+        onRefresh: (self) => update(self.scroll()),
       });
       // l'apertura sparisce mentre la camera entra nel buco del muro
       const hero = scenes()[0].querySelector('.scene__inner');
       gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { start: () => stage.segs[0].end, end: () => stage.segs[1].start, scrub: 0.4, invalidateOnRefresh: true } })
         .to(hero, { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, 0)
         .to({}, { duration: 0.86 });
-      // i testi entrano mentre la camera arriva sull'oggetto
-      scenes().forEach((s, i) => {
+      // i testi entrano alla fine del movimento della camera (il video: dopo la cassetta, a TV accesa sull'anteprima).
+      // Variabile CSS sulla scena: vale anche per i contenuti che React monta dopo (versione 3D, player…)
+      SCENES.forEach((sc, i) => {
         if (i === 0) return;
-        gsap.fromTo(s.querySelectorAll('[data-enter]'), { autoAlpha: 0, y: 30 }, {
-          autoAlpha: 1, y: 0, stagger: 0.05, ease: 'power2.out',
-          scrollTrigger: { start: () => stage.segs[i].start - stage.vh * 0.4, end: () => stage.segs[i].start, scrub: 0.4, invalidateOnRefresh: true },
+        const k = sc.id === 'video' ? 0.1 : 0.3;
+        // la sezione si cerca ogni volta: la versione 3D di una scena può sostituirla
+        const set = (p: number) => {
+          const s = document.getElementById(sc.id);
+          if (!s) return;
+          s.style.setProperty('--enter', p.toFixed(3)); s.classList.toggle('is-pre', p <= 0.001);
+        };
+        ScrollTrigger.create({
+          start: () => stage.segs[i].start - stage.vh * k, end: () => stage.segs[i].start,
+          onUpdate: (self) => set(self.progress), onRefresh: (self) => set(self.progress),
         });
       });
       // contenuti che cambiano altezza (player, immagini, font): si rimisurano i tratti
+      // (la pellicola cresce con la pagina; la versione 3D delle scene arriva dopo la scrivania)
       let t = 0;
-      const ro = new ResizeObserver(() => { clearTimeout(t); t = window.setTimeout(() => ScrollTrigger.refresh(), 120); });
-      scenes().slice(1).forEach((s) => ro.observe(s.querySelector('.scene__content')!));
-      return () => { ro.disconnect(); clearTimeout(t); active = -1; };
+      const later = () => { clearTimeout(t); t = window.setTimeout(() => ScrollTrigger.refresh(), 120); };
+      const ro = new ResizeObserver(later);
+      ro.observe(reel.current!);
+      const html = document.documentElement, mode = () => `${html.classList.contains('has-3d')}${html.classList.contains('flat')}`;
+      let was = mode();
+      const mo = new MutationObserver(() => { const m = mode(); if (m !== was) { was = m; later(); } });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      return () => {
+        ro.disconnect(); mo.disconnect(); clearTimeout(t); active = -1;
+        delete document.documentElement.dataset.band;
+        scenes().forEach((s) => { s.style.removeProperty('--clip'); s.style.removeProperty('--enter'); s.classList.remove('is-pre'); });
+      };
     });
 
     return () => ScrollTrigger.removeEventListener('refreshInit', setHeight);
@@ -144,6 +194,7 @@ export function Stage({ children }: { children: ReactNode }) {
   // link interni, Indietro/Avanti, link diretto all'apertura
   useEffect(() => {
     const off = installLinkHandling();
+    const offNb = installNbLinks();
     const first = () => { if (location.hash) navigate(location.hash, { instant: true }); };
     first();
     document.fonts?.ready.then(() => { ScrollTrigger.refresh(); first(); });
@@ -153,7 +204,7 @@ export function Stage({ children }: { children: ReactNode }) {
     const release = () => { anchor = null; };
     const keep = () => {
       const r = anchor && stage.flow ? resolve(anchor) : null;
-      if (r) window.scrollTo({ top: seg(r.scene).start + 1, behavior: 'instant' as ScrollBehavior });
+      if (r) window.scrollTo({ top: targetOf(r), behavior: 'instant' as ScrollBehavior });
     };
     ScrollTrigger.addEventListener('refresh', keep);
     addEventListener('wheel', release, { passive: true });
@@ -161,7 +212,7 @@ export function Stage({ children }: { children: ReactNode }) {
     addEventListener('hashchange', release);
     const t = window.setTimeout(release, 10000);
     return () => {
-      off(); clearTimeout(t);
+      off(); offNb(); clearTimeout(t);
       ScrollTrigger.removeEventListener('refresh', keep);
       removeEventListener('wheel', release); removeEventListener('touchmove', release); removeEventListener('hashchange', release);
     };

@@ -5,9 +5,11 @@ import { gsap, prefersReduced } from '../../lib/gsap';
 import { useMedia } from '../../lib/useMedia';
 import { SectionHead } from './SectionHead';
 import { Scene } from '../../scenes/Scene';
-import { seg, FLOW_MQ } from '../../scenes/layout';
+import { seg, FLOW_MQ, stage, SCENES, GAP } from '../../scenes/layout';
 import { useHas3d } from '../../lib/useHas3d';
 import { pageRest } from '../../desk/nbTimeline';
+import { useNbPage, nbPage, setNbPage } from '../../lib/nbStore';
+import { useOverlay } from '../../lib/useOverlay';
 
 type Item = (typeof notebook)[number];
 type Turn = { from: number; to: number; dir: 1 | -1 };
@@ -19,7 +21,7 @@ function PageText({ p, n }: { p: Item; n: number }) {
       <p className="nbk__label" data-pop><span>{String(n + 1).padStart(2, '0')}</span> · {p.client}</p>
       <h3 data-pop>{p.title}</h3>
       <p data-pop>{p.idea}</p>
-      <p className="nbk__mine" data-pop><b>Il mio lavoro</b> {p.contribution}</p>
+      <p className="nbk__mine" data-pop><b>Il mio contributo</b> {p.contribution}</p>
       <div className="nbk__colors" data-pop>
         <p className="nbk__label">Colori del logo</p>
         <ul>{p.colors.map((c) => <li key={c.hex} data-pop><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
@@ -53,95 +55,164 @@ export function Notebook() {
   const has3d = useHas3d();
   const flow = useMedia(FLOW_MQ);
   // la scena resta la stessa: cambia solo il contenuto (lo stato inerte e attivo lo gestisce lo Stage)
+  if (has3d && flow) return <NotebookFlowScene />;
   return (
     <Scene id="quaderno" label="Quaderno" className="nbk">
-      <div><SectionHead n="02" label="Quaderno" title="Lavori per clienti" sub="Identità visive e social" /></div>
-      {has3d ? (flow ? <NotebookFlow /> : <Notebook3d />) : <NotebookFlat />}
+      <div><SectionHead n="02" label="Lavori grafici" title="Il quaderno" sub="Identità visive e social per clienti" /></div>
+      {has3d ? <Notebook3d /> : <NotebookFlat />}
+    </Scene>
+  );
+}
+
+/** pagine del lettore, in fila: ogni lavoro ha le sue (ClimbCity: logo, countdown, dopo il lancio…) */
+const SHEETS = notebook.flatMap((w, wi) => w.sheets.map((sh, si) => ({ ...sh, wi, si, n: w.sheets.length })));
+const firstSheet = (wi: number) => SHEETS.findIndex((x) => x.wi === wi);
+
+/** un gesto orizzontale = una pagina; un tocco fermo = azione; lo scorrimento verticale resta alla pagina */
+function useSwipe(onStep: (d: 1 | -1) => void, onTap?: () => void) {
+  const from = useRef<{ x: number; y: number; id: number } | null>(null);
+  const moved = useRef(false);
+  return {
+    onPointerDown: (e: React.PointerEvent) => { if (e.isPrimary) { from.current = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved.current = false; } },
+    onPointerCancel: () => { from.current = null; moved.current = true; },
+    onPointerUp: (e: React.PointerEvent) => {
+      const f = from.current;
+      from.current = null;
+      if (!f || f.id !== e.pointerId) return;
+      const dx = e.clientX - f.x, dy = e.clientY - f.y;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.4 * Math.abs(dy)) { moved.current = true; onStep(dx < 0 ? 1 : -1); }
+      else if (Math.hypot(dx, dy) > 10) moved.current = true;
+    },
+    onClick: (e: React.MouseEvent) => { if (moved.current) { moved.current = false; e.preventDefault(); return; } onTap?.(); },
+  };
+}
+
+/**
+ * Telefono con la scrivania 3D. La camera resta ferma sul quaderno; scorrendo in verticale le didascalie salgono
+ * sotto il quaderno e, quando la didascalia di un lavoro raggiunge la linea di lettura, il quaderno gira alla sua
+ * pagina (una sola pagina tra due lavori vicini, anche all'indietro). In fondo l'indice dei lavori: ogni nome apre
+ * la sua prima pagina nel lettore. Un tocco sul quaderno apre il lavoro mostrato.
+ * Mentre il lettore è aperto lo scroll non cambia il lavoro scelto.
+ */
+function NotebookFlowScene() {
+  const page = useNbPage();
+  const [reader, setReader] = useState(false);
+  const [at, setAt] = useState(0);
+  const blocks = useRef<(HTMLElement | null)[]>([]);
+  const readerOpen = useRef(false);
+  readerOpen.current = reader;
+  const cur = notebook[page];
+  const open = (wi: number) => { setAt(firstSheet(wi)); setReader(true); };
+
+  useEffect(() => {
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      if (readerOpen.current || !stage.flow) return;
+      const s = seg('quaderno'), i = SCENES.findIndex((x) => x.id === 'quaderno');
+      if (!s || scrollY < s.start - innerHeight || scrollY > s.end + innerHeight) return;
+      const edge = (stage.band[i] ?? 0) + GAP, line = edge + (innerHeight - edge) * 0.5;
+      let p = 0;
+      blocks.current.forEach((b, k) => { if (b && b.getBoundingClientRect().top <= line) p = k; });
+      setNbPage(p);
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    addEventListener('scroll', on, { passive: true });
+    addEventListener('resize', on);
+    sync();
+    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+  }, []);
+  // chiuso il lettore, il quaderno torna al lavoro della posizione di scroll
+  useEffect(() => { if (!reader) dispatchEvent(new Event('scroll')); }, [reader]);
+
+  const win = (
+    <button type="button" className="nbk__swipe winhit" onClick={() => open(nbPage())} aria-label={`Apri il quaderno: ${cur.title}`}>
+      <span className="nbk__open" aria-hidden="true">Apri il quaderno <i>⤢</i></span>
+    </button>
+  );
+  return (
+    <Scene id="quaderno" label="Quaderno" className="nbk" win={win}>
+      <div><SectionHead n="02" label="Lavori grafici" title="Il quaderno" /></div>
+      {notebook.map((w, k) => (
+        <div className={`nbk__work${k === page ? ' is-cur' : ''}`} key={w.id} ref={(el) => { blocks.current[k] = el; }} data-enter={k === 0 ? '' : undefined}>
+          <p className="label"><span className="acc">{String(k + 1).padStart(2, '0')} / {String(notebook.length).padStart(2, '0')}</span></p>
+          <h3>{w.title}</h3>
+          <p className="nbk__what">{w.caption}</p>
+        </div>
+      ))}
+      <nav className="nbk__index" aria-label="Indice del quaderno">
+        <p className="label">Indice · ogni lavoro si apre dalla prima pagina</p>
+        <ol>
+          {notebook.map((w, k) => (
+            <li key={w.id}>
+              <button type="button" onClick={() => open(k)}>
+                <span className="nbk__n" aria-hidden="true">{String(k + 1).padStart(2, '0')}</span>
+                <span className="nbk__t"><b>{w.title}</b><small>{w.caption}</small></span>
+                <span className="nbk__go" aria-hidden="true">→</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <NbReader open={reader} setOpen={setReader} at={at} setAt={setAt} />
     </Scene>
   );
 }
 
 /**
- * Telefono con la scrivania 3D: nella fascia in alto la pagina del quaderno, inquadrata da vicino.
- * Le pagine si girano solo con i pulsanti (lo scroll resta libero). Un tocco sulla pagina apre il logo originale;
- * "Scopri il progetto" apre concept e palette. Chiudendo restano la pagina e il focus sul pulsante.
+ * Lettore a schermo intero: carta e spirale, una pagina alla volta, testi in HTML e immagini originali.
+ * Frecce, swipe e tasti ← → girano una pagina; i nomi dei lavori portano alla loro prima pagina.
+ * Il contatore è quello del lavoro aperto. Chiudendo si torna allo stesso punto della pagina, con il focus.
  */
-function NotebookFlow() {
-  const [page, setPage] = useState(0);
-  const [view, setView] = useState<'logo' | 'info' | null>(null);
-  const dlg = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const last = notebook.length - 1;
-  const cur = notebook[page];
-  const go = (to: number) => {
-    if (to < 0 || to > last || to === page) return;
-    setPage(to);
-    dispatchEvent(new CustomEvent('desk:nbgo', { detail: to }));
+function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: boolean) => void; at: number; setAt: (n: number) => void }) {
+  const ref = useOverlay(open, setOpen);
+  const sh = SHEETS[at] ?? SHEETS[0];
+  const w = notebook[sh.wi];
+  const go = (d: 1 | -1) => {
+    const t = at + d;
+    if (t < 0 || t >= SHEETS.length) return;
+    setAt(t);
   };
-  const show = (v: 'logo' | 'info', e: React.MouseEvent<HTMLElement>) => { opener.current = e.currentTarget; setView(v); };
-  useEffect(() => {
-    const d = dlg.current!;
-    if (view && !d.open) { d.showModal(); d.scrollTop = 0; }
-    if (!view && d.open) d.close();
-  }, [view]);
-  const onClosed = () => { setView(null); opener.current?.focus({ preventScroll: true }); };
-  const logo = cur.shots[0];
-  return (
-    <>
-      <button type="button" className="nbk__zoom" onClick={(e) => show('logo', e)} aria-label={`Ingrandisci il logo ${cur.title}`}>
-        <span aria-hidden="true">⤢</span>
-      </button>
-      <div className="nbk__cur" data-enter>
-        <p className="label" aria-live="polite"><span className="acc">{String(page + 1).padStart(2, '0')} / {String(notebook.length).padStart(2, '0')}</span> · {cur.client}</p>
-        <h3>{cur.title}</h3>
-        <p className="nbk__what">{cur.contribution.replace(/\.$/, '')}</p>
+  const swipe = useSwipe(go);
+  const onKey = (e: React.KeyboardEvent) => {
+    if ((e.target as Element).closest?.('.nbr__works')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  };
+  const img = sh.shot !== undefined ? w.shots[sh.shot] : null;
+  return createPortal(
+    <dialog className="nbr" ref={ref} aria-labelledby="nbr-h" onKeyDown={onKey}>
+      <div className="nbr__bar">
+        <span className="label acc">Il quaderno</span>
+        <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setOpen(false)}>Chiudi <span aria-hidden="true">✕</span></button>
       </div>
-      <div className="nbk__ctl" data-enter>
-        <button type="button" className="btn btn--ghost" onClick={() => go(page - 1)} aria-disabled={page === 0} aria-label={page > 0 ? `Pagina precedente: ${notebook[page - 1].title}` : 'Pagina precedente'}>
-          <span aria-hidden="true">←</span> Precedente
-        </button>
-        <p className="label" aria-hidden="true"><span className="acc">Pagina {page + 1} di {notebook.length}</span> · {cur.title}</p>
-        <button type="button" className="btn btn--ghost" onClick={() => go(page + 1)} aria-disabled={page === last} aria-label={page < last ? `Pagina successiva: ${notebook[page + 1].title}` : 'Pagina successiva'}>
-          Successivo <span aria-hidden="true">→</span>
-        </button>
+      {notebook.length > 1 && (
+        <div className="nbr__works" role="group" aria-label="Vai a un lavoro">
+          {notebook.map((x, k) => (
+            <button key={x.id} type="button" aria-pressed={k === sh.wi} onClick={() => setAt(firstSheet(k))}>{x.title}</button>
+          ))}
+        </div>
+      )}
+      <div className="nbr__paper" {...swipe}>
+        <i className="nbr__rings" aria-hidden="true" />
+        <div className="nbr__page" key={at}>
+          <p className="nbr__client">{w.client}</p>
+          <h2 id="nbr-h">{w.title}</h2>
+          <h3>{sh.title}</h3>
+          {img && <img className="nbr__img" src={img.src} alt={img.alt} width={img.w} height={img.h} decoding="async" />}
+          {sh.palette && (
+            <ul className="nbr__palette">{w.colors.map((c) => <li key={c.hex}><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
+          )}
+          <p>{sh.text}</p>
+          {sh.si === 0 && <p className="nbr__mine"><b>Il mio contributo</b> {w.contribution}</p>}
+        </div>
       </div>
-      <p className="nbk__acts" data-enter>
-        <button type="button" className="btn btn--fill" onClick={(e) => show('info', e)}>Scopri il progetto</button>
-        <button type="button" className="btn" onClick={(e) => show('logo', e)}>Ingrandisci il logo</button>
-      </p>
-      {createPortal(
-        <dialog className="zdlg" ref={dlg} aria-labelledby="nbk-dlg-h" onClose={onClosed} onClick={(e) => { if (e.target === dlg.current) setView(null); }}>
-          <div className="zdlg__bar">
-            <span className="label acc">Quaderno · {String(page + 1).padStart(2, '0')} / {String(notebook.length).padStart(2, '0')}</span>
-            <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setView(null)}>Chiudi <span aria-hidden="true">✕</span></button>
-          </div>
-          <div className="zdlg__body">
-            {view === 'logo' && (
-              <>
-                <h2 id="nbk-dlg-h" className="sr">Logo {cur.title}</h2>
-                <img className="zdlg__img" src={logo.src} alt={logo.alt} width={logo.w} height={logo.h} />
-                <p className="label zdlg__hint">File originale · {cur.title}</p>
-              </>
-            )}
-            {view === 'info' && (
-              <>
-                <p className="label">{cur.client}</p>
-                <h2 id="nbk-dlg-h">{cur.title}</h2>
-                <p><b className="label acc">Il concept</b><br />{cur.idea}</p>
-                <p><b className="label acc">Il mio lavoro</b><br />{cur.contribution}</p>
-                <div className="nbk__colors">
-                  <p className="label">Palette del logo</p>
-                  <ul>{cur.colors.map((c) => <li key={c.hex}><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
-                </div>
-                <div className="zdlg__shots">
-                  {cur.shots.map((sh) => <img key={sh.src} src={sh.src} alt={sh.alt} width={sh.w} height={sh.h} loading="lazy" decoding="async" />)}
-                </div>
-              </>
-            )}
-          </div>
-        </dialog>, document.body)}
-    </>
-  );
+      <div className="nbr__nav">
+        <button type="button" className="nbk__arrow" onClick={() => go(-1)} aria-disabled={at === 0} aria-label="Pagina precedente"><span aria-hidden="true">←</span></button>
+        <p className="label" aria-live="polite">{w.title} · pagina {sh.si + 1} di {sh.n}</p>
+        <button type="button" className="nbk__arrow" onClick={() => go(1)} aria-disabled={at === SHEETS.length - 1} aria-label="Pagina successiva"><span aria-hidden="true">→</span></button>
+      </div>
+    </dialog>, document.body);
 }
 
 function Notebook3d() {

@@ -57,7 +57,7 @@ export function Hero() {
         <div className="hero__dots" aria-hidden="true" />
 
         <div className="hero__copy" ref={copy}>
-          <p className="label"><span className="acc">■</span> {person.city} · Portfolio {person.year}</p>
+          <p className="label"><span className="acc">■</span> {person.city} · Portfolio</p>
           <h1 id="hero-title" className="hero__name" tabIndex={-1} data-scene-title>
             <span>{person.first}</span> <span>{person.last}</span>
           </h1>

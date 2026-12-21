@@ -76,7 +76,7 @@ export interface World {
   vcr: { group: THREE.Group; led: THREE.MeshStandardMaterial; display: THREE.MeshBasicMaterial; flap: THREE.Mesh; slot: THREE.Vector3 };
   cassette: THREE.Mesh;
   cassetteRest: { pos: THREE.Vector3; rot: THREE.Euler };
-  monitor: { group: THREE.Group; painter: T.MonitorScreen; screenTex: THREE.CanvasTexture };
+  monitor: { group: THREE.Group; screen: THREE.Mesh; painter: T.MonitorScreen; screenTex: THREE.CanvasTexture; glow: THREE.PointLight };
   folder: THREE.Mesh;
   notebook: { group: THREE.Group; leaves: Leaf[]; hinge: THREE.Vector3 };
   dvds: { id: string; mesh: THREE.Group; rest: { pos: THREE.Vector3; rot: THREE.Euler } }[];
@@ -218,12 +218,16 @@ export function buildWorld(mobile: boolean): World {
   const mBezel = new THREE.Mesh(rbox(34, 26.5, 1, 1.4), std('#0B0F10', 0.4));
   mBezel.position.set(0, 22.5, 12.2);
   const mPainter = new T.MonitorScreen();
-  mPainter.draw(0);
+  const OFF: T.MonitorState = { power: 0, bar: 0, barIn: 0, found: 0, reveal: 0, tool: 0 };
+  mPainter.draw(OFF);
   const mTex = tex(mPainter.canvas);
   const mScreen = new THREE.Mesh(crtGlass(30.5, 23, 0.9), new THREE.MeshBasicMaterial({ map: mTex, toneMapped: false }));
   mScreen.position.set(0, 22.5, 12.6);
-  void T.loadFonts().then(() => { mPainter.draw(0); mTex.needsUpdate = true; });
-  monitor.add(mFront, mBack, mBase, mBezel, mScreen);
+  void T.loadFonts().then(() => { mPainter.draw(OFF); mTex.needsUpdate = true; });
+  // bagliore verde dell'accensione
+  const mGlow = new THREE.PointLight('#7BE08A', 0, 70, 2);
+  mGlow.position.set(0, 22, 26);
+  monitor.add(mFront, mBack, mBase, mBezel, mScreen, mGlow);
   scene.add(monitor);
 
   const kb = new THREE.Group();
@@ -488,7 +492,7 @@ export function buildWorld(mobile: boolean): World {
     tv: { group: tv, screen, screenTex, painter, glow },
     vcr: { group: vcr, led: ledMat, display: displayMat, flap, slot: new THREE.Vector3(-68, 6, -8.5) },
     cassette, cassetteRest,
-    monitor: { group: monitor, painter: mPainter, screenTex: mTex },
+    monitor: { group: monitor, screen: mScreen, painter: mPainter, screenTex: mTex, glow: mGlow },
     folder,
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea,

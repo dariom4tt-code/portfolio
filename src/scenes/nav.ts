@@ -1,6 +1,6 @@
 import { gsap, prefersReduced } from '../lib/gsap';
 import { projects } from '../data/site';
-import { seg, stage, sceneAt } from './layout';
+import { seg, stage, sceneAt, GAP } from './layout';
 
 /*
  * Navigazione tra le scene: menu, anchor, Indietro/Avanti e link diretti passano tutti da qui.
@@ -15,6 +15,23 @@ const listeners = new Set<Listener>();
 export function onProjectRequest(fn: Listener) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 const requestProject = (id: string | null) => listeners.forEach((fn) => fn(id));
 
+/*
+ * Finestre sopra la pagina (lettore del quaderno, video, bacheca): ognuna aggiunge una voce alla cronologia,
+ * così Indietro la chiude senza spostare la pagina. Chiudendola con il pulsante o con Escape si toglie la voce.
+ */
+let overlay: (() => void) | null = null;
+let skipPop = 0;
+export function openOverlay(close: () => void) {
+  overlay = close;
+  history.pushState({ ov: 1 }, '', location.href);
+}
+/** la finestra si è chiusa da sola (pulsante, Escape): si toglie la sua voce dalla cronologia */
+export function closeOverlay() {
+  if (!overlay) return;
+  overlay = null;
+  if (history.state?.ov) { skipPop++; history.back(); }
+}
+
 let travel: gsap.core.Tween | null = null;
 const osd = () => document.getElementById('ff-osd');
 
@@ -27,6 +44,17 @@ export function resolve(hash: string): { scene: string; project: string | null }
   return null;
 }
 
+/** dove arriva la pagina per una destinazione: inizio della scena; sul telefono il progetto scelto sta sulla
+ *  linea di lettura sotto il DVD (la riga attiva segue lo scroll) */
+export function targetOf(r: { scene: string; project: string | null }) {
+  const start = seg(r.scene).start + 1;
+  if (!r.project || !stage.flow) return start;
+  const sg = seg('progetti'), rows = [...document.querySelectorAll<HTMLElement>('#progetti .pindex__row')];
+  const k = rows.findIndex((a) => a.getAttribute('href') === `#${r.project}`);
+  if (k <= 0) return start;
+  return Math.min(sg.end, Math.max(start, Math.round(rows[k].getBoundingClientRect().top + scrollY - (stage.band[sg.index] + GAP + 10))));
+}
+
 function focusScene(id: string) {
   const h = document.querySelector<HTMLElement>(`#${CSS.escape(id)} [data-scene-title]`);
   h?.focus({ preventScroll: true });
@@ -35,7 +63,12 @@ function focusScene(id: string) {
 export function navigate(hash: string, opts: { instant?: boolean; push?: boolean; focus?: boolean } = {}) {
   const r = resolve(hash);
   if (!r) return false;
-  if (opts.push) history.pushState(null, '', r.scene === 'top' && !r.project ? location.pathname : `#${r.project ?? r.scene}`);
+  // un link dentro una finestra aperta: la finestra si chiude e la sua voce di cronologia diventa la destinazione
+  let replace = false;
+  if (overlay) { const close = overlay; overlay = null; close(); replace = !!history.state?.ov; }
+  const url = r.scene === 'top' && !r.project ? location.pathname : `#${r.project ?? r.scene}`;
+  if (replace) history.replaceState(null, '', url);
+  else if (opts.push) history.pushState(null, '', url);
   if (!r.project) requestProject(null);
 
   const arrive = () => {
@@ -49,7 +82,7 @@ export function navigate(hash: string, opts: { instant?: boolean; push?: boolean
     return true;
   }
 
-  const target = seg(r.scene).start + 1;
+  const target = targetOf(r);
   travel?.kill();
   const from = sceneAt(scrollY);
   const to = seg(r.scene).index;
@@ -86,7 +119,14 @@ export function installLinkHandling() {
     e.preventDefault();
     navigate(href, { push: true, focus: true });
   };
-  const onPop = () => navigate(location.hash, { focus: false });
+  const onPop = () => {
+    if (skipPop) { skipPop--; return; }
+    // Indietro con una finestra aperta: si chiude solo la finestra
+    if (overlay) { const close = overlay; overlay = null; close(); return; }
+    // Avanti verso la voce di una finestra già chiusa: niente da fare
+    if (history.state?.ov) return;
+    navigate(location.hash, { focus: false });
+  };
   document.addEventListener('click', onClick);
   addEventListener('popstate', onPop);
   return () => { document.removeEventListener('click', onClick); removeEventListener('popstate', onPop); };

@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { projects, statusLabel, type Project } from '../../data/site';
+import { projects, statusLabel, deliveredLabel, type Project } from '../../data/site';
 import { gsap, useGSAP, MQ, prefersReduced } from '../../lib/gsap';
 import { Scene } from '../../scenes/Scene';
-import { seg } from '../../scenes/layout';
+import { seg, stage, SCENES, GAP } from '../../scenes/layout';
 import { navigate, onProjectRequest } from '../../scenes/nav';
 import { SectionHead } from './SectionHead';
 import { ProjectCase } from './ProjectCase';
@@ -15,11 +15,10 @@ const featured = projects.filter((p) => p.featured);
 const others = projects.filter((p) => !p.featured);
 const order = [...featured, ...others];
 
-/** frase sul contributo: personale solo se confermata, altrimenti dichiarata come lavoro del gruppo/progetto */
+/** frase sul contributo: personale solo se confermata, altrimenti il lavoro del gruppo o del progetto */
 function contributionLine(p: Project): { label: string; text: string } {
   if (p.contribution) return { label: 'Il mio contributo', text: p.contribution };
-  if (p.team === 'gruppo' || p.team === 'coppia') return { label: `Realizzato dal gruppo · ${p.teamNote}`, text: p.delivered };
-  return { label: 'Realizzato nel progetto', text: p.delivered };
+  return { label: p.teamNote ? `${deliveredLabel(p)} · ${p.teamNote}` : deliveredLabel(p), text: p.delivered };
 }
 
 /** copertina disegnata (stessa della custodia 3D), mostrata quando la scrivania 3D non c'è */
@@ -68,6 +67,42 @@ export function Projects() {
   // la custodia 3D scelta esce dalla pila e si gira verso la camera
   useEffect(() => { dispatchEvent(new CustomEvent('desk:dvd', { detail: sel })); }, [sel]);
 
+  /*
+   * Telefono: la custodia attiva sta nella fascia in alto, le righe scorrono sotto (ritagliate al bordo della fascia).
+   * La riga attiva è la prima ancora visibile sotto il DVD (linea di lettura): all'inizio la prima, in fondo l'ultima.
+   * Con un caso aperto lo scroll non cambia la scelta.
+   */
+  const openRef = useRef(open);
+  openRef.current = open;
+  const edge = () => (stage.band[SCENES.findIndex((x) => x.id === 'progetti')] ?? 0) + GAP;
+  useEffect(() => {
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      if (!stage.flow || openRef.current) return;
+      const s = seg('progetti');
+      if (!s || scrollY < s.start - innerHeight || scrollY > s.end + innerHeight) return;
+      const rows = root.current?.querySelectorAll<HTMLElement>('.pindex__row');
+      if (!rows?.length) return;
+      const line = edge() + 28;
+      let k = rows.length - 1;
+      for (let j = 0; j < rows.length; j++) if (rows[j].getBoundingClientRect().bottom > line) { k = j; break; }
+      setSel(order[k].id);
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    addEventListener('scroll', on, { passive: true });
+    addEventListener('resize', on);
+    sync();
+    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+  }, []);
+  // focus da tastiera su una riga: la riga va sulla linea di lettura, sotto il DVD (mai nascosta dal ritaglio)
+  const onRowFocus = (id: string, e: React.FocusEvent<HTMLElement>) => {
+    setSel(id);
+    if (!stage.flow) return;
+    const r = e.currentTarget.getBoundingClientRect(), top = edge() + 10;
+    if (r.top < top || r.bottom > innerHeight - 8) window.scrollBy({ top: r.top - top, behavior: 'instant' as ScrollBehavior });
+  };
+
   // testo e copertina cambiano insieme
   useLayoutEffect(() => {
     if (prevSel.current === sel) return;
@@ -101,8 +136,11 @@ export function Projects() {
 
   const onClosed = () => {
     document.documentElement.classList.remove('is-locked');
-    const back = opener.current && document.contains(opener.current) && !opener.current.closest('[inert]')
-      ? opener.current : root.current?.querySelector<HTMLElement>('.pinfo__open');
+    // il focus torna a chi ha aperto il caso; altrimenti al comando visibile del progetto (riga dell'indice o "Apri il caso")
+    const visible = (el: HTMLElement | null | undefined) => !!el && el.getClientRects().length > 0;
+    const row = root.current?.querySelector<HTMLElement>(`.pindex a[href="#${CSS.escape(sel)}"]`);
+    const back = opener.current && document.contains(opener.current) && !opener.current.closest('[inert]') && visible(opener.current)
+      ? opener.current : visible(row) ? row : root.current?.querySelector<HTMLElement>('.pinfo__open');
     back?.focus({ preventScroll: true });
     setOpen(null);
   };
@@ -139,10 +177,25 @@ export function Projects() {
     <Scene id="progetti" label="Progetti" className="shelf" ref={root}>
       <SectionHead n="04" label="Progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
 
+      {/* telefono: indice verticale, una riga per progetto; un tocco apre il caso (il DVD scelto resta nella stanza) */}
+      <ol className="pindex" aria-label="Progetti di marketing" data-enter>
+        {order.map((x) => (
+          <li key={x.id}>
+            <a className={`pindex__row${x.id === sel ? ' is-sel' : ''}`} href={`#${x.id}`} aria-current={x.id === sel ? 'true' : undefined}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(x.id); }} onPointerDown={() => setSel(x.id)} onFocus={(e) => onRowFocus(x.id, e)}>
+              <span className="pindex__n" aria-hidden="true">{pad(projects.indexOf(x) + 1)}</span>
+              <span className="pindex__t"><b>{x.title}</b><small>{x.skill}</small></span>
+              <span className="pindex__go" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+
       <div className="shelf__top">
         <div className="pinfo" ref={info} role="tabpanel" id="shelf-panel" aria-labelledby={sel} data-enter>
           <p className="label"><span className="acc">{pad(n)}</span> / {p.kind} · {p.year}</p>
           <h3>{p.title}</h3>
+          <p className="pinfo__skill">{p.skill}</p>
           <ul className="tags" aria-label="Tipo di lavoro">
             <li>{p.context}</li>
             {p.teamNote && <li>{p.teamNote}</li>}
