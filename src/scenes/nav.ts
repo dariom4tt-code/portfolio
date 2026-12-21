@@ -15,6 +15,23 @@ const listeners = new Set<Listener>();
 export function onProjectRequest(fn: Listener) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 const requestProject = (id: string | null) => listeners.forEach((fn) => fn(id));
 
+/*
+ * Finestre sopra la pagina (lettore del quaderno, video, bacheca): ognuna aggiunge una voce alla cronologia,
+ * così Indietro la chiude senza spostare la pagina. Chiudendola con il pulsante o con Escape si toglie la voce.
+ */
+let overlay: (() => void) | null = null;
+let skipPop = 0;
+export function openOverlay(close: () => void) {
+  overlay = close;
+  history.pushState({ ov: 1 }, '', location.href);
+}
+/** la finestra si è chiusa da sola (pulsante, Escape): si toglie la sua voce dalla cronologia */
+export function closeOverlay() {
+  if (!overlay) return;
+  overlay = null;
+  if (history.state?.ov) { skipPop++; history.back(); }
+}
+
 let travel: gsap.core.Tween | null = null;
 const osd = () => document.getElementById('ff-osd');
 
@@ -35,7 +52,12 @@ function focusScene(id: string) {
 export function navigate(hash: string, opts: { instant?: boolean; push?: boolean; focus?: boolean } = {}) {
   const r = resolve(hash);
   if (!r) return false;
-  if (opts.push) history.pushState(null, '', r.scene === 'top' && !r.project ? location.pathname : `#${r.project ?? r.scene}`);
+  // un link dentro una finestra aperta: la finestra si chiude e la sua voce di cronologia diventa la destinazione
+  let replace = false;
+  if (overlay) { const close = overlay; overlay = null; close(); replace = !!history.state?.ov; }
+  const url = r.scene === 'top' && !r.project ? location.pathname : `#${r.project ?? r.scene}`;
+  if (replace) history.replaceState(null, '', url);
+  else if (opts.push) history.pushState(null, '', url);
   if (!r.project) requestProject(null);
 
   const arrive = () => {
@@ -86,7 +108,14 @@ export function installLinkHandling() {
     e.preventDefault();
     navigate(href, { push: true, focus: true });
   };
-  const onPop = () => navigate(location.hash, { focus: false });
+  const onPop = () => {
+    if (skipPop) { skipPop--; return; }
+    // Indietro con una finestra aperta: si chiude solo la finestra
+    if (overlay) { const close = overlay; overlay = null; close(); return; }
+    // Avanti verso la voce di una finestra già chiusa: niente da fare
+    if (history.state?.ov) return;
+    navigate(location.hash, { focus: false });
+  };
   document.addEventListener('click', onClick);
   addEventListener('popstate', onPop);
   return () => { document.removeEventListener('click', onClick); removeEventListener('popstate', onPop); };

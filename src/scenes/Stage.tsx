@@ -3,6 +3,7 @@ import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap';
 import { stage, computeLayout, sceneAt, SCENES, seg } from './layout';
 import { installLinkHandling, navigate, resolve } from './nav';
 import { DeskCanvas } from '../desk/DeskCanvas';
+import { installNbLinks } from '../lib/nbStore';
 
 /**
  * Lo stage: una pellicola alta (scroll nativo) e una scena fissa sopra. GSAP legge lo scroll e anima;
@@ -144,6 +145,7 @@ export function Stage({ children }: { children: ReactNode }) {
   // link interni, Indietro/Avanti, link diretto all'apertura
   useEffect(() => {
     const off = installLinkHandling();
+    const offNb = installNbLinks();
     const first = () => { if (location.hash) navigate(location.hash, { instant: true }); };
     first();
     document.fonts?.ready.then(() => { ScrollTrigger.refresh(); first(); });
@@ -161,7 +163,7 @@ export function Stage({ children }: { children: ReactNode }) {
     addEventListener('hashchange', release);
     const t = window.setTimeout(release, 10000);
     return () => {
-      off(); clearTimeout(t);
+      off(); offNb(); clearTimeout(t);
       ScrollTrigger.removeEventListener('refresh', keep);
       removeEventListener('wheel', release); removeEventListener('touchmove', release); removeEventListener('hashchange', release);
     };

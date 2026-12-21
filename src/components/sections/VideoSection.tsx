@@ -6,6 +6,8 @@ import { SectionHead } from './SectionHead';
 import { Scene } from '../../scenes/Scene';
 import { seg, FLOW_MQ } from '../../scenes/layout';
 import { useMedia } from '../../lib/useMedia';
+import { useOverlay } from '../../lib/useOverlay';
+import { createPortal } from 'react-dom';
 
 /**
  * Video: la TV e il videoregistratore sono sulla scrivania 3D. Scorrendo, la cassetta «Forma & Colore»
@@ -21,22 +23,23 @@ export function VideoSection() {
 }
 
 /** stato del player YouTube (dagli eventi del player, non dal clic): -1 non avviato, 0 finito, 1 in corsa, 2 pausa, 3 buffer, 5 pronto */
-type Yt = 'off' | 'loading' | 'playing' | 'paused' | 'ended';
+type Yt = 'loading' | 'playing' | 'paused' | 'ended';
 
 /**
- * Telefono con la scrivania 3D: la TV è nella fascia visiva in alto, il player 16:9 si apre nella colonna del testo,
- * largo quanto la colonna, con i comandi e lo schermo intero di YouTube. "Guarda", "Pausa" e "Ferma" seguono lo stato
- * che il player comunica: finché il player non dice che sta andando, il testo non dichiara la riproduzione
- * (sul telefono l'avvio automatico può essere bloccato: allora si tocca ▶ nel player).
+ * Telefono con la scrivania 3D: un solo player. Play sulla TV (o "Guarda il video") apre il video 16:9 in
+ * sovraimpressione, che si allarga dallo schermo del televisore. Comandi nativi di YouTube; chiudendo
+ * (pulsante, Escape, Indietro) il player si smonta, l'audio si ferma e la pagina resta dov'era.
+ * Lo stato scritto segue gli eventi del player: finché non dice che sta andando, non si dichiara la riproduzione.
  */
 function VideoFlow() {
   const v = videos[0];
-  const [yt, setYt] = useState<Yt>('off');
+  const [open, setOpen] = useState(false);
+  const [yt, setYt] = useState<Yt>('loading');
   const [tvOn, setTvOn] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const dlg = useOverlay(open, setOpen);
 
-  const send = (func: string) => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
@@ -48,53 +51,70 @@ function VideoFlow() {
       else if (st === 2) setYt('paused');
       else if (st === 0) setYt('ended');
     };
-    const onScene = (e: Event) => { if ((e as CustomEvent<string>).detail !== 'video') setYt('off'); };
     const onTv = (e: Event) => setTvOn((e as CustomEvent<boolean>).detail);
     addEventListener('message', onMsg);
-    addEventListener('scenechange', onScene);
     addEventListener('desk:tv', onTv);
-    return () => { removeEventListener('message', onMsg); removeEventListener('scenechange', onScene); removeEventListener('desk:tv', onTv); };
+    return () => { removeEventListener('message', onMsg); removeEventListener('desk:tv', onTv); };
   }, []);
   // la TV 3D mostra la riproduzione solo quando il player la conferma
-  useEffect(() => { document.querySelector('.tvscreen')?.classList.toggle('is-playing', yt === 'playing'); }, [yt]);
+  useEffect(() => { document.querySelector('.tvscreen')?.classList.toggle('is-playing', open && yt === 'playing'); }, [open, yt]);
 
   const watch = () => {
-    if (yt === 'off') setYt('loading');
-    else send('playVideo');
+    setYt('loading');
+    setOpen(true);
+    // il riquadro si allarga dallo schermo del televisore
+    const tv = document.querySelector<HTMLElement>('.tvscreen');
+    requestAnimationFrame(() => {
+      const b = box.current;
+      if (!b || !tv || tv.style.visibility === 'hidden' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const a = tv.getBoundingClientRect(), z = b.getBoundingClientRect();
+      if (!a.width || !z.width) return;
+      b.style.transformOrigin = '0 0';
+      b.animate([
+        { transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width}, ${a.height / z.height})`, opacity: 0.4 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    });
   };
-  const fromTv = () => { watch(); requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); };
-  // il player si iscrive agli eventi appena caricato
   const onLoad = () => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'vhs', channel: 'widget' }), '*');
   const origin = typeof location !== 'undefined' ? encodeURIComponent(location.origin) : '';
-  const msg = { off: '', loading: 'Caricamento del player. Se il video non parte da solo, tocca ▶ nel player.', playing: 'In riproduzione.', paused: 'In pausa.', ended: 'Video finito.' }[yt];
+  const msg = { loading: 'Caricamento del player. Se il video non parte da solo, tocca ▶ nel player.', playing: 'In riproduzione.', paused: 'In pausa.', ended: 'Video finito.' }[yt];
 
   return (
     <Scene id="video" label="Video" className="vid">
       <div className="vid__copy">
         <SectionHead n="03" label="Video · VHS 01" title={v.title} sub={v.subtitle} />
         {v.role && <p className="label acc">{v.role}</p>}
-        {yt !== 'off' && (
-          <div className="vplayer" ref={box}>
-            <iframe ref={frame} onLoad={onLoad} src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`}
-              title={`${v.title} · ${v.subtitle}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-          </div>
-        )}
         <p className="vid__actions" data-enter>
-          {(yt === 'off' || yt === 'paused' || yt === 'ended') && (
-            <button type="button" className="btn btn--fill" onClick={watch}><span aria-hidden="true">▶</span> {yt === 'paused' ? 'Riprendi' : yt === 'ended' ? 'Guarda di nuovo' : 'Guarda il video'}</button>
-          )}
-          {yt === 'playing' && <button type="button" className="btn btn--fill" onClick={() => send('pauseVideo')}><span aria-hidden="true">❚❚</span> Pausa</button>}
-          {yt !== 'off' && <button type="button" className="btn" onClick={() => setYt('off')}><span aria-hidden="true">■</span> Ferma</button>}
+          <button type="button" className="btn btn--fill" onClick={watch}><span aria-hidden="true">▶</span> Guarda il video</button>
           <a className="btn btn--ghost" href={v.url} target="_blank" rel="noopener">Apri su YouTube <span aria-hidden="true">↗</span></a>
         </p>
-        <p className="vid__state" aria-live="polite">{msg}</p>
       </div>
-      {/* schermo della TV nella fascia visiva: Play apre il player qui sotto */}
+      {/* schermo della TV nella finestra in alto: Play apre il player */}
       <div className="tvscreen">
-        <button type="button" className="tvscreen__play" onClick={fromTv} tabIndex={tvOn ? 0 : -1} aria-label={`Riproduci ${v.title}`}>
+        <button type="button" className="tvscreen__play" onClick={watch} tabIndex={tvOn ? 0 : -1} aria-label={`Riproduci ${v.title}`}>
           <span aria-hidden="true">▶</span> Play
         </button>
       </div>
+      {createPortal(
+        <dialog className="vdlg" ref={dlg} aria-labelledby="vdlg-h">
+          <div className="vdlg__in">
+            <div className="vdlg__bar">
+              <h2 id="vdlg-h" className="label acc">{v.title} · {v.subtitle}</h2>
+              <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setOpen(false)}>Chiudi <span aria-hidden="true">✕</span></button>
+            </div>
+            <div className="vplayer" ref={box}>
+              {open && (
+                <iframe ref={frame} onLoad={onLoad} src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`}
+                  title={`${v.title} · ${v.subtitle}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+              )}
+            </div>
+            <p className="vdlg__foot">
+              <span className="vid__state" aria-live="polite">{msg}</span>
+              <a className="btn btn--ghost" href={v.url} target="_blank" rel="noopener">Apri su YouTube <span aria-hidden="true">↗</span></a>
+            </p>
+          </div>
+        </dialog>, document.body)}
     </Scene>
   );
 }

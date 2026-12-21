@@ -90,8 +90,17 @@ export const profile = {
   ],
 };
 
+/**
+ * Pagine del lettore del quaderno (telefono): una alla volta, solo materiali disponibili.
+ * shot: indice dell'immagine del lavoro; palette: i colori del logo; senza shot né palette, solo testo.
+ */
+export interface NbSheet { title: string; text: string; shot?: number; palette?: true }
+
 /** Colori campionati dai file dei loghi (non inventati). */
-export const notebook = [
+export const notebook: {
+  id: string; title: string; client: string; idea: string; contribution: string;
+  colors: { hex: string; name: string }[]; shots: Shot[]; sheets: NbSheet[];
+}[] = [
   {
     id: 'climbcity', title: 'ClimbCity', client: 'Cliente · palestra di arrampicata a Nola',
     idea: 'Brand e social per la prima palestra di arrampicata indoor della città. «La tua sfida è già in città.»',
@@ -102,6 +111,11 @@ export const notebook = [
       { src: '/img/p/cc-pre-20.jpg', alt: 'Post social ClimbCity prima del lancio', w: 400, h: 500 },
       { src: '/img/p/cc-post-2.jpg', alt: 'Post social ClimbCity dopo il lancio', w: 400, h: 500 },
     ],
+    sheets: [
+      { title: 'Il logo', text: 'Due C che disegnano la montagna.', shot: 0 },
+      { title: 'Countdown di apertura', text: 'I post prima dell’apertura della palestra.', shot: 1 },
+      { title: 'Dopo il lancio', text: 'I post dopo l’apertura.', shot: 2 },
+    ],
   },
   {
     id: 'gelavi', title: 'Gelavì', client: 'Cliente · gelateria',
@@ -109,6 +123,11 @@ export const notebook = [
     contribution: 'Logo e identità visiva.',
     colors: [{ hex: '#D2A779', name: 'Sabbia' }, { hex: '#F27E81', name: 'Rosa' }, { hex: '#FFFFFF', name: 'Bianco' }],
     shots: [{ src: '/img/p/gelavi-logo.jpg', alt: 'Logo Gelavì', w: 1000, h: 866 }],
+    sheets: [
+      { title: 'Il logo', text: 'Logo e identità visiva della gelateria.', shot: 0 },
+      { title: 'Obiettivo', text: "Raccontare l'anima artigianale della gelateria: eleganza e genuinità." },
+      { title: 'Palette', text: 'I colori del logo.', palette: true },
+    ],
   },
 ];
 

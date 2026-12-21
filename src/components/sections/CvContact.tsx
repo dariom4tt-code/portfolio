@@ -4,6 +4,7 @@ import { tools, cv, documents, person, profile } from '../../data/site';
 import { spots, BOARD } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
 import { useHas3d, useFlat } from '../../lib/useHas3d';
+import { useOverlay } from '../../lib/useOverlay';
 import { SectionHead } from './SectionHead';
 
 /**
@@ -77,58 +78,140 @@ function FlatBoard() {
 }
 
 /**
+ * Vista ingrandibile della bacheca: due dita (o + e −, o doppio tocco) per ingrandire, un dito per spostarsi.
+ * Le zone cliccabili si attivano solo qui, con un tocco fermo; trascinando non si apre nulla.
+ */
+function ZoomView({ src }: { src: string | null }) {
+  const vp = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const st = useRef({ s: 1, x: 0, y: 0 });
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{ d: number; s: number; moved: boolean; lx: number; ly: number } | null>(null);
+  const dragged = useRef(false);
+  const [scale, setScale] = useState(1);
+  const ratio = BOARD.h / BOARD.w;
+
+  const apply = () => {
+    const v = vp.current, el = inner.current;
+    if (!v || !el) return;
+    const W = v.clientWidth, H = v.clientHeight, t = st.current;
+    const cw = W * t.s, ch = W * ratio * t.s;
+    t.x = cw <= W ? (W - cw) / 2 : Math.min(0, Math.max(W - cw, t.x));
+    t.y = ch <= H ? (H - ch) / 2 : Math.min(0, Math.max(H - ch, t.y));
+    el.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.s})`;
+    setScale(t.s);
+  };
+  const zoomAt = (ns: number, cx?: number, cy?: number) => {
+    const v = vp.current;
+    if (!v) return;
+    const t = st.current, n = Math.min(4, Math.max(1, ns));
+    const px = cx ?? v.clientWidth / 2, py = cy ?? v.clientHeight / 2;
+    t.x = px - (px - t.x) * (n / t.s); t.y = py - (py - t.y) * (n / t.s); t.s = n;
+    apply();
+  };
+  useEffect(() => {
+    apply();
+    const v = vp.current;
+    if (!v) return;
+    const ro = new ResizeObserver(apply);
+    ro.observe(v);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const local = (e: React.PointerEvent) => { const r = vp.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const onDown = (e: React.PointerEvent) => {
+    pts.current.set(e.pointerId, local(e));
+    const p = [...pts.current.values()];
+    dragged.current = false;
+    gesture.current = { d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, s: st.current.s, moved: false, lx: p[0].x, ly: p[0].y };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!pts.current.has(e.pointerId) || !gesture.current) return;
+    const before = pts.current.get(e.pointerId)!, now = local(e);
+    pts.current.set(e.pointerId, now);
+    const g = gesture.current, p = [...pts.current.values()];
+    if (p.length > 1) {
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (!g.d) g.d = d;
+      dragged.current = true;
+      zoomAt(g.s * (d / g.d), (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2);
+      return;
+    }
+    if (!g.moved && Math.hypot(now.x - g.lx, now.y - g.ly) < 6) return;
+    if (!g.moved) { g.moved = true; dragged.current = true; vp.current?.setPointerCapture(e.pointerId); }
+    st.current.x += now.x - before.x; st.current.y += now.y - before.y;
+    apply();
+  };
+  const onUp = (e: React.PointerEvent) => {
+    pts.current.delete(e.pointerId);
+    if (pts.current.size === 0) gesture.current = null;
+    else { const p = [...pts.current.values()][0]; gesture.current = { d: 0, s: st.current.s, moved: true, lx: p.x, ly: p.y }; }
+  };
+  const lastTap = useRef(0);
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (dragged.current) { e.preventDefault(); e.stopPropagation(); dragged.current = false; return; }
+    if ((e.target as Element).closest('a')) return;
+    // doppio tocco: ingrandisce lì, o torna alla vista intera
+    const now = performance.now();
+    if (now - lastTap.current < 320) { const r = vp.current!.getBoundingClientRect(); zoomAt(st.current.s > 1.2 ? 1 : 2.4, e.clientX - r.left, e.clientY - r.top); lastTap.current = 0; }
+    else lastTap.current = now;
+  };
+  return (
+    <>
+      <div className="zv" ref={vp} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClickCapture={onClickCapture}>
+        <div className="zv__in" ref={inner}>
+          {src ? <img className="zdlg__img zdlg__img--board" src={src} alt="Bacheca dell'indagine: chi c'è dietro i progetti, con i lavori collegati da fili rossi" width={BOARD.w} height={BOARD.h} draggable={false} />
+            : <div className="bflat__ph" style={{ aspectRatio: `${BOARD.w}/${BOARD.h}` }} />}
+          <BoardSpots />
+        </div>
+      </div>
+      <div className="zv__ctl">
+        <button type="button" className="nbk__arrow" onClick={() => zoomAt(st.current.s / 1.5)} disabled={scale <= 1} aria-label="Riduci"><span aria-hidden="true">−</span></button>
+        <button type="button" className="btn btn--ghost" onClick={() => zoomAt(1)} disabled={scale <= 1}>Vista intera</button>
+        <button type="button" className="nbk__arrow" onClick={() => zoomAt(st.current.s * 1.5)} disabled={scale >= 4} aria-label="Ingrandisci"><span aria-hidden="true">+</span></button>
+      </div>
+    </>
+  );
+}
+
+/**
  * Finale: la bacheca dell'indagine sul muro dietro la scrivania ("chi c'è dietro i progetti?"),
  * con i progetti collegati al responsabile dai fili rossi.
- * Testo, mail e profili restano link veri nella pagina; sulla bacheca le stesse voci sono cliccabili col mouse.
+ * Mail e profili restano link veri nella pagina, sempre raggiungibili. Desktop: sulla bacheca le stesse voci sono
+ * cliccabili col mouse. Telefono: la bacheca nella finestra è un comando che apre la vista ingrandibile.
  */
 export function Contact() {
   const has3d = useHas3d(), flat = useFlat();
   const { linkedin, linktree } = person.links;
-  // telefono: la bacheca si ingrandisce (pulsante o tocco sulla bacheca) e si richiude
   const [zoom, setZoom] = useState(false);
-  const dlg = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  const dlg = useOverlay(zoom, setZoom);
   const src = useBoardImage(zoom);
-  useEffect(() => {
-    const d = dlg.current!;
-    if (zoom && !d.open) d.showModal();
-    if (!zoom && d.open) d.close();
-  }, [zoom]);
-  const open = (e: React.MouseEvent<HTMLElement>) => { opener.current = e.currentTarget; setZoom(true); };
-  const onBoard = (e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest('a') || !matchMedia('(max-width: 820px)').matches) return;
-    opener.current = document.querySelector<HTMLElement>('.contact__zoom');
-    setZoom(true);
-  };
+  const win = has3d ? (
+    <button type="button" className="board__open" onClick={() => setZoom(true)} aria-label="Ingrandisci la bacheca dell'indagine">
+      <span className="board__icon" aria-hidden="true">⤢</span>
+    </button>
+  ) : null;
   return (
-    <Scene id="contatti" label="Contatti" className="contact">
+    <Scene id="contatti" label="Contatti" className="contact" win={win}>
       <SectionHead n="06" label="Contatti" title="Parliamone" />
       <a className="contact__mail" href={`mailto:${person.email}`} data-enter>{person.email}</a>
       <p className="contact__more" data-enter>
         {linkedin && <a className="btn contact__li" href={linkedin} target="_blank" rel="noopener">LinkedIn</a>}
         {linktree && <a className="btn" href={linktree} target="_blank" rel="noopener">Linktree</a>}
-        {has3d && <button type="button" className="btn btn--ghost contact__zoom" onClick={open}>Ingrandisci la bacheca</button>}
         <a className="btn btn--ghost" href="#progetti">Rivedi i progetti</a>
         <a className="btn btn--ghost" href="#top">Torna all'apertura</a>
       </p>
       {flat && <FlatBoard />}
       <p className="label contact__foot">{person.name} · {person.year}</p>
-      {has3d && <div className="boardhit" onClick={onBoard}><BoardSpots /></div>}
+      {has3d && <div className="boardhit"><BoardSpots /></div>}
       {createPortal(
-        <dialog className="zdlg zdlg--board" ref={dlg} aria-label="La bacheca dell'indagine" onClose={() => { setZoom(false); opener.current?.focus({ preventScroll: true }); }}
-          onClick={(e) => { if (e.target === dlg.current) setZoom(false); }}>
+        <dialog className="zdlg zdlg--board" ref={dlg} aria-label="La bacheca dell'indagine">
           <div className="zdlg__bar">
             <span className="label acc">La bacheca</span>
             <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setZoom(false)}>Chiudi <span aria-hidden="true">✕</span></button>
           </div>
-          <div className="zdlg__body">
-            <div className="zdlg__spots">
-              {src ? <img className="zdlg__img zdlg__img--board" src={src} alt="Bacheca dell'indagine: chi c'è dietro i progetti, con i lavori collegati da fili rossi" width={BOARD.w} height={BOARD.h} />
-                : <div className="bflat__ph" style={{ aspectRatio: `${BOARD.w}/${BOARD.h}` }} />}
-              <BoardSpots />
-            </div>
-            <p className="label zdlg__hint">Per vederla più grande ruota il telefono o allarga con due dita.</p>
-          </div>
+          {zoom && <ZoomView src={src} />}
         </dialog>, document.body)}
     </Scene>
   );
