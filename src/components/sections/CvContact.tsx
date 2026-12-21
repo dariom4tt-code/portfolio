@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { tools, cv, documents, person } from '../../data/site';
 import { spots, BOARD } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
@@ -51,14 +52,21 @@ function BoardSpots() {
   );
 }
 
-/** versione senza 3D: la stessa bacheca, disegnata una volta come immagine */
-function FlatBoard() {
+/** la bacheca disegnata una volta come immagine (versione senza 3D e ingrandimento) */
+function useBoardImage(on = true) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
+    if (!on || src) return;
     let off = false;
     void import('../../desk/textures').then((m) => m.boardTexture()).then((c) => { if (!off) setSrc(c.toDataURL('image/webp', 0.86)); });
     return () => { off = true; };
-  }, []);
+  }, [on, src]);
+  return src;
+}
+
+/** versione senza 3D: la stessa bacheca, disegnata una volta come immagine */
+function FlatBoard() {
+  const src = useBoardImage();
   return (
     <div className="bflat" data-enter>
       {src ? <img src={src} alt="" width={BOARD.w} height={BOARD.h} /> : <div className="bflat__ph" />}
@@ -75,19 +83,52 @@ function FlatBoard() {
 export function Contact() {
   const has3d = useHas3d(), flat = useFlat();
   const { linkedin, linktree } = person.links;
+  // telefono: la bacheca si ingrandisce (pulsante o tocco sulla bacheca) e si richiude
+  const [zoom, setZoom] = useState(false);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const src = useBoardImage(zoom);
+  useEffect(() => {
+    const d = dlg.current!;
+    if (zoom && !d.open) d.showModal();
+    if (!zoom && d.open) d.close();
+  }, [zoom]);
+  const open = (e: React.MouseEvent<HTMLElement>) => { opener.current = e.currentTarget; setZoom(true); };
+  const onBoard = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest('a') || !matchMedia('(max-width: 820px)').matches) return;
+    opener.current = document.querySelector<HTMLElement>('.contact__zoom');
+    setZoom(true);
+  };
   return (
     <Scene id="contatti" label="Contatti" className="contact">
       <SectionHead n="06" label="Contatti" title="Parliamone" />
       <a className="contact__mail" href={`mailto:${person.email}`} data-enter>{person.email}</a>
       <p className="contact__more" data-enter>
-        {linkedin && <a className="btn" href={linkedin} target="_blank" rel="noopener">LinkedIn</a>}
+        {linkedin && <a className="btn contact__li" href={linkedin} target="_blank" rel="noopener">LinkedIn</a>}
         {linktree && <a className="btn" href={linktree} target="_blank" rel="noopener">Linktree</a>}
+        {has3d && <button type="button" className="btn btn--ghost contact__zoom" onClick={open}>Ingrandisci la bacheca</button>}
         <a className="btn btn--ghost" href="#progetti">Rivedi i progetti</a>
         <a className="btn btn--ghost" href="#top">Torna all'apertura</a>
       </p>
       {flat && <FlatBoard />}
       <p className="label contact__foot">{person.name} · {person.year}</p>
-      {has3d && <div className="boardhit"><BoardSpots /></div>}
+      {has3d && <div className="boardhit" onClick={onBoard}><BoardSpots /></div>}
+      {createPortal(
+        <dialog className="zdlg zdlg--board" ref={dlg} aria-label="La bacheca dell'indagine" onClose={() => { setZoom(false); opener.current?.focus({ preventScroll: true }); }}
+          onClick={(e) => { if (e.target === dlg.current) setZoom(false); }}>
+          <div className="zdlg__bar">
+            <span className="label acc">La bacheca</span>
+            <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setZoom(false)}>Chiudi <span aria-hidden="true">✕</span></button>
+          </div>
+          <div className="zdlg__body">
+            <div className="zdlg__spots">
+              {src ? <img className="zdlg__img zdlg__img--board" src={src} alt="Bacheca dell'indagine: chi c'è dietro i progetti, con i lavori collegati da fili rossi" width={BOARD.w} height={BOARD.h} />
+                : <div className="bflat__ph" style={{ aspectRatio: `${BOARD.w}/${BOARD.h}` }} />}
+              <BoardSpots />
+            </div>
+            <p className="label zdlg__hint">Per vederla più grande ruota il telefono o allarga con due dita.</p>
+          </div>
+        </dialog>, document.body)}
     </Scene>
   );
 }

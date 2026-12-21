@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { notebook } from '../../data/site';
 import { gsap, prefersReduced } from '../../lib/gsap';
 import { useMedia } from '../../lib/useMedia';
 import { SectionHead } from './SectionHead';
 import { Scene } from '../../scenes/Scene';
-import { seg } from '../../scenes/layout';
+import { seg, FLOW_MQ } from '../../scenes/layout';
 import { useHas3d } from '../../lib/useHas3d';
 import { pageRest } from '../../desk/nbTimeline';
 
@@ -50,12 +51,96 @@ function PageFull({ p, n }: { p: Item; n: number }) {
  */
 export function Notebook() {
   const has3d = useHas3d();
+  const flow = useMedia(FLOW_MQ);
   // la scena resta la stessa: cambia solo il contenuto (lo stato inerte e attivo lo gestisce lo Stage)
   return (
     <Scene id="quaderno" label="Quaderno" className="nbk">
       <div><SectionHead n="02" label="Quaderno" title="Lavori per clienti" sub="Identità visive e social" /></div>
-      {has3d ? <Notebook3d /> : <NotebookFlat />}
+      {has3d ? (flow ? <NotebookFlow /> : <Notebook3d />) : <NotebookFlat />}
     </Scene>
+  );
+}
+
+/**
+ * Telefono con la scrivania 3D: nella fascia in alto la pagina del quaderno, inquadrata da vicino.
+ * Le pagine si girano solo con i pulsanti (lo scroll resta libero). Un tocco sulla pagina apre il logo originale;
+ * "Scopri il progetto" apre concept e palette. Chiudendo restano la pagina e il focus sul pulsante.
+ */
+function NotebookFlow() {
+  const [page, setPage] = useState(0);
+  const [view, setView] = useState<'logo' | 'info' | null>(null);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const last = notebook.length - 1;
+  const cur = notebook[page];
+  const go = (to: number) => {
+    if (to < 0 || to > last || to === page) return;
+    setPage(to);
+    dispatchEvent(new CustomEvent('desk:nbgo', { detail: to }));
+  };
+  const show = (v: 'logo' | 'info', e: React.MouseEvent<HTMLElement>) => { opener.current = e.currentTarget; setView(v); };
+  useEffect(() => {
+    const d = dlg.current!;
+    if (view && !d.open) { d.showModal(); d.scrollTop = 0; }
+    if (!view && d.open) d.close();
+  }, [view]);
+  const onClosed = () => { setView(null); opener.current?.focus({ preventScroll: true }); };
+  const logo = cur.shots[0];
+  return (
+    <>
+      <button type="button" className="nbk__zoom" onClick={(e) => show('logo', e)} aria-label={`Ingrandisci il logo ${cur.title}`}>
+        <span aria-hidden="true">⤢</span>
+      </button>
+      <div className="nbk__cur" data-enter>
+        <p className="label" aria-live="polite"><span className="acc">{String(page + 1).padStart(2, '0')} / {String(notebook.length).padStart(2, '0')}</span> · {cur.client}</p>
+        <h3>{cur.title}</h3>
+        <p className="nbk__what">{cur.contribution.replace(/\.$/, '')}</p>
+      </div>
+      <div className="nbk__ctl" data-enter>
+        <button type="button" className="btn btn--ghost" onClick={() => go(page - 1)} aria-disabled={page === 0} aria-label={page > 0 ? `Pagina precedente: ${notebook[page - 1].title}` : 'Pagina precedente'}>
+          <span aria-hidden="true">←</span> Precedente
+        </button>
+        <p className="label" aria-hidden="true"><span className="acc">Pagina {page + 1} di {notebook.length}</span> · {cur.title}</p>
+        <button type="button" className="btn btn--ghost" onClick={() => go(page + 1)} aria-disabled={page === last} aria-label={page < last ? `Pagina successiva: ${notebook[page + 1].title}` : 'Pagina successiva'}>
+          Successivo <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <p className="nbk__acts" data-enter>
+        <button type="button" className="btn btn--fill" onClick={(e) => show('info', e)}>Scopri il progetto</button>
+        <button type="button" className="btn" onClick={(e) => show('logo', e)}>Ingrandisci il logo</button>
+      </p>
+      {createPortal(
+        <dialog className="zdlg" ref={dlg} aria-labelledby="nbk-dlg-h" onClose={onClosed} onClick={(e) => { if (e.target === dlg.current) setView(null); }}>
+          <div className="zdlg__bar">
+            <span className="label acc">Quaderno · {String(page + 1).padStart(2, '0')} / {String(notebook.length).padStart(2, '0')}</span>
+            <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setView(null)}>Chiudi <span aria-hidden="true">✕</span></button>
+          </div>
+          <div className="zdlg__body">
+            {view === 'logo' && (
+              <>
+                <h2 id="nbk-dlg-h" className="sr">Logo {cur.title}</h2>
+                <img className="zdlg__img" src={logo.src} alt={logo.alt} width={logo.w} height={logo.h} />
+                <p className="label zdlg__hint">File originale · {cur.title}</p>
+              </>
+            )}
+            {view === 'info' && (
+              <>
+                <p className="label">{cur.client}</p>
+                <h2 id="nbk-dlg-h">{cur.title}</h2>
+                <p><b className="label acc">Il concept</b><br />{cur.idea}</p>
+                <p><b className="label acc">Il mio lavoro</b><br />{cur.contribution}</p>
+                <div className="nbk__colors">
+                  <p className="label">Palette del logo</p>
+                  <ul>{cur.colors.map((c) => <li key={c.hex}><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
+                </div>
+                <div className="zdlg__shots">
+                  {cur.shots.map((sh) => <img key={sh.src} src={sh.src} alt={sh.alt} width={sh.w} height={sh.h} loading="lazy" decoding="async" />)}
+                </div>
+              </>
+            )}
+          </div>
+        </dialog>, document.body)}
+    </>
   );
 }
 

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { videos } from '../../data/site';
 import { gsap } from '../../lib/gsap';
 import { useHas3d } from '../../lib/useHas3d';
 import { SectionHead } from './SectionHead';
 import { Scene } from '../../scenes/Scene';
-import { seg } from '../../scenes/layout';
+import { seg, FLOW_MQ } from '../../scenes/layout';
+import { useMedia } from '../../lib/useMedia';
 
 /**
  * Video: la TV e il videoregistratore sono sulla scrivania 3D. Scorrendo, la cassetta «Forma & Colore»
@@ -14,6 +15,91 @@ import { seg } from '../../scenes/layout';
  * Senza 3D resta un fotogramma con Play.
  */
 export function VideoSection() {
+  const has3d = useHas3d();
+  const flow = useMedia(FLOW_MQ);
+  return has3d && flow ? <VideoFlow /> : <VideoStage />;
+}
+
+/** stato del player YouTube (dagli eventi del player, non dal clic): -1 non avviato, 0 finito, 1 in corsa, 2 pausa, 3 buffer, 5 pronto */
+type Yt = 'off' | 'loading' | 'playing' | 'paused' | 'ended';
+
+/**
+ * Telefono con la scrivania 3D: la TV è nella fascia visiva in alto, il player 16:9 si apre nella colonna del testo,
+ * largo quanto la colonna, con i comandi e lo schermo intero di YouTube. "Guarda", "Pausa" e "Ferma" seguono lo stato
+ * che il player comunica: finché il player non dice che sta andando, il testo non dichiara la riproduzione
+ * (sul telefono l'avvio automatico può essere bloccato: allora si tocca ▶ nel player).
+ */
+function VideoFlow() {
+  const v = videos[0];
+  const [yt, setYt] = useState<Yt>('off');
+  const [tvOn, setTvOn] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  const send = (func: string) => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      let d: { event?: string; info?: unknown };
+      try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+      const st = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' ? (d.info as { playerState?: number } | null)?.playerState : undefined;
+      if (typeof st !== 'number') return;
+      if (st === 1) setYt('playing');
+      else if (st === 2) setYt('paused');
+      else if (st === 0) setYt('ended');
+    };
+    const onScene = (e: Event) => { if ((e as CustomEvent<string>).detail !== 'video') setYt('off'); };
+    const onTv = (e: Event) => setTvOn((e as CustomEvent<boolean>).detail);
+    addEventListener('message', onMsg);
+    addEventListener('scenechange', onScene);
+    addEventListener('desk:tv', onTv);
+    return () => { removeEventListener('message', onMsg); removeEventListener('scenechange', onScene); removeEventListener('desk:tv', onTv); };
+  }, []);
+  // la TV 3D mostra la riproduzione solo quando il player la conferma
+  useEffect(() => { document.querySelector('.tvscreen')?.classList.toggle('is-playing', yt === 'playing'); }, [yt]);
+
+  const watch = () => {
+    if (yt === 'off') setYt('loading');
+    else send('playVideo');
+  };
+  const fromTv = () => { watch(); requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); };
+  // il player si iscrive agli eventi appena caricato
+  const onLoad = () => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'vhs', channel: 'widget' }), '*');
+  const origin = typeof location !== 'undefined' ? encodeURIComponent(location.origin) : '';
+  const msg = { off: '', loading: 'Caricamento del player. Se il video non parte da solo, tocca ▶ nel player.', playing: 'In riproduzione.', paused: 'In pausa.', ended: 'Video finito.' }[yt];
+
+  return (
+    <Scene id="video" label="Video" className="vid">
+      <div className="vid__copy">
+        <SectionHead n="03" label="Video · VHS 01" title={v.title} sub={v.subtitle} />
+        {v.role && <p className="label acc">{v.role}</p>}
+        {yt !== 'off' && (
+          <div className="vplayer" ref={box}>
+            <iframe ref={frame} onLoad={onLoad} src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`}
+              title={`${v.title} · ${v.subtitle}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          </div>
+        )}
+        <p className="vid__actions" data-enter>
+          {(yt === 'off' || yt === 'paused' || yt === 'ended') && (
+            <button type="button" className="btn btn--fill" onClick={watch}><span aria-hidden="true">▶</span> {yt === 'paused' ? 'Riprendi' : yt === 'ended' ? 'Guarda di nuovo' : 'Guarda il video'}</button>
+          )}
+          {yt === 'playing' && <button type="button" className="btn btn--fill" onClick={() => send('pauseVideo')}><span aria-hidden="true">❚❚</span> Pausa</button>}
+          {yt !== 'off' && <button type="button" className="btn" onClick={() => setYt('off')}><span aria-hidden="true">■</span> Ferma</button>}
+          <a className="btn btn--ghost" href={v.url} target="_blank" rel="noopener">Apri su YouTube <span aria-hidden="true">↗</span></a>
+        </p>
+        <p className="vid__state" aria-live="polite">{msg}</p>
+      </div>
+      {/* schermo della TV nella fascia visiva: Play apre il player qui sotto */}
+      <div className="tvscreen">
+        <button type="button" className="tvscreen__play" onClick={fromTv} tabIndex={tvOn ? 0 : -1} aria-label={`Riproduci ${v.title}`}>
+          <span aria-hidden="true">▶</span> Play
+        </button>
+      </div>
+    </Scene>
+  );
+}
+
+function VideoStage() {
   const v = videos[0];
   const has3d = useHas3d();
   const [playing, setPlaying] = useState(false);

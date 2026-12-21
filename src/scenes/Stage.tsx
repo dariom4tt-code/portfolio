@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap';
-import { stage, computeLayout, sceneAt, SCENES } from './layout';
-import { installLinkHandling, navigate } from './nav';
+import { stage, computeLayout, sceneAt, SCENES, seg } from './layout';
+import { installLinkHandling, navigate, resolve } from './nav';
 import { DeskCanvas } from '../desk/DeskCanvas';
 
 /**
@@ -34,7 +34,9 @@ export function Stage({ children }: { children: ReactNode }) {
       active = i;
       const list = scenes();
       // le scene inattive sono trasparenti e inerti: fuori dal tab e dai lettori di schermo
-      list.forEach((s, k) => { s.classList.toggle('is-active', k === i); s.toggleAttribute('inert', k !== i); });
+      // (in flusso, sul telefono, tutte le scene sono nella pagina e restano raggiungibili)
+      if (stage.flow) list.forEach((s) => { s.classList.add('is-active'); s.removeAttribute('inert'); });
+      else list.forEach((s, k) => { s.classList.toggle('is-active', k === i); s.toggleAttribute('inert', k !== i); });
       const id = SCENES[i].id;
       navLinks().forEach((a) => {
         const on = a.getAttribute('href') === `#${id}`;
@@ -50,7 +52,7 @@ export function Stage({ children }: { children: ReactNode }) {
       scenes().forEach((s) => { s.classList.add('is-active'); s.removeAttribute('inert'); });
       return () => { active = -1; apply(scrollY); };
     });
-    mm.add({ d: MQ.desktop, m: MQ.mobile }, () => {
+    mm.add(MQ.desktop, () => {
       // regia generale: scena attiva, avanzamento, aggancio dolce fuori dalle transizioni
       ScrollTrigger.create({
         start: 0, end: () => stage.total,
@@ -105,6 +107,37 @@ export function Stage({ children }: { children: ReactNode }) {
       return () => { active = -1; };
     });
 
+    /*
+     * Telefono: scene in flusso. In alto la fascia visiva (scrivania 3D, disegnata dalla regia 3D), sotto il testo.
+     * Niente retino, niente scorrimento interno, niente aggancio: si legge scorrendo normalmente.
+     */
+    mm.add(MQ.mobile, () => {
+      setHeight();
+      ScrollTrigger.create({
+        start: 0, end: () => stage.total,
+        onUpdate: (self) => apply(self.scroll()),
+        onRefresh: (self) => apply(self.scroll()),
+      });
+      // l'apertura sparisce mentre la camera entra nel buco del muro
+      const hero = scenes()[0].querySelector('.scene__inner');
+      gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { start: () => stage.segs[0].end, end: () => stage.segs[1].start, scrub: 0.4, invalidateOnRefresh: true } })
+        .to(hero, { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, 0)
+        .to({}, { duration: 0.86 });
+      // i testi entrano mentre la camera arriva sull'oggetto
+      scenes().forEach((s, i) => {
+        if (i === 0) return;
+        gsap.fromTo(s.querySelectorAll('[data-enter]'), { autoAlpha: 0, y: 30 }, {
+          autoAlpha: 1, y: 0, stagger: 0.05, ease: 'power2.out',
+          scrollTrigger: { start: () => stage.segs[i].start - stage.vh * 0.4, end: () => stage.segs[i].start, scrub: 0.4, invalidateOnRefresh: true },
+        });
+      });
+      // contenuti che cambiano altezza (player, immagini, font): si rimisurano i tratti
+      let t = 0;
+      const ro = new ResizeObserver(() => { clearTimeout(t); t = window.setTimeout(() => ScrollTrigger.refresh(), 120); });
+      scenes().slice(1).forEach((s) => ro.observe(s.querySelector('.scene__content')!));
+      return () => { ro.disconnect(); clearTimeout(t); active = -1; };
+    });
+
     return () => ScrollTrigger.removeEventListener('refreshInit', setHeight);
   }, { scope: root });
 
@@ -114,7 +147,24 @@ export function Stage({ children }: { children: ReactNode }) {
     const first = () => { if (location.hash) navigate(location.hash, { instant: true }); };
     first();
     document.fonts?.ready.then(() => { ScrollTrigger.refresh(); first(); });
-    return off;
+    // telefono: i tratti si misurano dalla pagina e cambiano mentre arrivano font, 3D e contenuti.
+    // Arrivando da un link diretto la pagina resta agganciata alla destinazione finché non si scorre.
+    let anchor: string | null = location.hash || null;
+    const release = () => { anchor = null; };
+    const keep = () => {
+      const r = anchor && stage.flow ? resolve(anchor) : null;
+      if (r) window.scrollTo({ top: seg(r.scene).start + 1, behavior: 'instant' as ScrollBehavior });
+    };
+    ScrollTrigger.addEventListener('refresh', keep);
+    addEventListener('wheel', release, { passive: true });
+    addEventListener('touchmove', release, { passive: true });
+    addEventListener('hashchange', release);
+    const t = window.setTimeout(release, 10000);
+    return () => {
+      off(); clearTimeout(t);
+      ScrollTrigger.removeEventListener('refresh', keep);
+      removeEventListener('wheel', release); removeEventListener('touchmove', release); removeEventListener('hashchange', release);
+    };
   }, []);
 
   return (

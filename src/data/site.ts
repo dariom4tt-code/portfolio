@@ -37,8 +37,11 @@ export const person = {
   role: 'Marketing digitale e comunicazione visiva',
   city: 'Napoli',
   year: '2026',
-  amazonLine:
-    "Cinque anni su Amazon, dal reparto vendite all'account di un marchio di ricambi auto. Oggi anche grafica, contenuti e progetti di marketing.",
+  /** descrizione iniziale: la prima frase (lavoro grafico) resta visibile anche sul telefono */
+  intro: [
+    'Progetto identità visive, contenuti social e video.',
+    'Porto nel marketing digitale cinque anni di esperienza nell’e-commerce, dalla ricerca di mercato alla creazione di schede prodotto.',
+  ],
   email: 'dariom4tt@gmail.com',
   /** profili esterni: null finché il collegamento non è confermato (bacheca e contatti non mostrano il pulsante) */
   links: { linkedin: 'https://www.linkedin.com/in/dariom4tt/' as string | null, linktree: 'https://linktr.ee/dariom4tt' as string | null },
@@ -55,28 +58,29 @@ export const documents = {
 export const profile = {
   title: ["Dall'e-commerce alla", 'comunicazione visiva'],
   paragraphs: [
-    "Ho lavorato cinque anni nell'e-commerce su Amazon. Nel reparto vendite mi occupavo anche di spedizioni e controllo dei margini. Poi ho gestito l'account di un marchio di ricambi auto, seguendo la ricerca di mercato e la creazione delle schede, dalle foto alle parole chiave.",
-    "Dal 2018 lavoro anche come freelance su identità visive, grafiche per i social e video. All'ITS NewTechSi sto approfondendo marketing e internazionalizzazione.",
+    'Dal 2018 lavoro come grafico freelance. Per ClimbCity ho curato il logo e i contenuti social prima e dopo l’apertura. Per Gelavì ho progettato l’identità visiva della gelateria.',
+    'Nell’e-commerce ho lavorato tra spedizioni, controllo dei margini e gestione delle vendite su Amazon. Oggi studio marketing, comunicazione e internazionalizzazione delle imprese presso ITS NewtechSi Academy.',
   ],
   path: [
     {
-      when: '2022 – 2024', where: 'BS S.r.l.', what: 'Marketplace e brand account Amazon', type: 'Esperienza lavorativa · settore ricambi auto',
-      items: ["Gestione dell'account Amazon del marchio aziendale", 'Ricerca di mercato e analisi dei competitor', 'Schede prodotto, keyword e contenuti fotografici e grafici', 'Sponsorizzazioni, quando il budget lo permetteva'],
+      when: '2022 – 2024', where: 'BS S.r.l.', what: 'Account del marchio su Amazon', type: 'Esperienza lavorativa · settore ricambi auto',
+      desc: 'Ho gestito l’account del marchio aziendale su Amazon con logistica FBA. In un catalogo di più categorie seguivo soprattutto i ricambi auto, dalla ricerca di mercato alle foto, alle grafiche e alle parole chiave delle schede prodotto.',
+      items: [] as string[],
     },
     {
-      when: '2019 – 2022', where: 'Global Dream S.r.l.s.', what: 'E-commerce management', type: 'Esperienza lavorativa',
-      items: ['Coordinamento del reparto vendite tramite logistica Amazon', 'Organizzazione dei flussi operativi', 'Sviluppo del canale e-commerce'],
+      when: '2019 – 2022', where: 'Global Dream S.r.l.s.', what: 'Spedizioni e vendite su Amazon', type: 'Esperienza lavorativa',
+      desc: 'Ho coordinato le spedizioni degli ordini provenienti da più canali di vendita. In seguito mi sono concentrato sulle vendite tramite Amazon e sulla logistica FBA.',
+      items: [] as string[],
     },
     {
-      when: '2018 – oggi', where: 'Freelance', what: 'Grafica, identità visive, video', type: 'Attività autonoma',
+      when: '2018 – oggi', where: 'Freelance', what: 'Grafica, identità visive, video', type: 'Attività autonoma', desc: null as string | null,
       items: ['Identità visive, social e video per clienti reali: gelateria, palestra di arrampicata, DJ'],
     },
     {
-      when: '2026', where: 'ITS NewTechSi', what: 'Marketing e internazionalizzazione', type: 'Formazione',
+      when: '2026', where: 'ITS NewtechSi Academy', what: 'Marketing e internazionalizzazione', type: 'Formazione', desc: null as string | null,
       items: ['Project work individuali e di gruppo: casi didattici e simulazioni'],
     },
   ],
-  note: 'Le schede Amazon originali non sono più recuperabili e le stime interne non sono pubblicabili: qui sono descritte responsabilità, non cifre.',
 };
 
 /** Colori campionati dai file dei loghi (non inventati). */
@@ -246,7 +250,7 @@ export const tools = [
 
 export const cv = {
   education: [
-    { when: '2026', what: 'ITS NewTechSi, marketing e comunicazione' },
+    { when: '2026', what: 'ITS NewtechSi Academy, marketing e comunicazione' },
     { when: '2025', what: 'Qualifica Grafico Pubblicitario, ILAS Academy' },
     { when: '2024–25', what: 'EIPASS 7 Moduli, Certipass' },
     { when: '2005', what: 'Diploma di Ragioneria, 93/100' },
