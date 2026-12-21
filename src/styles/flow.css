@@ -77,17 +77,18 @@
   .hero__cta{gap:10px}
   .hero__cta .btn{font-size:17px;padding:10px 16px}
   /* custodia: non c'è sotto i pulsanti; entra grande, al centro, al primo scorrimento (heroTimeline) */
-  .hero__rig{right:auto;bottom:auto;left:calc(50% - var(--w) / 2);top:calc(50% - var(--h) / 2)}
-  .hero__pin[data-open] .hero__skip{visibility:hidden}
-  .hero__bar{background:linear-gradient(transparent,rgba(10,13,14,.85) 40%);padding-top:10px}
+  .hero__rig{right:auto;bottom:auto;left:calc(50% - var(--w) / 2);top:calc(50% - var(--h) / 2);z-index:3}
+  /* (la custodia sta sopra lo scurimento dietro al testo: resta opaca mentre sale; le righe si spengono prima del contatto) */
   /* indice HTML della custodia aperta: voci grandi, raggiungibili anche se il lettering del DVD è piccolo */
   .hero__index{display:block;position:absolute;left:var(--pad);right:var(--pad);bottom:calc(66px + env(safe-area-inset-bottom));z-index:4}
-  .hero__index ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s}
+  .hero__index ol{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s}
   .hero__pin[data-open] .hero__index ol{visibility:visible;opacity:1;transform:none}
   .hero__index a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:rgba(10,13,14,.78);
     font:700 19px/1 var(--fh);text-transform:uppercase;letter-spacing:.05em;text-decoration:none}
   .hero__index a span{font:500 11px var(--fm);color:var(--accent);letter-spacing:.1em}
   .hero__index a:hover,.hero__index a:focus-visible{border-color:var(--accent);color:var(--accent)}
+  /* schermi stretti: sempre due colonne (3 + 3), voci un po' più compatte */
+  @media (max-width:374px){.hero__index{left:12px;right:12px}.hero__index ol{gap:6px}.hero__index a{gap:6px;padding:8px;font-size:15px;letter-spacing:.02em}}
 
   /* ---------- chi sono ---------- */
   .prof .shead h2{font-size:clamp(40px,11vw,60px)}

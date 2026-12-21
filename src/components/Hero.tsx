@@ -13,15 +13,14 @@ export function Hero() {
   const magnet = useRef<HTMLDivElement>(null);
   const dvd = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const progress = useRef<HTMLSpanElement>(null);
-  const api = useRef<{ playToOpen: () => void; close: () => void } | null>(null);
+  const api = useRef<{ playToOpen: () => void } | null>(null);
   const index = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
 
   useGSAP(() => {
     api.current = createHeroTimeline({
       section: section.current!, pin: pin.current!, copy: copy.current!, rig: rig.current!, magnet: magnet.current!,
-      dvd: dvd.current!, bar: bar.current!, progress: progress.current!, index: index.current!, onOpen: setOpen,
+      dvd: dvd.current!, bar: bar.current!, index: index.current!, onOpen: setOpen,
     });
 
     // la custodia si gira verso il mouse quando le passa vicino (solo mouse, solo a custodia chiusa)
@@ -85,12 +84,11 @@ export function Hero() {
           </ol>
         </nav>
 
+        {/* invito iniziale: sparisce al primo gesto, torna in cima; tocco o Invio accompagnano all'apertura del DVD */}
         <div className="hero__bar" ref={bar}>
-          <button type="button" className="hero__play" onClick={() => (open ? api.current?.close() : api.current?.playToOpen())}>
-            <span aria-hidden="true">{open ? '■' : '▶'}</span> {open ? 'Chiudi DVD' : 'Apri il DVD'}
+          <button type="button" className="hero__hint" onClick={() => api.current?.playToOpen()}>
+            Scorri per esplorare <span aria-hidden="true">↓</span>
           </button>
-          <span className="hero__track" aria-hidden="true"><span ref={progress} /></span>
-          <a className="hero__skip" href="#profilo">Chi sono <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </Scene>
