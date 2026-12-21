@@ -157,7 +157,7 @@ function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: bo
   return createPortal(
     <dialog className="nbr" ref={ref} aria-labelledby="nbr-h" onKeyDown={onKey}>
       <div className="nbr__bar">
-        <span className="label acc">Quaderno · {w.title} · {sh.si + 1} / {sh.n}</span>
+        <span className="label acc">{w.title} · {sh.si + 1} / {sh.n}</span>
         <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setOpen(false)}>Chiudi <span aria-hidden="true">✕</span></button>
       </div>
       <div className="nbr__paper" {...swipe}>
