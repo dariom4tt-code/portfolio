@@ -1,8 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { gsap, useGSAP } from '../lib/gsap';
 import { createHeroTimeline } from '../animations/heroTimeline';
-import { DvdCase } from './DvdCase';
-import { person, documents } from '../data/site';
+import { DvdCase, chapters } from './DvdCase';
+import { person } from '../data/site';
 import { Scene } from '../scenes/Scene';
 
 export function Hero() {
@@ -14,12 +14,14 @@ export function Hero() {
   const dvd = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLSpanElement>(null);
-  const api = useRef<{ playToOpen: () => void } | null>(null);
+  const api = useRef<{ playToOpen: () => void; close: () => void } | null>(null);
+  const index = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
 
   useGSAP(() => {
     api.current = createHeroTimeline({
       section: section.current!, pin: pin.current!, copy: copy.current!, rig: rig.current!, magnet: magnet.current!,
-      dvd: dvd.current!, bar: bar.current!, progress: progress.current!,
+      dvd: dvd.current!, bar: bar.current!, progress: progress.current!, index: index.current!, onOpen: setOpen,
     });
 
     // la custodia si gira verso il mouse quando le passa vicino (solo mouse, solo a custodia chiusa)
@@ -49,8 +51,6 @@ export function Hero() {
     });
   }, { scope: section });
 
-  const cvHref = documents.cvPdf ?? '#cv';
-
   return (
     <Scene id="top" label="Apertura" className="hero" ref={section} flush>
       <div className="hero__pin" ref={pin}>
@@ -62,12 +62,10 @@ export function Hero() {
             <span>{person.first}</span> <span>{person.last}</span>
           </h1>
           <p className="hero__role">{person.role}</p>
-          <p className="hero__line">{person.amazonLine}</p>
+          <p className="hero__line"><span>{person.intro[0]}</span> <span>{person.intro[1]}</span></p>
           <div className="hero__cta">
-            <a className="btn btn--fill" href="#progetti">Vedi i lavori</a>
-            {documents.cvPdf
-              ? <a className="btn" href={cvHref} download>Scarica il CV</a>
-              : <a className="btn" href={cvHref}>Vai al curriculum</a>}
+            <a className="btn btn--fill" href="#quaderno">Lavori grafici</a>
+            <a className="btn" href="#progetti">Progetti di marketing</a>
           </div>
         </div>
 
@@ -78,9 +76,18 @@ export function Hero() {
           <i className="hero__shadow" aria-hidden="true" />
         </div>
 
+        {/* telefono: indice in HTML della custodia aperta, con voci grandi */}
+        <nav className="hero__index" ref={index} aria-label="Indice del DVD, voci grandi">
+          <ol>
+            {chapters.map((c, i) => (
+              <li key={c.label}><a href={c.href} tabIndex={open ? 0 : -1}><span>0{i + 1}</span>{c.label}</a></li>
+            ))}
+          </ol>
+        </nav>
+
         <div className="hero__bar" ref={bar}>
-          <button type="button" className="hero__play" onClick={() => api.current?.playToOpen()}>
-            <span aria-hidden="true">▶</span> Apri il DVD
+          <button type="button" className="hero__play" onClick={() => (open ? api.current?.close() : api.current?.playToOpen())}>
+            <span aria-hidden="true">{open ? '■' : '▶'}</span> {open ? 'Chiudi DVD' : 'Apri il DVD'}
           </button>
           <span className="hero__track" aria-hidden="true"><span ref={progress} /></span>
           <a className="hero__skip" href="#profilo">Chi sono <span aria-hidden="true">→</span></a>

@@ -61,3 +61,5 @@
   .contact__foot{position:static;margin-top:40px}
 }
 @media (max-width:480px){ .path{grid-template-columns:1fr} }
+.path__desc{color:var(--dim);font-size:14px;margin-top:6px}
+@media (max-width:820px){.path__desc{font-size:16px}}

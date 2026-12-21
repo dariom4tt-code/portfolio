@@ -11,6 +11,7 @@ import './styles/notebook.css';
 import './styles/desk.css';
 import './styles/shelf.css';
 import './styles/stage.css';
+import './styles/flow.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

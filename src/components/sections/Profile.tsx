@@ -20,11 +20,11 @@ export function Profile() {
             <p className="label">{s.when} · <span className="acc">{s.type}</span></p>
             <h3>{s.where}</h3>
             <p className="path__what">{s.what}</p>
-            <ul>{s.items.map((i) => <li key={i}>{i}</li>)}</ul>
+            {s.desc && <p className="path__desc">{s.desc}</p>}
+            {s.items.length > 0 && <ul>{s.items.map((i) => <li key={i}>{i}</li>)}</ul>}
           </li>
         ))}
       </ol>
-      <p className="note" data-enter>{profile.note}</p>
     </Scene>
   );
 }

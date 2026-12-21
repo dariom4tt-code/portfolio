@@ -111,6 +111,17 @@ export function Projects() {
     setOpen(null);
   };
 
+  // telefono: il dorso scelto resta visibile nella fila (scorrimento orizzontale della sola fila, non della pagina)
+  const spines = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = spines.current, b = row?.querySelector<HTMLElement>('[aria-selected=true]');
+    if (!row || !b || row.scrollWidth <= row.clientWidth) return;
+    const l = b.offsetLeft - row.offsetLeft, r = l + b.offsetWidth;
+    if (l < row.scrollLeft + 8 || r > row.scrollLeft + row.clientWidth - 8) row.scrollTo({ left: l - (row.clientWidth - b.offsetWidth) / 2, behavior: prefersReduced() ? 'auto' : 'smooth' });
+  }, [sel]);
+  const si = order.findIndex((x) => x.id === sel);
+  const step = (d: number) => setSel(order[(si + d + order.length) % order.length].id);
+
   const onTabKey = (e: React.KeyboardEvent, i: number) => {
     const k = e.key;
     const j = k === 'ArrowRight' || k === 'ArrowDown' ? i + 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? i - 1 : k === 'Home' ? 0 : k === 'End' ? order.length - 1 : null;
@@ -141,7 +152,7 @@ export function Projects() {
           <p className="pinfo__line"><b className={`label${p.contribution ? ' acc' : ''}`}>{c.label}</b> {c.text}</p>
           <p className="pinfo__cta">
             <button type="button" className="btn btn--fill pinfo__open" onClick={() => openCase(p.id)}>Apri il caso</button>
-            {link && <a className="btn" href={link.url} target="_blank" rel="noopener">{link.label} <span aria-hidden="true">↗</span></a>}
+            {link && <a className="btn pinfo__try" href={link.url} target="_blank" rel="noopener">{link.label} <span aria-hidden="true">↗</span></a>}
           </p>
         </div>
         {!has3d && (
@@ -152,7 +163,7 @@ export function Projects() {
       </div>
 
       <div className="shelf__row" data-enter>
-        <div className="shelf__spines" role="tablist" aria-label="Scaffale dei progetti">
+        <div className="shelf__spines" role="tablist" aria-label="Scaffale dei progetti" ref={spines}>
           {order.map((x, i) => (
             <button key={x.id} id={x.id} role="tab" type="button" aria-selected={x.id === sel} aria-controls="shelf-panel"
               tabIndex={x.id === sel ? 0 : -1} className={`spine${x.featured ? ' spine--feat' : ''}${i === featured.length ? ' spine--gap' : ''}`}
@@ -164,6 +175,11 @@ export function Projects() {
               </span>
             </button>
           ))}
+        </div>
+        <div className="shelf__nav">
+          <button type="button" onClick={() => step(-1)} aria-label={`DVD precedente: ${order[(si - 1 + order.length) % order.length].title}`}><span aria-hidden="true">←</span></button>
+          <p className="label" aria-live="polite"><span className="acc">DVD {pad(si + 1)} / {pad(order.length)}</span><b>{p.title}</b></p>
+          <button type="button" onClick={() => step(1)} aria-label={`DVD successivo: ${order[(si + 1) % order.length].title}`}><span aria-hidden="true">→</span></button>
         </div>
         <p className="shelf__legend label" aria-hidden="true"><i /> In evidenza · gli altri progetti restano sullo scaffale</p>
       </div>

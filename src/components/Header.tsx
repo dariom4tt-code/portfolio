@@ -24,6 +24,8 @@ export function Header() {
         </ul>
       </nav>
       <a className="btn btn--fill head__work" href="#progetti">Vedi i lavori</a>
+      {/* telefono: le due azioni sui lavori sono nella prima schermata; in testata resta il contatto */}
+      <a className="btn btn--fill head__work head__work--m" href="#contatti">Contatti</a>
       <button ref={burger} className="head__burger" type="button" aria-controls="menu" aria-expanded={open}
         aria-label={open ? 'Chiudi il menu' : 'Apri il menu'} onClick={() => setOpen((o) => !o)}>
         <i /><i /><i />
