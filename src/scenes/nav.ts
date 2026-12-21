@@ -1,6 +1,6 @@
 import { gsap, prefersReduced } from '../lib/gsap';
 import { projects } from '../data/site';
-import { seg, stage, sceneAt } from './layout';
+import { seg, stage, sceneAt, GAP } from './layout';
 
 /*
  * Navigazione tra le scene: menu, anchor, Indietro/Avanti e link diretti passano tutti da qui.
@@ -44,6 +44,17 @@ export function resolve(hash: string): { scene: string; project: string | null }
   return null;
 }
 
+/** dove arriva la pagina per una destinazione: inizio della scena; sul telefono il progetto scelto sta sulla
+ *  linea di lettura sotto il DVD (la riga attiva segue lo scroll) */
+export function targetOf(r: { scene: string; project: string | null }) {
+  const start = seg(r.scene).start + 1;
+  if (!r.project || !stage.flow) return start;
+  const sg = seg('progetti'), rows = [...document.querySelectorAll<HTMLElement>('#progetti .pindex__row')];
+  const k = rows.findIndex((a) => a.getAttribute('href') === `#${r.project}`);
+  if (k <= 0) return start;
+  return Math.min(sg.end, Math.max(start, Math.round(rows[k].getBoundingClientRect().top + scrollY - (stage.band[sg.index] + GAP + 10))));
+}
+
 function focusScene(id: string) {
   const h = document.querySelector<HTMLElement>(`#${CSS.escape(id)} [data-scene-title]`);
   h?.focus({ preventScroll: true });
@@ -71,7 +82,7 @@ export function navigate(hash: string, opts: { instant?: boolean; push?: boolean
     return true;
   }
 
-  const target = seg(r.scene).start + 1;
+  const target = targetOf(r);
   travel?.kill();
   const from = sceneAt(scrollY);
   const to = seg(r.scene).index;

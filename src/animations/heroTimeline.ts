@@ -34,8 +34,10 @@ const MOBILE: Params = { rot: { y: 14, x: 5, z: -2 }, open: -170, maxScale: 2.4,
  * la custodia viene verso la camera, il muro esplode e si arriva su "Chi sono".
  * Restituisce "Apri il DVD" (scorre fino alla custodia aperta) e "Chiudi DVD" (torna alla custodia chiusa).
  *
- * Telefono: titolo, ruolo e pulsanti in alto, senza custodia. Al primo scorrimento il testo sfuma ed entra la custodia,
- * grande e al centro. Aperta, sta sopra l'indice HTML (voci grandi); "Apri il DVD" porta subito alla custodia aperta.
+ * Telefono: titolo, ruolo e pulsanti in alto, senza custodia. Al primo scorrimento entra dal basso il bordo della
+ * custodia, opaca, con il centro ancora fuori campo; subito dopo il testo sale e si dissolve verso l'alto; poi la
+ * custodia sale nello spazio liberato, si centra e si apre. Nessuna scritta attraversa la copertina.
+ * Aperta, sta sopra l'indice HTML (voci grandi); "Apri il DVD" porta subito alla custodia aperta.
  */
 export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close: () => void } {
   const api = { playToOpen: () => {}, close: () => {} };
@@ -72,8 +74,13 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
     const dy = () => (mobile ? 64 + 10 + room() / 2 : r.pin.clientHeight / 2) - (r.rig.offsetTop + r.rig.offsetHeight / 2);
 
     gsap.set(r.dvd, { rotationY: P.rot.y, rotationX: P.rot.x, rotationZ: P.rot.z });
-    // telefono: la custodia non c'è finché non si scorre (niente miniatura sotto i pulsanti)
-    if (mobile) gsap.set(r.rig, { autoAlpha: 0 });
+    // telefono: a riposo la custodia è appena sotto il bordo inferiore (niente miniatura sotto i pulsanti)
+    const baseCy = () => r.rig.offsetTop + r.rig.offsetHeight / 2;
+    const s0 = () => scale() * 0.82;
+    const yOff = () => r.pin.clientHeight + 8 + (s0() * h()) / 2 - baseCy();
+    // primo gesto: entra solo il bordo superiore, il centro della custodia resta fuori campo
+    const yEdge = () => yOff() - (s0() * h()) / 2;
+    if (mobile) gsap.set(r.rig, { x: dx, y: yOff, scale: s0 });
     gsap.set(disc, { visibility: 'hidden' });
 
     // indice attivo solo ad anta aperta
@@ -94,12 +101,18 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
 
     // 1 · la custodia ruota verso la camera e arriva al centro
     tl.addLabel('turn', 0)
-      .to(r.copy, { autoAlpha: 0, y: -40, duration: mobile ? 1 : 1.4, ease: 'power1.in' }, mobile ? 0.05 : 0.2)
       .to(r.dvd, { rotationY: 0, rotationX: 0, rotationZ: 0, duration: 3, ease: 'power2.inOut' }, 0)
-      .to(r.rig, { x: dx, y: dy, scale, duration: 3, ease: 'power2.inOut' }, 0)
       .fromTo(sheen, { xPercent: -130 }, { xPercent: 130, duration: 5, ease: 'power1.inOut' }, 0.4)
       .fromTo(r.progress, { scaleX: 0 }, { scaleX: 1, duration: 5.5 }, 0);
-    if (mobile) tl.fromTo(r.rig, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, ease: 'power1.out', immediateRender: false }, 0.6);
+    if (mobile) {
+      // il bordo entra dal basso; il testo sale e svanisce; la custodia sale nello spazio liberato
+      tl.fromTo(r.rig, { x: dx, y: yOff, scale: s0 }, { y: yEdge, duration: 0.6, ease: 'power2.out', immediateRender: false }, 0)
+        .to(r.copy, { autoAlpha: 0, y: -80, duration: 0.85, ease: 'power1.in' }, 0.3)
+        .to(r.rig, { x: dx, y: dy, scale, duration: 1.85, ease: 'power2.inOut' }, 1.15);
+    } else {
+      tl.to(r.copy, { autoAlpha: 0, y: -40, duration: 1.4, ease: 'power1.in' }, 0.2)
+        .to(r.rig, { x: dx, y: dy, scale, duration: 3, ease: 'power2.inOut' }, 0);
+    }
     tl
 
     // 2 · l'anta si apre intorno alla cerniera; la coppia aperta resta centrata
@@ -119,7 +132,13 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
       .to({}, { duration: HERO_T.end - HERO_T.hold }, 'hold');
 
     // lo stato aperto/chiuso segue la posizione, in entrambe le direzioni
-    tl.eventCallback('onUpdate', () => setOpen(tl.time() >= tl.labels.open + 2.2));
+    // il testo che svanisce non resta cliccabile
+    let copyOff = false;
+    tl.eventCallback('onUpdate', () => {
+      setOpen(tl.time() >= tl.labels.open + 2.2);
+      const off = tl.time() > (mobile ? 0.9 : 1.2);
+      if (off !== copyOff) { copyOff = off; r.copy.inert = off; }
+    });
 
     api.playToOpen = () => {
       const st = tl.scrollTrigger!;
@@ -131,7 +150,7 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void; close
     api.close = () => { gsap.to(window, { scrollTo: { y: 0, autoKill: true }, duration: 1.6, ease: 'power1.inOut' }); };
 
     return () => {
-      api.playToOpen = () => {}; api.close = () => {}; setOpen(false);
+      api.playToOpen = () => {}; api.close = () => {}; setOpen(false); r.copy.inert = false;
       document.documentElement.classList.remove('hero-tall');
       if (mobile) ScrollTrigger.removeEventListener('refreshInit', measure);
     };
