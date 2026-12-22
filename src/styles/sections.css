@@ -7,7 +7,7 @@
 
 /* chi sono */
 .prof .shead h2{font-size:clamp(40px,4.6vw,84px)}
-.prof__grid{display:grid;grid-template-columns:1fr minmax(200px,26vw);gap:clamp(24px,5vw,80px);align-items:end}
+.prof__grid{display:grid;grid-template-columns:1fr minmax(260px,38vw);gap:clamp(24px,4vw,64px);align-items:center}
 .prof__text{display:grid;gap:14px;max-width:62ch;color:var(--dim);font-size:clamp(16px,1.2vw,19px);line-height:1.55}
 .prof__text p:first-child{color:var(--fg)}
 .prof__text strong{color:var(--fg);font-weight:600}
