@@ -323,6 +323,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     poses: (k: number, t: number) => poseAll(k, t).map((p) => [p.pos.x, p.pos.y, p.pos.z, p.quat.x, p.quat.y, p.quat.z, p.quat.w]),
     live: () => W.dvds.map((d) => [d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.mesh.quaternion.x, d.mesh.quaternion.y, d.mesh.quaternion.z, d.mesh.quaternion.w]),
     prog: () => prog.map((p) => p.t),
+    leaves: () => W.notebook.leaves.map((l) => [+l.angle.toFixed(3), +(l.curl ?? 0).toFixed(3)]),
     setLight: (i: number, v: number) => { let k = 0; W.scene.traverse((l) => { if ((l as THREE.Light).isLight && k++ === i) (l as THREE.Light).intensity = v; }); dirty = true; },
     lights: () => { const o: unknown[] = []; W.scene.traverse((l) => { if ((l as THREE.Light).isLight) o.push([l.type, (l as THREE.Light).color.getHexString(), +(l as THREE.Light).intensity.toFixed(2), l.getWorldPosition(new THREE.Vector3()).toArray().map(Math.round)]); }); return o; },
     cam: () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, view: camera.view, zoom: camera.zoom }),
@@ -405,21 +406,30 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   let nbPage = -1, nbLast = '';
   /** true se i fogli si sono mossi: va ridisegnato anche con la camera ferma */
   let nbMoved = false;
-  const notebookAt = (p: number, close: number) => {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const notebookAt = (p: number, close: number, now = 0, active = false) => {
     // p: avanzamento nella scena; close: 0 → 1 mentre si richiude uscendo
     const flipped: number[] = leaves.map((_, j) => {
       const [a, b] = j === 0 ? NB_OPEN : j < leaves.length - 1 ? flipRange(j) : [2, 3];
       return smooth(range(p, a, b));
     });
+    // invito a girare: a quaderno aperto e fermo su una pagina, ogni tanto l'angolo del foglio di destra si solleva
+    let hint = -1, curl = 0;
+    if (active && !reducedMotion.matches && flipped[0] * (1 - close) > 0.98 && flipped.every((f) => f < 0.01 || f > 0.99)) {
+      hint = flipped.findIndex((f) => f < 0.01);
+      if (hint === leaves.length - 1) hint = -1; // l'ultimo foglio non si gira
+      const ph = (now / 1000) % 4.6;
+      curl = ph < 1.6 ? 1.7 * Math.sin((Math.PI * ph) / 1.6) ** 2 : 0;
+    }
     leaves.forEach((l, j) => {
       const f = flipped[j] * (1 - close);
       // a destra la copertina sta in cima; a sinistra in fondo: l'ordine della pila si inverte a metà giro
       const order = f > 0.5 ? j : leaves.length - 1 - j;
       l.group.position.y = W.notebook.hinge.y + order * LIFT;
-      bendLeaf(l, f * (Math.PI + 0.05 - j * 0.003));
+      bendLeaf(l, f * (Math.PI + 0.05 - j * 0.003), j === hint ? curl : 0);
     });
     const open = flipped[0] * (1 - close);
-    const sig = flipped.map((f) => (f * (1 - close)).toFixed(4)).join(',');
+    const sig = flipped.map((f) => (f * (1 - close)).toFixed(4)).join(',') + (hint >= 0 ? `c${curl.toFixed(3)}` : '');
     nbMoved = sig !== nbLast; nbLast = sig;
     const page = pageAt(p);
     if (page !== nbPage) {
@@ -723,7 +733,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // telefono: la copertina si apre mentre la camera arriva; le pagine le girano i pulsanti
       pq = w.a === iq || w.a > iq ? nb.v : w.b === iq ? NB_OPEN[0] + (nb.v - NB_OPEN[0]) * smooth(range(w.t, 0.45, 1)) : 0;
     }
-    const open = notebookAt(pq, close);
+    const open = notebookAt(pq, close, now, w.a === iq && w.b === iq);
     if (!flow && (w.a === iq || w.b === iq) && vw / vh >= 1.05 && open > 0) {
       // aperto, il centro si sposta sulla spirale: la doppia pagina intera resta inquadrata (anche mentre si richiude)
       const k = -10.6 * open;

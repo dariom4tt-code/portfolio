@@ -44,13 +44,16 @@ function crtGlass(w: number, h: number, bulge: number) {
 }
 
 /** un foglio del quaderno: gira intorno alla spirale e si curva mentre gira */
-export interface Leaf { geo: THREE.BufferGeometry; group: THREE.Group; y: number; angle: number }
+export interface Leaf { geo: THREE.BufferGeometry; group: THREE.Group; y: number; angle: number; curl?: number }
 export const LEAF = { w: 21.4, d: 29, seg: 24 };
 
-/** foglio piatto (angolo 0, a destra della spirale) o girato (angolo π, a sinistra): la punta resta indietro */
-export function bendLeaf(l: Leaf, angle: number) {
-  if (Math.abs(angle - l.angle) < 1e-4) return;
-  l.angle = angle;
+/**
+ * foglio piatto (angolo 0, a destra della spirale) o girato (angolo π, a sinistra): la punta resta indietro.
+ * curl (cm): l'angolo libero in basso a destra si solleva appena, come per invitare a girare la pagina.
+ */
+export function bendLeaf(l: Leaf, angle: number, curl = 0) {
+  if (Math.abs(angle - l.angle) < 1e-4 && Math.abs(curl - (l.curl ?? 0)) < 1e-3) return;
+  l.angle = angle; l.curl = curl;
   const pos = l.geo.attributes.position as THREE.BufferAttribute;
   const n = LEAF.seg, du = LEAF.w / n, lag = 0.55 * Math.sin(Math.min(angle, Math.PI));
   let x = 0, y = 0;
@@ -62,7 +65,14 @@ export function bendLeaf(l: Leaf, angle: number) {
   }
   for (let i = 0; i < pos.count; i++) {
     const j = i % (n + 1);
-    pos.setX(i, xs[j]); pos.setY(i, ys[j]);
+    let px = xs[j], py = ys[j];
+    if (curl > 0) {
+      // solo l'angolo: cresce verso il bordo libero e verso il lato davanti (z positivo)
+      const u = j / n, v = (pos.getZ(i) + LEAF.d / 2) / LEAF.d;
+      const k = Math.max(0, (u - 0.55) / 0.45) ** 2 * Math.max(0, (v - 0.5) / 0.5) ** 2;
+      py += curl * k; px -= curl * k * 0.35;
+    }
+    pos.setX(i, px); pos.setY(i, py);
   }
   pos.needsUpdate = true;
   l.geo.computeVertexNormals();
@@ -463,7 +473,8 @@ export function buildWorld(mobile: boolean): World {
   ];
   const count = faces.length;
   faces.forEach(([front, back], i) => {
-    const geo = new THREE.PlaneGeometry(LEAF.w, LEAF.d, LEAF.seg, 1);
+    // (righe lungo il lato: l'angolo che si solleva si piega morbido)
+    const geo = new THREE.PlaneGeometry(LEAF.w, LEAF.d, LEAF.seg, 8);
     geo.rotateX(-Math.PI / 2);
     geo.translate(LEAF.w / 2, 0, 0);
     // uv: u lungo il foglio dalla spirale verso il bordo, v dall'alto in basso
