@@ -185,7 +185,7 @@ export function buildWorld(mobile: boolean): World {
   flap.geometry.translate(0, -1, 0);
   flap.position.set(-6, 7, 15.3);
   vcr.add(flap);
-  const displayMat = new THREE.MeshBasicMaterial({ map: tex(T.vcrDisplay('■ STOP 00:00', false)), toneMapped: false });
+  const displayMat = new THREE.MeshBasicMaterial({ map: tex(T.vcrDisplay('STANDBY', false)), toneMapped: false });
   const display = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), displayMat);
   display.position.set(12, 5.6, 15.1);
   vcr.add(display);

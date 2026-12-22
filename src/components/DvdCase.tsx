@@ -12,6 +12,7 @@ import { person, EDITION } from '../data/site';
  */
 export const chapters = [
   { label: 'Chi sono', href: '#profilo' },
+  { label: 'Darioflix', href: '#darioflix' },
   { label: 'Lavori grafici', href: '#quaderno' },
   { label: 'Video', href: '#video' },
   { label: 'Progetti', href: '#progetti' },

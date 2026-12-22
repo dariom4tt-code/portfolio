@@ -10,9 +10,11 @@ import { SCENES } from './layout';
  *                    l'oggetto della stanza; può contenere un comando sull'oggetto (win), che resta sulla fascia
  *                    finché la scena è quella corrente
  *  .scene__after   → solo sul telefono: tratto libero dopo il pannello (curriculum: i programmi sul monitor)
+ *  over            → livello sopra un oggetto della stanza (Darioflix: lo schermo della TV), fuori dal contenuto che
+ *                    scorre ed entra/esce: lo posiziona la scrivania
  */
-export const Scene = forwardRef<HTMLElement, { id: string; label: string; className?: string; children: ReactNode; flush?: boolean; win?: ReactNode; after?: boolean }>(
-  function Scene({ id, label, className = '', children, flush, win, after }, ref) {
+export const Scene = forwardRef<HTMLElement, { id: string; label: string; className?: string; children: ReactNode; flush?: boolean; win?: ReactNode; after?: boolean; over?: ReactNode }>(
+  function Scene({ id, label, className = '', children, flush, win, after, over }, ref) {
     const n = SCENES.findIndex((s) => s.id === id);
     return (
       <section id={id} ref={ref} className={`scene scene--${id} ${className}`} aria-label={label} data-scene={id}>
@@ -21,6 +23,7 @@ export const Scene = forwardRef<HTMLElement, { id: string; label: string; classN
           <div className={`scene__content${flush ? ' scene__content--flush' : ''}`}>{children}</div>
         </div>
         {after && <div className="scene__after" aria-hidden="true" />}
+        {over}
       </section>
     );
   },

@@ -302,9 +302,52 @@ export const projects: Project[] = [
  */
 export const featuredProjects: Project[] = projects.filter((p) => p.featured);
 export const secondaryProjects: Project[] = projects.filter((p) => !p.featured);
-/** ordine della lista dei progetti, dei DVD sulla scrivania e dei link #id (telefono e desktop): prima quelli in evidenza */
-export const projectOrder: Project[] = [...featuredProjects, ...secondaryProjects];
 export const projectById = (id: string) => projects.find((p) => p.id === id);
+
+/*
+ * Darioflix (scena 02): i progetti in evidenza nel televisore, nell'ordine di lettura del catalogo.
+ * Titolo, idea, contributo, collegamenti e approfondimento vengono dai dati del progetto (sopra): non si ricopiano.
+ * Reflecto non ha ancora una scheda nel sito: i suoi testi sono quelli provvisori del prototipo Darioflix
+ * e non ha approfondimento né collegamenti.
+ * still: il fotogramma mostrato nella TV (16:9 con bande nere). trailer: quando arriverà il trailer, il video si
+ * scorre con lo scroll (nessuna riproduzione a tempo); finché manca si mostra still.
+ */
+export interface DfItem {
+  id: string; title: string; sub: string;
+  idea: string; roleLabel: string; role: string;
+  poster: string; posterSet: string; still: string;
+  trailer?: { src: string };
+  project: Project | null;
+  links: { label: string; url: string }[];
+}
+const dfPoster = (id: string) => ({ poster: `/img/darioflix/${id}-640.webp`, posterSet: `/img/darioflix/${id}-640.webp 640w, /img/darioflix/${id}-1280.webp 1280w` });
+const fromProject = (id: string, still?: string): DfItem => {
+  const p = projectById(id)!;
+  return {
+    id, title: p.title, sub: `${p.kind} · ${p.context}`, idea: p.idea,
+    // senza un contributo personale confermato si mostra cosa è stato realizzato, come nella scheda del progetto
+    roleLabel: p.contribution ? 'Il mio contributo' : deliveredLabel(p), role: p.contribution ?? p.delivered,
+    ...dfPoster(id), still: still ?? `/img/darioflix/${id}-1280.webp`, project: p, links: p.links,
+  };
+};
+export const darioflix = {
+  logo: { src: '/img/darioflix/logo.webp', w: 800, h: 205 },
+  title: 'Progetti in evidenza',
+  items: [
+    fromProject('viva', '/img/darioflix/viva-still.webp'),
+    fromProject('casa-vico'),
+    fromProject('puok'),
+    {
+      id: 'reflecto', title: 'Reflecto', sub: 'Smart mirror · Concept di prodotto',
+      idea: 'Uno specchio che suggerisce cosa indossare in base al meteo, agli impegni e ai gusti personali.',
+      roleLabel: 'Il mio contributo', role: 'Con Miriam Tarantino ho progettato il percorso dalla scelta dei capi alla prova virtuale.',
+      ...dfPoster('reflecto'), still: '/img/darioflix/reflecto-1280.webp', project: null, links: [],
+    },
+  ] as DfItem[],
+};
+export const dfIds = new Set(darioflix.items.map((i) => i.id));
+/** ordine della lista dello scaffale, dei DVD sulla scrivania e dei link #id: i progetti già in Darioflix non ci sono */
+export const projectOrder: Project[] = [...featuredProjects, ...secondaryProjects].filter((p) => !dfIds.has(p.id));
 
 /** chi ha realizzato il lavoro, in prima persona: "ho" se individuale, "abbiamo" se di gruppo, neutro se non confermato */
 export function deliveredLabel(p: Project) {
@@ -369,6 +412,7 @@ export const brand: { initials: string; logo: string | null; logoSize: [number, 
 
 export const nav = [
   { href: '#profilo', label: 'Chi sono' },
+  { href: '#darioflix', label: 'Darioflix' },
   { href: '#quaderno', label: 'Lavori grafici' },
   { href: '#video', label: 'Video' },
   { href: '#progetti', label: 'Progetti' },

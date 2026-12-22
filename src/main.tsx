@@ -11,6 +11,7 @@ import './styles/sections.css';
 import './styles/notebook.css';
 import './styles/desk.css';
 import './styles/shelf.css';
+import './styles/darioflix.css';
 import './styles/stage.css';
 import './styles/flow.css';
 

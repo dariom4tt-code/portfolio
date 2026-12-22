@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { stage, bandPx, HEAD, NB_CTRL, GAP } from '../scenes/layout';
+import { stage, bandPx, HEAD, NB_CTRL, GAP, dfAt, type DfState } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World, LEAF } from './world';
 import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
@@ -137,6 +137,27 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const d = 36 / ((target / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
     return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
   };
+  /*
+   * Darioflix (desktop): la TV di fronte, il vetro grande. mix 0: catalogo, TV al centro (con il videoregistratore
+   * sotto); mix 1: progetto, TV a sinistra e il testo a destra. Sul telefono la stessa inquadratura del video (tvClose).
+   */
+  const dfShot = (mix: number) => {
+    W.tv.screen.updateWorldMatrix(true, false);
+    W.tv.screen.getWorldPosition(tvC);
+    tvN.set(0, 0, 1).applyQuaternion(W.tv.screen.getWorldQuaternion(tvQ)).normalize();
+    const w0 = Math.min(vw * 0.44, (vh * 0.5) / 0.75), w1 = Math.min(vw * 0.38, (vh * 0.58) / 0.75);
+    const target = w0 + (w1 - w0) * mix;
+    const d = 36 / ((target / vw) * 2 * Math.tan((camera.fov * Math.PI) / 360) * (vw / vh));
+    return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: -0.22 * mix, sy: 0.05 * (1 - mix) };
+  };
+  /** desktop: quanto la TV è già spostata a sinistra (dal catalogo al primo progetto, poi resta) */
+  let dfMix = 0;
+  const dfMixAt = (y: number) => {
+    const m = stage.byId.darioflix?.marks;
+    if (!m) return 0;
+    const t = range(y, m.a1 - 0.3 * vh, m.a1 + 0.08 * vh);
+    return t * t * (3 - 2 * t);
+  };
 
   /*
    * PC da vicino (desktop, programmi): il monitor al centro, grande quanto lo permette lo schermo; il vetro si legge,
@@ -209,6 +230,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const flowShot = (id: string) => {
     const R = bandPx(id, vw, vh);
     if (id === 'quaderno') return nbFrame(R, true);
+    if (id === 'darioflix') return tvClose(R);
     const f = FLOW[id];
     const look = new THREE.Vector3(...f.look), dir = new THREE.Vector3(...f.dir).normalize();
     const tan = Math.tan((fovFor(R) * Math.PI) / 360), aspect = vw / R, usable = (R - HEAD) / R;
@@ -219,7 +241,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
   /* ---- inquadratura per scena, adattata al telefono ---- */
   const shotOf = (i: number, key?: string) => {
-    if (stage.flow && i > 0 && !key && FLOW[stage.segs[i]?.id]) return flowShot(stage.segs[i].id);
+    if (stage.flow && i > 0 && !key && (FLOW[stage.segs[i]?.id] || stage.segs[i]?.id === 'darioflix')) return flowShot(stage.segs[i].id);
+    if (!stage.flow && !key && stage.segs[i]?.id === 'darioflix') return dfShot(dfMix);
     if (!stage.flow && !key && stage.segs[i]?.id === 'quaderno' && vw / vh >= 1.05) {
       // desktop: arrivo sul quaderno chiuso, già centrato; aprendosi la camera scivola sulla spirale (doppia pagina)
       const s = nbFrame(vh, false);
@@ -542,7 +565,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         displayOn = led;
         const m = W.vcr.display;
         m.map?.dispose();
-        m.map = new THREE.CanvasTexture(vcrDisplay(led ? '▶ PLAY 00:00' : '■ STOP 00:00', led));
+        m.map = new THREE.CanvasTexture(vcrDisplay(led ? '▶ PLAY 00:00' : 'STANDBY', led));
         m.map.colorSpace = THREE.SRGBColorSpace;
         m.needsUpdate = true;
       }
@@ -587,6 +610,45 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     el.style.visibility = 'visible';
     el.style.left = `${Math.min(...xs)}px`; el.style.top = `${Math.min(...ys2)}px`;
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
+  };
+
+  /*
+   * ---- Darioflix: la TV si accende arrivando (riga che si apre, disturbo), poi lo schermo HTML copre il vetro ----
+   * Il videoregistratore resta in standby. Andando via la riga si richiude e la TV si spegne.
+   */
+  let dfLast = '';
+  const dfTv = (w: Where, s: DfState, idf: number, now: number) => {
+    let on = 1, stat = 0, dark = false;
+    if (w.a !== w.b) {
+      if (w.b === idf) { on = range(w.t, 0.72, 0.95); stat = 0.75; }
+      else { on = 1 - range(w.t, 0.04, 0.4); stat = 0.25; }
+    } else if (s.phase === 'pre') stat = 0.75;
+    else if (s.phase === 'intro') { stat = 0.03 + 0.72 * (1 - range(s.k, 0, 0.3)); dark = s.k > 0.36; }
+    else dark = true;
+    // schermo coperto dall'HTML: nero e fermo (si disegna una volta)
+    const key = dark ? 'dark' : on <= 0 ? 'off' : '';
+    if (key && key === dfLast) return false;
+    dfLast = key;
+    W.tv.painter.draw(on, stat, dark, (now - t0) / 1000, false, true);
+    W.tv.screenTex.needsUpdate = true;
+    W.tv.glow.intensity = on * (dark ? 10 : 22);
+    W.tv.led.emissiveIntensity = on > 0 ? 1.6 : 0;
+    dirty = true;
+    return !key;
+  };
+  const dfEl = live('.dfscreen');
+  const placeDf = (visible: boolean) => {
+    const el = dfEl();
+    if (!el) return;
+    if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
+    const xs: number[] = [], ys2: number[] = [];
+    for (const c of corners) {
+      pt.copy(c).applyMatrix4(W.tv.screen.matrixWorld).project(camera);
+      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
+    }
+    el.style.visibility = 'visible';
+    el.style.left = `${Math.round(Math.min(...xs))}px`; el.style.top = `${Math.round(Math.min(...ys2))}px`;
+    el.style.width = `${Math.round(Math.abs(xs[1] - xs[0]))}px`; el.style.height = `${Math.round(Math.abs(ys2[1] - ys2[0]))}px`;
   };
 
   /* ---- bacheca: il faretto si accende arrivando al finale ---- */
@@ -682,6 +744,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         document.documentElement.style.setProperty('--band', `${R}px`);
       }
     }
+    const idf = ids.indexOf('darioflix');
+    // Darioflix: si arriva sul catalogo (TV al centro), si riparte dall'ultimo progetto (TV a sinistra)
+    dfMix = flow ? 0 : w.a === idf && w.b === idf ? dfMixAt(ys) : w.a === idf ? 1 : 0;
     const A = shotOf(w.a);
     const iv = ids.indexOf('video'), iq = ids.indexOf('quaderno'), ic = ids.indexOf('cv');
     if (w.a === 0 && w.b === 1) {
@@ -708,7 +773,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // carrello lento dentro la scena
       // sul telefono il carrello è minimo: l'oggetto deve restare intero nella fascia
       // (il quaderno sul telefono resta fermo: la doppia pagina è già inquadrata al margine)
-      const k = w.a === 0 || stage.segs[w.a]?.id === 'quaderno' ? 1 : 1 - (flow ? 0.02 : 0.06) * w.p;
+      const k = w.a === 0 || stage.segs[w.a]?.id === 'quaderno' || w.a === idf ? 1 : 1 - (flow ? 0.02 : 0.06) * w.p;
       cam.pos.copy(A.pos).sub(A.look).multiplyScalar(k).add(A.look);
       cam.look.copy(A.look); cam.sx = A.sx; cam.sy = A.sy;
       const sid = stage.segs[w.a]?.id;
@@ -805,6 +870,15 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         : w.a === iv ? 0.84 + 0.16 * range(w.t, 0, 0.7) : w.a > iv ? 1 : 0;
     const near = w.a >= iv - 1 && w.b <= iv + 1;
     const animating = near && videoAt(v, now);
+    // Darioflix: TV e schermo HTML (prima di arrivarci la TV è spenta)
+    const nearDf = w.a <= idf && w.b >= idf;
+    const dfAnim = nearDf && dfTv(w, dfAt(ys), idf, now);
+    if (!nearDf && w.b < idf && dfLast !== 'off0') {
+      dfLast = 'off0';
+      W.tv.painter.draw(0, 0, false, 0); W.tv.screenTex.needsUpdate = true; W.tv.glow.intensity = 0; W.tv.led.emissiveIntensity = 0;
+      dirty = true;
+    }
+    placeDf(w.a === idf && w.b === idf);
     // lo schermo della TV (comando e player) c'è quando la TV è l'oggetto della scena: il testo non la copre
     placeTvScreen(w.a === iv && w.b === iv);
 
@@ -820,7 +894,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || nbMoved || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || dvdMoved) {
+    if (moved > 1e-3 || dirty || nbMoved || animating || dfAnim || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || dvdMoved) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);

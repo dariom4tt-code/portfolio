@@ -21,7 +21,7 @@ export function CvScene() {
   const prop = useToolTexts();
   return (
     <Scene id="cv" label="Curriculum" className="cvs" after={has3d}>
-      <SectionHead n="05" label="Indagine · il profilo" title="Curriculum" />
+      <SectionHead n="06" label="Indagine · il profilo" title="Curriculum" />
       <div className="cvs__grid">
         <div className="cv" data-enter>
           <div><h3 className="label acc">Esperienze</h3><dl>{cv.experience.map((e) => <div key={e.where}><dt>{e.when}</dt><dd><b>{e.where}</b> {e.desc}</dd></div>)}</dl></div>
@@ -128,7 +128,7 @@ export function Contact() {
   ) : null;
   return (
     <Scene id="contatti" label="Contatti" className="contact" win={win}>
-      <SectionHead n="06" label="Contatti" title="Parliamone" />
+      <SectionHead n="07" label="Contatti" title="Parliamone" />
       <p className="contact__ask" data-enter>Scrivimi</p>
       <a className="contact__mail" href={`mailto:${person.email}`} data-enter>{person.email}</a>
       {linkedin && (

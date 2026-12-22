@@ -1,0 +1,94 @@
+/*
+ * DARIOFLIX (scena 02). Lo schermo .dfscreen è HTML appoggiato sul vetro 4:3 della TV 3D (posizione e misure dalla
+ * scrivania). Dentro, tutte le misure sono in cqw (larghezza del vetro): il catalogo è lo stesso a ogni dimensione.
+ * Variabili dalla scena (accensione): --bg fondo, --lo logo, --m logo grande (1) → nell'angolo (0), --z avvicinamento,
+ * --hd HDMI, --en "Scorri per entrare", --ho catalogo.
+ */
+.dfscreen{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;z-index:3;overflow:hidden;border-radius:3% / 4%;
+  container-type:inline-size;color:var(--ink);font-family:var(--fm);pointer-events:auto;isolation:isolate}
+.dfscreen__bg{position:absolute;inset:0;background:radial-gradient(#10201b,#030706 72%);opacity:var(--bg,0)}
+.dfscreen[data-phase=item] .dfscreen__bg{background:#000}
+/* righe del tubo e bordo più scuro, sopra a tutto (non intercettano i clic) */
+.dfscreen::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;opacity:var(--bg,0);
+  background:repeating-linear-gradient(rgba(0,0,0,.09) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 3cqw rgba(0,0,0,.72)}
+.dfscreen__hdmi{position:absolute;top:6%;left:6%;z-index:2;font-size:3.4cqw;letter-spacing:.06em;color:var(--accent);text-shadow:0 0 7px rgba(137,238,136,.8);opacity:var(--hd,0)}
+.dfscreen__enter{position:absolute;left:0;right:0;bottom:7%;z-index:2;text-align:center;font-weight:500;font-size:max(9px,3cqw);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);opacity:var(--en,0)}
+/* il logo del catalogo (20 % del vetro, in alto a sinistra); nell'accensione lo stesso logo, grande al centro */
+.dfscreen__logo{position:absolute;z-index:3;left:11%;top:4.7cqw;width:20%;height:auto;mix-blend-mode:screen;opacity:var(--lo,0);transform-origin:50% 50%;
+  transform:translate(calc(var(--m,0) * var(--dx,29cqw)),calc(var(--m,0) * 30.24cqw)) scale(calc(1 + var(--m,0) * (3.25 * var(--z,1) - 1)));will-change:transform}
+.dfscreen__home{position:absolute;inset:0;z-index:2;padding-top:9.8cqw;opacity:var(--ho,0)}
+.dfscreen__home[inert]{pointer-events:none}
+.dfscreen__title{margin:2.6cqw 11% 2.4cqw;font:700 5.7cqw/1 var(--fh);letter-spacing:.01em;color:#fff;outline:none}
+.dfscreen__grid{display:grid;grid-template-columns:1fr 1fr;gap:2.25cqw;width:78%;margin:0 auto;padding:0;list-style:none}
+.dfscreen__grid button{display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:.6cqw;overflow:hidden;background:#0d1412;cursor:pointer;transition:transform .18s,outline-color .18s;outline:1px solid transparent;outline-offset:.5cqw}
+.dfscreen__grid img{display:block;width:100%;height:100%;object-fit:cover}
+/* la prima locandina è evidenziata (bordo verde sottile); passando o con il focus, quella scelta */
+.dfscreen__grid:not(:hover):not(:focus-within) li:first-child button,.dfscreen__grid button:hover,.dfscreen__grid button:focus-visible{outline:max(1px,.35cqw) solid var(--accent)}
+.dfscreen__grid button:hover,.dfscreen__grid button:focus-visible{transform:scale(1.035)}
+.dfscreen__still{position:absolute;inset:12.5% 0;z-index:2;background:#000}
+.dfscreen__still img,.dfscreen__still video{display:block;width:100%;height:100%;object-fit:contain}
+.dfscreen__osd{position:absolute;top:4%;right:5%;z-index:4;margin:0;font-size:max(9px,2.8cqw);letter-spacing:.06em;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
+.dfscreen__hint{position:absolute;left:5%;right:5%;bottom:4.6%;z-index:4;margin:0;text-align:center;font-size:max(9px,2.65cqw);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
+.dfscreen[data-phase=item] .dfscreen__hint{bottom:3.2%}
+/* "Prossimo progetto": dentro il vetro, in basso a destra; antracite quasi opaco, angoli appena arrotondati */
+.dfscreen__next{position:absolute;right:5%;bottom:5%;z-index:5;display:flex;align-items:center;gap:2.5cqw;padding:1.55cqw 2cqw;
+  background:rgba(9,12,12,.95);border:1px solid rgba(255,255,255,.14);border-radius:1cqw;box-shadow:0 2px 9px rgba(0,0,0,.4);
+  color:#fff;text-align:left;font:600 3.35cqw/1.2 var(--fb);cursor:pointer}
+.dfscreen__next:hover,.dfscreen__next:focus-visible{border-color:var(--accent)}
+.dfscreen__next small{display:block;font:500 2.2cqw/1.5 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.dfscreen__digit{display:grid;place-items:center;flex:none;width:7cqw;height:7cqw;border:1px solid currentColor;border-radius:50%;font:700 4.7cqw/1 var(--fh);color:var(--accent)}
+
+/* desktop: il testo del progetto a destra, su fondo scuro sfumato verso la TV */
+.scene--darioflix:not(.dfx--flat) .scene__content{height:100%;min-height:0;padding:0}
+.dfx__side{position:absolute;inset:0 0 0 51%;display:flex;flex-direction:column;justify-content:safe center;overflow-y:auto;
+  padding:calc(var(--head) + 3svh) calc(var(--pad) + 48px) 4svh 7vw;background:linear-gradient(90deg,rgba(4,8,9,0),rgba(4,8,9,.94) 20%);
+  opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.dfx__side.is-on{opacity:1;visibility:visible}
+.dfx__title{margin:2.6svh 0 .8svh;font:700 min(6vw,11svh)/.95 var(--fh);text-transform:uppercase;color:var(--ink);outline:none}
+.dfx__sub{margin:0 0 3.2svh;font:600 min(1.9vw,3.8svh)/1.1 var(--fh);letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
+.dfx__k{margin:0}
+.dfx__text{max-width:46ch;margin:6px 0 2.4svh;font:400 clamp(15px,1.1vw,20px)/1.5 var(--fb);color:#D3D9D6}
+.dfx__links,.dfx__nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.dfx__links .btn,.dfx__nav .btn{min-height:44px;padding:8px 16px;font-size:18px}
+.dfx__nav{margin-top:4px}
+
+/* senza 3D: TV disegnata con il catalogo, schede una sotto l'altra */
+.dfflat{max-width:720px}
+.dfflat__glass{container-type:inline-size;background:radial-gradient(#10201b,#030706 72%);padding-top:4.7cqw}
+.dfflat__logo{display:block;width:20%;height:auto;margin:0 0 0 11%;mix-blend-mode:screen}
+.dfflat__title{margin:2.6cqw 11% 2.4cqw;font:700 5.7cqw/1 var(--fh);color:#fff}
+.dfflat .dfflat__glass img{position:static;inset:auto;width:auto;height:auto;object-fit:cover}
+.dfflat .dfflat__glass .dfflat__logo{width:20%}
+.dfflat .dfflat__grid img{width:100%;height:100%}
+.dfx__item--flat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:56px;padding-top:32px;border-top:1px solid var(--line)}
+.dfflat__still{margin:0;aspect-ratio:4/3;background:#000;display:grid;place-items:center;border-radius:3% / 4%;overflow:hidden}
+.dfflat__still img{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+@media (max-width:820px){
+  .dfx__item--flat{grid-template-columns:1fr}
+  .dfx__title{font-size:clamp(34px,10vw,52px)}
+  .dfx__sub{font-size:19px}
+  .dfx__text{font-size:16px}
+}
+
+/* telefono con la scrivania: TV nella fascia in alto (schermo fisso sul vetro), i progetti scorrono sotto */
+@media (max-width:820px) and (prefers-reduced-motion:no-preference){
+  .scene--darioflix .dfscreen{position:fixed}
+  .scene--darioflix:not(.dfx--flat) .scene__content{height:auto;min-height:100%}
+  .dfx__lead{min-height:calc((100svh - 64px) * .9)}
+  .dfx__item{min-height:calc((100svh - 64px) * .58);padding:20px 0 28px;border-top:1px solid var(--line)}
+  .dfx__item .dfx__title{font-size:clamp(34px,10vw,52px);margin:10px 0 4px}
+  .dfx__item .dfx__sub{font-size:19px;margin-bottom:18px}
+  .dfx__item .dfx__text{font-size:16px;margin-bottom:16px}
+  .dfx__links .btn,.dfx__nav .btn{font-size:17px}
+  /* telefono: il catalogo un po' più largo e il riquadro più leggibile */
+  .dfscreen__grid{width:82%}
+  .dfscreen__title{margin-left:9%;margin-right:9%}
+  .dfscreen__logo{left:9%;--dx:31cqw}
+  .dfscreen__next{gap:2.2cqw;padding:2cqw 2.4cqw;font-size:max(12px,3.6cqw)}
+  .dfscreen__next small{font-size:max(9px,2.4cqw)}
+  .dfscreen__digit{width:max(26px,8cqw);height:max(26px,8cqw);font-size:max(17px,5.2cqw)}
+}
+@media (prefers-reduced-motion:reduce){
+  .dfscreen__grid button{transition:none}
+  .dfx__side{transition:none}
+}

@@ -14,24 +14,33 @@
  *    sotto l'oggetto senza coprirlo, e la scena finisce quando l'ultima riga è sparita al bordo;
  *  - solo dopo la camera va all'oggetto successivo (MOVE), mentre sale la finestra della scena seguente.
  */
-import { tools, projectOrder } from '../data/site';
+import { tools, projectOrder, darioflix } from '../data/site';
 
 /** tIn: lunghezza della transizione che porta a questa scena (se diversa da T); f: tratto minimo in flusso */
 export interface SceneDef { id: string; label: string; body: { d: number; m: number; f: number }; tIn?: number }
 
 /** scene in flusso in cui l'oggetto racconta il lavoro: il testo non lo attraversa */
 // (curriculum: il monitor resta visibile sopra il testo, perché si accende e scrive mentre si legge)
-export const PROTECT = new Set(['quaderno', 'video', 'progetti', 'cv', 'contatti']);
+export const PROTECT = new Set(['darioflix', 'quaderno', 'video', 'progetti', 'cv', 'contatti']);
 /** tratto di scroll in cui la camera va verso l'oggetto della scena (in altezze di schermo); il video comprende la cassetta */
-const MOVE: Record<string, number> = { quaderno: 0.7, video: 1.25, progetti: 0.7, cv: 0.75, contatti: 0.8 };
+const MOVE: Record<string, number> = { darioflix: 0.75, quaderno: 0.7, video: 1.25, progetti: 0.7, cv: 0.75, contatti: 0.8 };
 /** curriculum (scena 05): dopo la lettura, rivelazione sul monitor e i cinque gruppi di programmi */
 export const CV_FLOW = { step: 0.16, group: 0.42 };
 /** desktop: frazioni del tratto del curriculum */
 export const CV_DESK = { on0: 0.03, on1: 0.08, type: 0.24, out: 0.28, read: 0.4, free: 0.47, found: 0.51, tools: 0.56, toolsEnd: 0.97 };
+/**
+ * Darioflix (scena 02), desktop: tratti in altezze di schermo. intro: accensione, disturbo e logo grande;
+ * cat: il catalogo; item: un progetto. Sul telefono i progetti durano quanto il loro testo (misurato dalla pagina).
+ * next: dall'ultimo 35 % di un progetto il riquadro "Prossimo progetto" conta 3, 2, 1 (solo con lo scroll).
+ */
+export const DF = { intro: 0.6, cat: 0.7, item: 1, tail: 0.1, next: 0.65 };
+const DF_N = darioflix.items.length;
 
 export const SCENES: SceneDef[] = [
   { id: 'top', label: 'Apertura', body: { d: 2.5, m: 2.2, f: 2.2 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6, f: 0.1 }, tIn: 1.6 },
+  // Darioflix: accensione della TV, catalogo, i quattro progetti in evidenza uno dopo l'altro
+  { id: 'darioflix', label: 'Darioflix', body: { d: DF.intro + DF.cat + DF_N * DF.item + DF.tail, m: 3, f: 0.2 } },
   // tre lavori (ClimbCity, Gelavì, Carlyno): un tratto in più per ogni giro di pagina
   { id: 'quaderno', label: 'Lavori grafici', body: { d: 2.4, m: 2.4, f: 0.3 } },
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0, f: 0.15 } },
@@ -65,7 +74,7 @@ export function bandPx(id: string, vw: number, vh: number) {
   const k = (vh < 700 ? 0.88 : 1) * (textScale() > 1.15 ? 0.85 : 1);
   const useful = vh - HEAD;
   if (id === 'contatti') return HEAD + Math.round(Math.min(useful * 0.46 * k, vw * 0.74));
-  const f: Record<string, number> = { profilo: 0.44, quaderno: 0.48, video: 0.44, progetti: 0.4, cv: 0.44 };
+  const f: Record<string, number> = { profilo: 0.44, darioflix: 0.46, quaderno: 0.48, video: 0.44, progetti: 0.4, cv: 0.44 };
   if (id === 'quaderno') {
     // la doppia pagina intera (circa 3:2) larga quasi quanto lo schermo, più il comando "Apri il quaderno" sotto
     const need = (vw - 24) / 1.45 + NB_CTRL + 20;
@@ -155,6 +164,16 @@ function computeFlow(vw: number, vh: number): boolean {
       };
       end = free + cvTrack;
     }
+    if (s.id === 'darioflix' && !flat) {
+      // i progetti cominciano quando il loro testo arriva al bordo della fascia; prima l'accensione e il catalogo
+      const items = [...el.querySelectorAll<HTMLElement>('.dfx__item')];
+      const a = items.map((it) => Math.round(it.getBoundingClientRect().top + scrollY - edge));
+      if (a.length === DF_N) {
+        const c0 = Math.round(start + (a[0] - start) * DF.intro / (DF.intro + DF.cat));
+        marks = { i0: start, c0, end: Math.max(a[DF_N - 1] + 1, end) };
+        a.forEach((v, k) => { marks![`a${k + 1}`] = v; });
+      }
+    }
     if (i === SCENES.length - 1) end = Math.min(end, Math.max(start + 1, docMax));
     out.push({ id: s.id, index: i, label: s.label, start, end: Math.max(start + 1, end), marks });
   });
@@ -187,6 +206,11 @@ export function computeLayout() {
     pos += (mobile ? s.body.m : (s.id === 'profilo' && readLen(s.id, vh)) || s.body.d) * vh;
     const end = Math.round(pos);
     let marks: Record<string, number> | undefined;
+    if (s.id === 'darioflix') {
+      const u = (x: number) => Math.round(start + x * vh);
+      marks = { i0: start, c0: u(DF.intro), end: u(DF.intro + DF.cat + DF_N * DF.item) };
+      for (let k = 0; k < DF_N; k++) marks[`a${k + 1}`] = u(DF.intro + DF.cat + k * DF.item);
+    }
     if (s.id === 'cv') {
       const L = end - start, at = (f: number) => Math.round(start + L * f), D = CV_DESK;
       // il CV si legge da subito; il PC si accende mentre si scorre il CV, la sequenza si digita durante la lettura,
@@ -241,4 +265,44 @@ export function projectAt(y: number) {
 export function projectY(k: number) {
   const [a, b] = projectSpan();
   return Math.round(a + ((k + 0.5) / projectOrder.length) * (b - a));
+}
+
+/*
+ * Darioflix: dove siamo nella scena a una posizione di scroll (stessa regola su desktop e telefono, dai marks).
+ *  pre: prima della scena (TV spenta); intro (k 0 → 1): accensione, logo grande, poi il logo va nell'angolo;
+ *  cat: il catalogo; item: il progetto n (1–4) con l'avanzamento f nel suo tratto.
+ */
+export type DfPhase = 'pre' | 'intro' | 'cat' | 'item';
+export interface DfState { phase: DfPhase; k: number; n: number; f: number }
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const dfMarks = () => {
+  const m = seg('darioflix')?.marks;
+  if (!m || m.a1 === undefined) return null;
+  const a = Array.from({ length: DF_N }, (_, k) => m[`a${k + 1}`]);
+  return { i0: m.i0, c0: m.c0, a, end: m.end };
+};
+export function dfAt(y: number): DfState {
+  const m = dfMarks();
+  if (!m || y < m.i0) return { phase: 'pre', k: 0, n: 0, f: 0 };
+  if (y < m.c0) return { phase: 'intro', k: clamp01((y - m.i0) / Math.max(1, m.c0 - m.i0)), n: 0, f: 0 };
+  if (y < m.a[0]) return { phase: 'cat', k: clamp01((y - m.c0) / Math.max(1, m.a[0] - m.c0)), n: 0, f: 0 };
+  const b = [...m.a, m.end];
+  for (let k = DF_N - 1; k >= 0; k--) {
+    if (y >= b[k]) return { phase: 'item', k: 1, n: k + 1, f: clamp01((y - b[k]) / Math.max(1, b[k + 1] - b[k])) };
+  }
+  return { phase: 'cat', k: 1, n: 0, f: 0 };
+}
+/** riquadro "Prossimo progetto": la cifra (3, 2, 1) o 0 se non c'è. Solo nei primi tre progetti, solo con lo scroll */
+export function dfCount(s: DfState) {
+  if (s.phase !== 'item' || s.n >= DF_N || s.f < DF.next) return 0;
+  const step = (1 - DF.next) / 3;
+  return s.f < DF.next + step ? 3 : s.f < DF.next + 2 * step ? 2 : 1;
+}
+/** dove porta la pagina: 0 il catalogo, n (1–4) l'inizio del progetto n */
+export function dfTarget(n: number) {
+  const m = dfMarks();
+  if (!m) return seg('darioflix').start + 1;
+  if (n <= 0) return Math.round(m.c0 + (m.a[0] - m.c0) * 0.5);
+  const b = [...m.a, m.end], k = Math.min(DF_N, n) - 1;
+  return Math.round(b[k] + (b[k + 1] - b[k]) * 0.06) + 1;
 }
