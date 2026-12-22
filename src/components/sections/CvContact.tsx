@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tools, cv, documents, person } from '../../data/site';
 import { variantB } from '../../lib/variant';
-import { spots, BOARD } from '../../desk/board';
+import { spots, BOARD, SRC, TEX } from '../../desk/board';
 import { Scene } from '../../scenes/Scene';
 import { useHas3d, useFlat } from '../../lib/useHas3d';
 import { useOverlay } from '../../lib/useOverlay';
@@ -88,35 +88,23 @@ function BoardSpots() {
   );
 }
 
-/** la bacheca disegnata una volta come immagine (versione senza 3D e ingrandimento) */
-function useBoardImage(on = true) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    if (!on || src) return;
-    let off = false;
-    void import('../../desk/textures').then((m) => m.boardTexture()).then((c) => { if (!off) setSrc(c.toDataURL('image/webp', 0.86)); });
-    return () => { off = true; };
-  }, [on, src]);
-  return src;
-}
-
-/** versione senza 3D: la stessa bacheca, disegnata una volta come immagine */
+/** versione senza 3D: la stessa bacheca, intera; l'originale 4K solo sugli schermi che lo usano */
 function FlatBoard() {
-  const src = useBoardImage();
   return (
     <div className="bflat" data-enter>
-      {src ? <img src={src} alt="" width={BOARD.w} height={BOARD.h} /> : <div className="bflat__ph" />}
+      <img src={TEX.src} srcSet={`${TEX.src} ${TEX.w}w, ${SRC.src} ${SRC.w}w`} sizes="(max-width: 820px) 100vw, 60vw"
+        alt="" width={BOARD.w} height={BOARD.h} loading="lazy" decoding="async" />
       <BoardSpots />
     </div>
   );
 }
 
-/** vista ingrandibile della bacheca: le zone cliccabili si attivano con un tocco fermo; trascinando non si apre nulla */
-function ZoomView({ src }: { src: string | null }) {
+/** vista ingrandibile della bacheca (originale 4K, caricato all'apertura): le zone si attivano con un tocco fermo */
+function ZoomView() {
   return (
     <ZoomPane ratio={BOARD.h / BOARD.w}>
-      {src ? <img className="zdlg__img zdlg__img--board" src={src} alt="Bacheca dell'indagine: chi c'è dietro i progetti, con i lavori collegati da fili rossi" width={BOARD.w} height={BOARD.h} draggable={false} />
-        : <div className="bflat__ph" style={{ aspectRatio: `${BOARD.w}/${BOARD.h}` }} />}
+      <img className="zdlg__img zdlg__img--board" src={SRC.src} alt="Bacheca dell'indagine: chi c'è dietro i progetti, con i lavori collegati da fili rossi"
+        width={BOARD.w} height={BOARD.h} draggable={false} decoding="async" style={{ background: '#1a1512' }} />
       <BoardSpots />
     </ZoomPane>
   );
@@ -133,7 +121,6 @@ export function Contact() {
   const { linkedin, linktree } = person.links;
   const [zoom, setZoom] = useState(false);
   const dlg = useOverlay(zoom, setZoom);
-  const src = useBoardImage(zoom);
   const win = has3d ? (
     <button type="button" className="board__open winhit" onClick={() => setZoom(true)} aria-label="Ingrandisci la bacheca dell'indagine">
       <span className="board__icon" aria-hidden="true">⤢</span>
@@ -173,7 +160,7 @@ export function Contact() {
             <span className="label acc">La bacheca</span>
             <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setZoom(false)}>Chiudi <span aria-hidden="true">✕</span></button>
           </div>
-          {zoom && <ZoomView src={src} />}
+          {zoom && <ZoomView />}
         </dialog>, document.body)}
     </Scene>
   );

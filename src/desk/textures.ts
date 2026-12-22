@@ -852,54 +852,14 @@ export function vcrDisplay(text: string, on: boolean) {
 
 const boardCache: { p: Promise<HTMLCanvasElement> | null } = { p: null };
 
-/**
- * La bacheca: l'illustrazione di Dario (sughero, foto "paparazzata", progetti, fili rossi, recapiti),
- * con sopra la scheda del sospettato (nome e cognome dai dati) e la scritta corretta del poster PUOK.
- */
+/** La bacheca: l'illustrazione di Dario così com'è, nella versione per la texture 3D. */
 export function boardTexture() {
   boardCache.p ??= (async () => {
-    await loadFonts();
-    const { w: W, h: H } = Board.BOARD;
+    const { w: W, h: H, src } = Board.TEX;
     const [c, g] = canvas(W, H);
-    const base = await loadImage(Board.SRC.src);
-    g.fillStyle = '#5A3418'; g.fillRect(0, 0, W, H);
+    const base = await loadImage(src);
+    g.fillStyle = '#1a1512'; g.fillRect(0, 0, W, H);
     if (base) { g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, W, H); }
-    // da qui si disegna in pixel dell'illustrazione
-    g.scale(W / Board.SRC.w, H / Board.SRC.h);
-
-    // poster: "POOK" → "PUOK"
-    const f = Board.POSTER_FIX;
-    g.save(); g.translate(f.x + f.w / 2, f.y + f.h / 2); g.rotate(f.rot);
-    g.fillStyle = f.fill; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
-    g.fillStyle = f.ink; g.font = `700 21px ${F.h}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(f.text, 0, 1);
-    g.restore();
-
-    // scheda del sospettato, appuntata sopra lo schizzo
-    const d = Board.DOSSIER;
-    g.save(); g.translate(d.cx, d.cy); g.rotate(d.rot);
-    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
-    g.fillStyle = '#EDE3CC'; g.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
-    g.shadowColor = 'transparent';
-    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.06})`; g.fillRect(-d.w / 2 + Math.random() * d.w, -d.h / 2 + Math.random() * d.h, 3, 3); }
-    const x = -d.w / 2 + 20;
-    let y = -d.h / 2 + 44;
-    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA · IDENTIKIT', x, y);
-    g.fillStyle = '#8B1E24'; g.fillRect(x, y + 8, 40, 3);
-    y += 50;
-    g.fillStyle = '#1d1a16'; g.font = `700 36px ${F.h}`;
-    g.fillText(person.first.toUpperCase(), x, y); g.fillText(person.last.toUpperCase(), x, y + 34);
-    y += 66;
-    g.font = `600 14px ${F.b}`; g.fillStyle = '#3c342a';
-    y = wrap(g, person.role, x, y, d.w - 40, 19) + 34;
-    g.font = `500 12px ${F.m}`; g.fillStyle = '#1d1a16';
-    g.fillText('BASE ...... ' + person.city.toUpperCase(), x, y);
-    // puntina
-    const pr = g.createRadialGradient(-3, -d.h / 2 + 12, 1, 0, -d.h / 2 + 15, 8);
-    pr.addColorStop(0, '#d9d2c8'); pr.addColorStop(1, '#4b4038');
-    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
-    g.fillStyle = pr; g.beginPath(); g.arc(0, -d.h / 2 + 15, 7.5, 0, Math.PI * 2); g.fill();
-    g.restore();
     return c;
   })();
   return boardCache.p;

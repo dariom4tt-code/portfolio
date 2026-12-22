@@ -1,33 +1,30 @@
 /*
- * Bacheca dell'indagine, appesa al muro dietro la scrivania.
- * Base: l'illustrazione della bacheca fornita da Dario (public/img/bacheca.webp, già con cornice, fili e puntine).
- * Sopra si aggiunge solo la scheda con nome e cognome (a sinistra) e la correzione della scritta del poster PUOK.
- * Coordinate in pixel dell'illustrazione (SRC.w × SRC.h). Le usano il disegno (textures.ts),
- * la bacheca 3D (world.ts) e le zone cliccabili sopra la bacheca (Contact).
+ * Bacheca dell'indagine, appesa al muro dietro la scrivania: l'illustrazione «Bacheca 004» fornita da Dario
+ * (3840 × 2560, 3:2), usata intera e senza aggiunte. In 3D si usa la versione da 2048 px; l'ingrandimento
+ * e la versione senza 3D caricano l'originale 4K solo quando servono.
+ * Coordinate in pixel dell'originale (SRC.w × SRC.h). Le usano la bacheca 3D (world.ts)
+ * e le zone cliccabili sopra la bacheca (Contact).
  * Niente three.js qui: il modulo serve anche alla versione senza 3D.
  */
 import { person } from '../data/site';
 
-export const SRC = { src: '/img/bacheca.webp', w: 1432, h: 924 };
-/** dimensioni della texture e della bacheca in 3D (stesse proporzioni dell'illustrazione) */
-export const BOARD = { w: 2048, h: Math.round((2048 * SRC.h) / SRC.w), size: [84, (84 * SRC.h) / SRC.w] as [number, number] };
-
-/** scheda del sospettato, sopra lo schizzo a sinistra */
-export const DOSSIER = { cx: 160, cy: 420, w: 250, h: 290, rot: 0.035 };
-/** la scritta del poster da correggere ("POOK" → "PUOK") */
-export const POSTER_FIX = { x: 917, y: 523, w: 37, h: 23, rot: -0.03, fill: '#EC5B05', ink: '#FBE9CF', text: 'PUOK' };
+export const SRC = { src: '/img/bacheca-004-4k.webp', w: 3840, h: 2560 };
+/** versione per la texture 3D e per la bacheca nella pagina senza 3D */
+export const TEX = { src: '/img/bacheca-004-2048.webp', w: 2048, h: 1365 };
+/** dimensioni dell'immagine e della bacheca in 3D (84 cm di larghezza, stesse proporzioni dell'illustrazione) */
+export const BOARD = { w: SRC.w, h: SRC.h, size: [84, (84 * SRC.h) / SRC.w] as [number, number] };
 
 interface Spot { href: string; label: string; box: [number, number, number, number]; ext?: boolean }
 /** rettangoli nell'illustrazione: x1, y1, x2, y2 */
 const BOXES = {
-  suspect: [258, 160, 700, 748],
-  viva: [806, 58, 1158, 313],
-  casaVico: [1126, 305, 1390, 583],
-  puok: [791, 491, 1053, 845],
-  gelavi: [33, 621, 303, 843],
-  email: [1078, 621, 1393, 698],
-  linkedin: [1088, 713, 1231, 775],
-  linktree: [1250, 713, 1395, 775],
+  suspect: [780, 530, 1860, 1970],
+  viva: [2140, 262, 3026, 906],
+  casaVico: [2938, 890, 3606, 1574],
+  puok: [2106, 1346, 2766, 2276],
+  gelavi: [212, 1666, 770, 2228],
+  email: [2824, 1674, 3606, 1868],
+  linkedin: [2848, 1910, 3206, 2056],
+  linktree: [3248, 1910, 3614, 2056],
 } satisfies Record<string, [number, number, number, number]>;
 
 /**
