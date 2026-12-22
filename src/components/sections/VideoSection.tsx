@@ -138,13 +138,17 @@ function VideoFlow() {
   useEffect(() => {
     // avvicinata la TV: si misura il vetro vero (dopo lo zoom e dopo l'impaginazione); il player lo riempie.
     // Il lettore espanso si apre solo se il vetro resta sotto il minimo di YouTube, non per la sola larghezza.
+    // Dopo una rotazione il vetro si ridimensiona per qualche fotogramma: si rimisura per poco prima di ripiegare.
     const onZoomed = () => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      let tries = 0;
+      const measure = () => {
         if (modeRef.current !== 'zoom') return;
         const r = document.querySelector('.tvscreen')?.getBoundingClientRect();
         const ok = !!r && r.width >= YT_MIN && r.height >= YT_MIN;
-        setMode(ok ? 'inline' : 'overlay');
-      }));
+        if (ok || ++tries > 12 && !settle.busy) setMode(ok ? 'inline' : 'overlay');
+        else setTimeout(measure, 80);
+      };
+      requestAnimationFrame(() => requestAnimationFrame(measure));
     };
     // uscendo dalla scena l'audio si ferma e la camera torna indietro (a pagina sistemata: ruotando lo scroll salta)
     const onBand = (e: Event) => {
