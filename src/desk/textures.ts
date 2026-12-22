@@ -396,8 +396,8 @@ export async function notebookBlankPage() {
  * Stato dello schermo, ricavato dalla posizione di scroll (Desk); tutto torna indietro scorrendo all'indietro:
  *  power  0 → 1 accensione con un breve bagliore verde
  *  type   0 → 1 la sequenza al prompt (comando, risposta, domanda, secondo comando), digitata con lo scroll
- *  out    0 → 1 la risposta al secondo comando: nome, conteggio, CARICAMENTO, barra e percentuale
- *  bar    0 → 1 la barra (fino a circa 0.9 durante il CV, l'ultimo tratto a monitor libero)
+ *  out    0 → 1 la risposta al secondo comando: CARICAMENTO, poi la barra con la percentuale
+ *  bar    0 → 1 la barra: cresce mentre si legge il CV, arriva al 100 % quando il CV ha lasciato l'inquadratura
  *  reveal 0 → 1 a 100 %: "I MIEI COMPLICI DIGITALI" e la prima categoria
  *  tool   categoria (0 → n, con la parte decimale per il cambio pagina)
  *  blink  fase del cursore a blocco (0 o 1)
@@ -407,16 +407,16 @@ export const MONITOR_OFF: MonitorState = { power: 0, type: 0, out: 0, bar: 0, re
 
 const PROMPT = 'C:\\PORTFOLIO>';
 /** la sequenza all'accensione: comandi digitati carattere per carattere, risposte una riga alla volta */
+// sequenza esatta (Fase 1.4): due comandi, due righe di risposta, poi CARICAMENTO e la barra
 const DOS: { cmd?: string; text?: string; u: number }[] = [
   { cmd: 'dariomatteucci.exe', u: 18 },
   { text: 'dariomatteucci.exe non trovato.', u: 10 },
   { text: 'Chi è Dario Matteucci?', u: 14 },
-  { text: '', u: 4 },
   { cmd: 'apri complici_digitali', u: 22 },
 ];
 const DOS_U = DOS.reduce((n, l) => n + l.u, 0);
-/** conteggio ricavato dai dati: strumenti e attività */
-const COUNT = `${tools.reduce((n, g) => n + g.items.length, 0)} strumenti · ${tools.length} attività`;
+/** barra in modo testo: [████████████░░░░░░░░] 60% (venti caselle) */
+const BAR_N = 20;
 const PH = '#A9F0A4', PH_DIM = 'rgba(169,240,164,.62)', PH_LOW = 'rgba(169,240,164,.16)';
 
 /**
@@ -464,12 +464,12 @@ export class MonitorScreen {
     const { g } = this, W = 800, H = 600, x0 = 64, top = 64, bottom = 52, maxW = W - x0 - 56;
     // corpo: la riga più lunga entra nella larghezza (telefono: a capo dopo il prompt)
     const wrap = this.compact;
-    const longest = wrap ? ['dariomatteucci.exe non trovato.', 'apri complici_digitali'] : [`${PROMPT} apri complici_digitali`, 'dariomatteucci.exe non trovato.'];
+    const longest = wrap ? ['dariomatteucci.exe non trovato.', 'apri complici_digitali', `[${'█'.repeat(BAR_N)}] 100%`] : [`${PROMPT} apri complici_digitali`, 'dariomatteucci.exe non trovato.'];
     let fs = wrap ? 46 : 34;
     g.font = `500 ${fs}px ${F.m}`;
     while (fs > 18 && Math.max(...longest.map((t) => g.measureText(t).width)) > maxW) { fs -= 1; g.font = `500 ${fs}px ${F.m}`; }
     const lh = Math.round(fs * 1.38);
-    type Row = { h: number; draw: (y: number) => void; cmd2?: boolean };
+    type Row = { h: number; draw: (y: number) => void };
     const rows: Row[] = [];
     const text = (t: string, color = PH, size = fs, weight = 500) => rows.push({
       h: Math.round(size * 1.38), draw: (y) => { g.font = `${weight} ${size}px ${F.m}`; g.fillStyle = color; g.fillText(t, x0, y + size); },
@@ -484,12 +484,12 @@ export class MonitorScreen {
         const typed = l.cmd.slice(0, Math.round(l.cmd.length * k));
         const second = i === DOS.length - 1;
         if (wrap) {
-          text(PROMPT); if (second) rows[rows.length - 1].cmd2 = true;
+          text(PROMPT);
           text(typed);
           g.font = `500 ${fs}px ${F.m}`;
           if (k < 1 || (second && st.out <= 0)) cursor = { x: x0 + g.measureText(typed).width + 4, row: rows.length - 1 };
         } else {
-          text(`${PROMPT} ${typed}`); if (second) rows[rows.length - 1].cmd2 = true;
+          text(`${PROMPT} ${typed}`);
           g.font = `500 ${fs}px ${F.m}`;
           if (k < 1 || (second && st.out <= 0)) cursor = { x: x0 + g.measureText(`${PROMPT} ${typed}`).width + 4, row: rows.length - 1 };
         }
@@ -499,34 +499,39 @@ export class MonitorScreen {
       }
     }
     if (st.type > 0 && st.type < 1 && !cursor) cursor = { x: x0, row: rows.length };
-    // risposta al secondo comando
-    const steps = st.out * 5;
+    // risposta al secondo comando: CARICAMENTO, poi la barra a caselle con la percentuale sulla stessa riga
+    const steps = st.out * 2;
     if (steps > 0) {
-      rows.push({ h: Math.round(lh * 0.55), draw: () => {} });
-      const big = Math.round(fs * 1.3);
-      rows.push({ h: Math.round(big * 1.3), draw: (y) => { g.font = `500 ${big}px ${F.m}`; g.fillStyle = PH; g.shadowBlur = 14; g.fillText('DARIO MATTEUCCI', x0, y + big); g.shadowBlur = 8; } });
-      if (steps > 1) text(COUNT, PH_DIM);
-      if (steps > 2) { rows.push({ h: Math.round(lh * 0.55), draw: () => {} }); text('CARICAMENTO'); }
-      if (steps > 3) {
-        // barra a segmenti in una cornice, come nella foto di riferimento
-        const bh = Math.round(fs * 1.25);
-        rows.push({ h: bh + Math.round(fs * 0.5), draw: (y) => {
-          const bw = W - x0 - 64, n = 24, pad = 6, gap = 4, sw = (bw - pad * 2 - gap * (n - 1)) / n, on = Math.floor(Math.min(1, st.bar) * n + 1e-6);
-          g.strokeStyle = PH; g.lineWidth = 3; g.shadowBlur = 6; g.strokeRect(x0, y + 4, bw, bh - 8);
-          for (let i = 0; i < n; i++) { g.fillStyle = i < on ? PH : PH_LOW; g.fillRect(x0 + pad + i * (sw + gap), y + 4 + pad, sw, bh - 8 - pad * 2); }
+      text('CARICAMENTO');
+      if (steps > 1) {
+        rows.push({ h: lh, draw: (y) => {
+          g.font = `500 ${fs}px ${F.m}`; g.fillStyle = PH;
+          const cw = g.measureText('█').width || fs * 0.6;
+          const on = Math.floor(Math.min(1, st.bar) * BAR_N + 1e-6);
+          let x = x0;
+          g.fillText('[', x, y + fs); x += g.measureText('[').width;
+          for (let i = 0; i < BAR_N; i++) {
+            const cx = x + i * cw, top = y + fs * 0.12, hh = fs * 1.02;
+            if (i < on) { g.fillStyle = PH; g.fillRect(cx + 0.5, top, cw - 1, hh); }
+            else {
+              // casella vuota a puntini, come il carattere ░
+              g.fillStyle = PH_LOW;
+              for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 3; xx++) g.fillRect(cx + 1 + xx * (cw / 3) + (yy % 2) * (cw / 6), top + yy * (hh / 6), Math.max(1, cw / 6), Math.max(1, hh / 12));
+            }
+          }
+          x += BAR_N * cw;
+          g.fillStyle = PH;
+          g.fillText(`] ${Math.round(Math.min(1, st.bar) * 100)}%`, x, y + fs);
         } });
+        cursor = { x: x0, row: rows.length };
       }
-      if (steps > 4) { text(`${Math.round(Math.min(1, st.bar) * 100)}%`); cursor = { x: x0, row: rows.length }; }
     }
-    // scorrimento: l'ultima riga sempre visibile; con la risposta, il secondo comando in cima se c'è posto
     const tops: number[] = [];
     let acc = 0;
     rows.forEach((r) => { tops.push(acc); acc += r.h; });
     const view = H - top - bottom, total = acc + (cursor && cursor.row >= rows.length ? lh : 0);
-    const iCmd = rows.findIndex((r) => r.cmd2);
-    const before = Math.max(0, total - view);
-    const target = iCmd >= 0 && steps > 0 ? Math.max(total - view, tops[iCmd]) : before;
-    const off = before + (target - before) * smooth01(st.out * 1.6);
+    // tutta la sequenza resta sullo schermo; scorre solo se non ci sta (telefono, a capo dopo il prompt)
+    const off = Math.max(0, total - view);
     g.save();
     g.beginPath(); g.rect(0, top - 8, W, view + 16); g.clip();
     g.shadowColor = PH; g.shadowBlur = 8;

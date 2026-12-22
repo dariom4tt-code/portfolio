@@ -92,6 +92,8 @@
 .cvcap__g span{font:500 12px var(--fm);color:var(--accent);letter-spacing:.1em;margin-right:8px;vertical-align:middle}
 .cvcap__p{margin-top:4px;font-size:15px;line-height:1.4;color:rgba(242,245,243,.78)}
 .cvcap__p b{color:var(--ink)}
+/* desktop: accanto al monitor, a sinistra, allineata a destra verso lo schermo */
+.cvcap[data-side]{left:auto;right:var(--rx);transform:translateY(-50%);width:min(300px,calc(100vw - var(--rx) - 24px));text-align:right}
 @media (max-width:820px){.cvcap{left:12px;right:12px;width:auto}}
 .vflat{position:relative;margin:32px 0 0;max-width:640px;padding:clamp(10px,3.4%,24px) clamp(10px,3.4%,24px) clamp(22px,7%,48px);
   background:linear-gradient(160deg,#2B3431,#151B19);border:1px solid #39443F;border-radius:clamp(10px,3%,22px);box-shadow:0 24px 60px rgba(0,0,0,.45)}

@@ -136,6 +136,23 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
   };
 
+  /*
+   * PC da vicino (desktop, programmi): il monitor al centro, grande quanto lo permette lo schermo; il vetro si legge,
+   * la cornice resta intera sotto l'intestazione. La didascalia della categoria va di lato (placeCap).
+   */
+  const pcC = new THREE.Vector3(), pcN = new THREE.Vector3(), pcQ = new THREE.Quaternion();
+  const pcClose = () => {
+    W.monitor.screen.updateWorldMatrix(true, false);
+    W.monitor.screen.getWorldPosition(pcC);
+    pcN.set(0, 0, 1).applyQuaternion(W.monitor.screen.getWorldQuaternion(pcQ)).normalize();
+    // px per unità: vetro 30,5 × 23; cornice da 16,5 sopra a 19,5 sotto il centro del vetro
+    const room = vh - HEAD - 24;
+    const k = Math.min((vh * 0.55) / 23, (vw * 0.4) / 30.5, room / 36);
+    const d = vh / (k * 2 * Math.tan((camera.fov * Math.PI) / 360));
+    const center = HEAD + 10 + 16.5 * k + Math.max(0, room - 36 * k) / 2;
+    return { pos: pcC.clone().addScaledVector(pcN, d), look: pcC.clone(), sx: 0, sy: (vh / 2 - center) / vh };
+  };
+
   /* ---- fascia visiva (telefono): campo visivo continuo tra apertura a tutto schermo e fasce più basse ---- */
   const fovFor = (R: number) => 44 + 8 * range(R / vh, 0.6, 1);
   /*
@@ -411,7 +428,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const power = range(y, m.on0, m.on1);
     const type = range(y, m.type0, m.type1);
     const out = range(y, m.type1, m.out1);
-    const bar = y < m.free ? 0.9 * range(y, m.out1, m.free) : 0.9 + 0.1 * range(y, m.free, m.found);
+    // la barra cresce mentre si legge il CV e arriva al 100 % quando il testo ha lasciato libera l'inquadratura
+    const bar = range(y, m.out1, m.free);
     // a 100 % subito i complici digitali con la prima categoria; le altre dopo, una per tratto
     const reveal = range(y, m.found, m.found + stage.vh * 0.04);
     const tool = y < m.tools0 ? 0 : Math.min(TOOLS.length - 0.001, TOOLS.length * range(y, m.tools0, m.tools1));
@@ -442,19 +460,25 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const capEl = () => document.querySelector<HTMLElement>('.cvcap');
   /* didascalia sotto il monitor: si appoggia al bordo inferiore del monitor sullo schermo */
   const mBottom = [new THREE.Vector3(-21, 3, 12), new THREE.Vector3(21, 3, 12)];
+  const mLeft = [new THREE.Vector3(-21, 34, 12), new THREE.Vector3(-21, 8, 12)];
   const placeCap = (visible: boolean) => {
     const el = capEl();
     if (!el) return;
     if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
-    const xs: number[] = [], ys2: number[] = [];
-    for (const c of mBottom) {
-      pt.copy(c).applyMatrix4(W.monitor.group.matrixWorld).project(camera);
-      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
-    }
+    const proj = (c: THREE.Vector3) => { pt.copy(c).applyMatrix4(W.monitor.group.matrixWorld).project(camera); return [(pt.x + 1) / 2 * vw, (1 - pt.y) / 2 * vh]; };
     el.style.visibility = 'visible';
-    const cx = (xs[0] + xs[1]) / 2;
-    el.style.setProperty('--cx', `${Math.round(cx)}px`);
-    el.style.setProperty('--cy', `${Math.round(Math.min(vh - 120, Math.max(...ys2) + 10))}px`);
+    // desktop con spazio a sinistra del monitor: la didascalia sta accanto, mai sopra lo schermo
+    const [l0, l1] = mLeft.map(proj);
+    const side = !stage.flow && Math.min(l0[0], l1[0]) - 32 >= 240;
+    el.toggleAttribute('data-side', side);
+    if (side) {
+      el.style.setProperty('--rx', `${Math.round(vw - Math.min(l0[0], l1[0]) + 28)}px`);
+      el.style.setProperty('--cy', `${Math.round((l0[1] + l1[1]) / 2)}px`);
+      return;
+    }
+    const b = mBottom.map(proj);
+    el.style.setProperty('--cx', `${Math.round((b[0][0] + b[1][0]) / 2)}px`);
+    el.style.setProperty('--cy', `${Math.round(Math.min(vh - 120, Math.max(b[0][1], b[1][1]) + 10))}px`);
   };
 
   /* ---- cassetta, lettore e televisore ---- */
@@ -624,7 +648,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         if (c > 0) {
           if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.05 * c).add(A.look);
           else {
-            const C = shotOf(w.a, 'cvClose');
+            const C = pcClose();
             cam.pos.lerp(C.pos, c); cam.look.lerp(C.look, c);
             cam.sx += (C.sx - cam.sx) * c; cam.sy += (C.sy - cam.sy) * c;
           }
@@ -646,7 +670,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // telefono, verso la TV: prima la camera, poi la cassetta entra nel lettore
       // (verso il PC la camera arriva a metà strada: poi il monitor si accende e la sequenza si legge da ferma)
       const bid = stage.segs[w.b]?.id;
-      const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.36) : w.t);
+      const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.6) : w.t);
       const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
