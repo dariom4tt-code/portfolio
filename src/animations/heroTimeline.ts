@@ -26,7 +26,7 @@ interface Params {
 }
 
 const DESKTOP: Params = { rot: { y: 26, x: 8, z: -3 }, open: -166, maxScale: 1.3, fitW: 0.8, fitH: 0.74 };
-const MOBILE: Params = { rot: { y: 14, x: 5, z: -2 }, open: -170, maxScale: 2.4, fitW: 0.88, fitH: 0.56 };
+const MOBILE: Params = { rot: { y: 14, x: 5, z: -2 }, open: -170, maxScale: 2.4, fitW: 0.9, fitH: 0.56 };
 
 /**
  * Timeline unica legata allo scroll (scrub): funziona anche scorrendo all'indietro.
@@ -161,11 +161,16 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void } {
     });
     requestAnimationFrame(() => fadeLines());
 
-    // invito: sparisce appena comincia il gesto, torna tornando all'inizio
+    // invito: si dissolve con i primi pixel di scorrimento (non di colpo), torna tornando all'inizio
+    const hintAt = (y: number) => {
+      const k = Math.max(0, Math.min(1, 1 - y / Math.max(80, innerHeight * 0.14)));
+      r.bar.style.setProperty('--hint', k.toFixed(3));
+      r.bar.classList.toggle('is-gone', k <= 0.01);
+    };
     const hint = ScrollTrigger.create({
       start: () => seg('top').start, end: () => seg('top').end,
-      onUpdate: (self) => r.bar.classList.toggle('is-gone', self.scroll() > 4),
-      onRefresh: (self) => r.bar.classList.toggle('is-gone', self.scroll() > 4),
+      onUpdate: (self) => hintAt(self.scroll()),
+      onRefresh: (self) => hintAt(self.scroll()),
     });
 
     api.playToOpen = () => {
@@ -177,7 +182,7 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void } {
     };
 
     return () => {
-      api.playToOpen = () => {}; setOpen(false); r.copy.inert = false; hint.kill(); r.bar.classList.remove('is-gone');
+      api.playToOpen = () => {}; setOpen(false); r.copy.inert = false; hint.kill(); r.bar.classList.remove('is-gone'); r.bar.style.removeProperty('--hint');
       lines.forEach((el) => { el.style.opacity = ''; el.style.visibility = ''; });
       document.documentElement.classList.remove('hero-tall');
       if (mobile) ScrollTrigger.removeEventListener('refreshInit', measure);
