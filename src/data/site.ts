@@ -275,8 +275,15 @@ export const projects: Project[] = [
   },
 ];
 
-/** ordine della lista dei progetti (telefono e desktop): prima quelli in evidenza, poi gli altri */
-export const projectOrder: Project[] = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
+/*
+ * Progetti: una sola lista (projects), un solo dato per progetto. In evidenza o secondario è il campo featured;
+ * le viste si ricavano da qui e non si ricopiano. Per spostare un progetto basta cambiare featured o l'ordine sopra.
+ */
+export const featuredProjects: Project[] = projects.filter((p) => p.featured);
+export const secondaryProjects: Project[] = projects.filter((p) => !p.featured);
+/** ordine della lista dei progetti, dei DVD sulla scrivania e dei link #id (telefono e desktop): prima quelli in evidenza */
+export const projectOrder: Project[] = [...featuredProjects, ...secondaryProjects];
+export const projectById = (id: string) => projects.find((p) => p.id === id);
 
 /** chi ha realizzato il lavoro, in prima persona: "ho" se individuale, "abbiamo" se di gruppo, neutro se non confermato */
 export function deliveredLabel(p: Project) {

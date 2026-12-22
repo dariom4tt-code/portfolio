@@ -11,12 +11,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { projects, notebook as NOTEBOOK } from '../data/site';
+import { projectOrder, notebook as NOTEBOOK } from '../data/site';
 import * as T from './textures';
 import * as B from './board';
 import { DvdPile, DVD } from './dvdPile';
 
-export const ORDER = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
+/** stesso ordine della lista dei progetti (un solo punto in cui si decide) */
+export const ORDER = projectOrder;
 
 const tex = (c: HTMLCanvasElement, srgb = true) => {
   const t = new THREE.CanvasTexture(c);

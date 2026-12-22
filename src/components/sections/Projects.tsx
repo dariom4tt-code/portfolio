@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { projects, projectOrder, type Project } from '../../data/site';
+import { projects, projectOrder, projectById, type Project } from '../../data/site';
 import { gsap, MQ, prefersReduced } from '../../lib/gsap';
 import { Scene } from '../../scenes/Scene';
 import { seg, stage, SCENES, GAP, projectAt, projectY } from '../../scenes/layout';
@@ -41,7 +41,7 @@ export function Projects() {
   const dlg = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const prevSel = useRef(sel);
-  const p = projects.find((x) => x.id === sel)!;
+  const p = projectById(sel)!;
 
   // la custodia 3D scelta esce dalla pila e si gira verso la camera
   useEffect(() => { dispatchEvent(new CustomEvent('desk:dvd', { detail: sel })); }, [sel]);
@@ -139,7 +139,7 @@ export function Projects() {
     setOpen(null);
   };
 
-  const dp = open ? projects.find((x) => x.id === open) : null;
+  const dp = open ? projectById(open) : null;
 
   return (
     <Scene id="progetti" label="Progetti" className="shelf" ref={root}>
