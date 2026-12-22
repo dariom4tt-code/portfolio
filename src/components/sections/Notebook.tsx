@@ -313,6 +313,9 @@ function Notebook3d() {
 function NotebookFlat() {
   const mobile = useMedia('(max-width: 820px)');
   const [shown, setShown] = useState(0);
+  // lettore a tutto schermo, come nella versione 3D: si apre sul lavoro mostrato, chiudendo si resta su quello guardato
+  const [reader, setReader] = useState(false);
+  const [at, setAt] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
   const leaf = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
@@ -404,8 +407,12 @@ function NotebookFlat() {
         <button type="button" className="btn btn--ghost" onClick={() => go(shown + 1)} aria-disabled={shown === last} aria-controls="quaderno">
           Successivo <span aria-hidden="true">→</span>
         </button>
+        <button type="button" className="btn btn--ghost nbk__openbtn" onClick={() => { setAt(firstSheet(shown)); setReader(true); }}>
+          Apri il quaderno <span aria-hidden="true">⤢</span>
+        </button>
       </div>
       <p className="sr" aria-live="polite">{`${cur.title}, pagina ${target + 1} di ${notebook.length}`}</p>
+      <NbReader open={reader} setOpen={setReader} at={at} setAt={setAt} onClosed={(wi) => { if (wi !== shown) go(wi); }} />
     </>
   );
 }
