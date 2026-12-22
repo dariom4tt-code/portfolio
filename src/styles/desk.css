@@ -14,6 +14,8 @@
 @media (min-width:821px){
   .has-3d :is(.scene--profilo,.scene--video,.scene--progetti,.scene--cv) .scene__content{max-width:min(45vw,700px)}
   .has-3d .prof__grid{grid-template-columns:1fr}
+  /* Chi sono: prima il fascicolo libero, poi il testo sale dal fondo e, finita l'ultima frase, esce in alto */
+  .has-3d .scene--profilo .scene__content{padding-top:112svh;padding-bottom:100svh}
   .has-3d .cvs__grid{grid-template-columns:1fr}
   .has-3d .cv{grid-template-columns:1fr}
 }
@@ -92,6 +94,8 @@
 .cvcap__g span{font:500 12px var(--fm);color:var(--accent);letter-spacing:.1em;margin-right:8px;vertical-align:middle}
 .cvcap__p{margin-top:4px;font-size:15px;line-height:1.4;color:rgba(242,245,243,.78)}
 .cvcap__p b{color:var(--ink)}
+/* desktop: accanto al monitor, a sinistra, allineata a destra verso lo schermo */
+.cvcap[data-side]{left:auto;right:var(--rx);transform:translateY(-50%);width:min(300px,calc(100vw - var(--rx) - 24px));text-align:right}
 @media (max-width:820px){.cvcap{left:12px;right:12px;width:auto}}
 .vflat{position:relative;margin:32px 0 0;max-width:640px;padding:clamp(10px,3.4%,24px) clamp(10px,3.4%,24px) clamp(22px,7%,48px);
   background:linear-gradient(160deg,#2B3431,#151B19);border:1px solid #39443F;border-radius:clamp(10px,3%,22px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
@@ -119,9 +123,22 @@
   .has-3d .contact__mail{font-size:clamp(20px,2.3vw,44px)}
 }
 .boardhit{position:absolute;visibility:hidden;z-index:2}
+.dossierhit{position:fixed;visibility:hidden;z-index:5}
+.dossierhit .boardhit__hint{top:10px;bottom:auto}
+.boardhit__open{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.boardhit__open:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.boardhit__hint{position:absolute;right:10px;bottom:10px;padding:6px 10px;font:500 13px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+  background:rgba(10,13,14,.82);border:1px solid rgba(167,232,161,.5);transition:background-color .2s,color .2s}
+.boardhit__open:hover .boardhit__hint,.boardhit__open:focus-visible .boardhit__hint{background:var(--accent);color:#0A0D0E}
 .boardhit__spot,.bflat .boardhit__spot{position:absolute;display:block;border-radius:6px;transition:box-shadow .2s,background-color .2s}
 .boardhit__spot:hover{box-shadow:0 0 0 2px var(--accent),0 0 24px rgba(167,232,161,.35);background:rgba(167,232,161,.07)}
 .bflat{position:relative;margin-top:36px;max-width:980px;aspect-ratio:2048/1366;border:8px solid #1A2123;box-shadow:0 30px 60px rgba(0,0,0,.5)}
 .bflat img{display:block;width:100%;height:100%}
 .bflat__ph{width:100%;height:100%;background:#121A1B}
 .flat .contact__foot{position:static;margin-top:24px}
+
+/* quaderno 3D (desktop): zona cliccabile sopra la doppia pagina, posizionata dalla regia 3D */
+.nbhit{position:absolute;visibility:hidden;z-index:2;padding:0;border:0;background:none;cursor:zoom-in}
+.nbhit__hint{position:absolute;right:8px;top:8px;padding:5px 9px;font:500 12px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+  background:rgba(10,13,14,.78);border:1px solid rgba(167,232,161,.45);opacity:0;transition:opacity .2s}
+.nbhit:hover .nbhit__hint{opacity:1}

@@ -1,24 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { projects, projectOrder, type Project } from '../../data/site';
+import { projects, projectOrder, projectById, type Project } from '../../data/site';
 import { gsap, MQ, prefersReduced } from '../../lib/gsap';
 import { Scene } from '../../scenes/Scene';
 import { seg, stage, SCENES, GAP, projectAt, projectY } from '../../scenes/layout';
 import { onProjectRequest } from '../../scenes/nav';
 import { SectionHead } from './SectionHead';
 import { ProjectCase } from './ProjectCase';
-import { projectCover } from '../../desk/textures';
 import { useHas3d } from '../../lib/useHas3d';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const order = projectOrder;
 
-/** copertina disegnata (stessa della custodia 3D), mostrata quando la scrivania 3D non c'è */
+/** copertina disegnata (stessa della custodia 3D), mostrata quando la scrivania 3D non c'è.
+ *  Il disegno delle texture si carica solo qui (import differito): non pesa sul primo caricamento */
 function FlatCover({ p }: { p: Project }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let on = true;
-    void projectCover(p).then((c) => { if (on) setSrc(c.toDataURL('image/webp', 0.86)); });
+    void import('../../desk/textures').then((m) => m.projectCover(p)).then((c) => { if (on) setSrc(c.toDataURL('image/webp', 0.86)); });
     return () => { on = false; };
   }, [p]);
   return src ? <img src={src} alt="" width={540} height={760} /> : <div className="pflat__ph" />;
@@ -41,7 +41,7 @@ export function Projects() {
   const dlg = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const prevSel = useRef(sel);
-  const p = projects.find((x) => x.id === sel)!;
+  const p = projectById(sel)!;
 
   // la custodia 3D scelta esce dalla pila e si gira verso la camera
   useEffect(() => { dispatchEvent(new CustomEvent('desk:dvd', { detail: sel })); }, [sel]);
@@ -139,7 +139,7 @@ export function Projects() {
     setOpen(null);
   };
 
-  const dp = open ? projects.find((x) => x.id === open) : null;
+  const dp = open ? projectById(open) : null;
 
   return (
     <Scene id="progetti" label="Progetti" className="shelf" ref={root}>

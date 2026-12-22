@@ -6,15 +6,11 @@
  * Livelli: canvas (0) < finestra e pannelli (1) < apertura (3) < intestazione (60).
  */
 .scene__win,.scene__after{display:none}
-.hero__index,.head__work--m{display:none}
+.hero__index{display:none}
 
 @media (max-width:820px){
   /* comandi tattili da almeno 44 × 44 px */
-  .head__logo{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
-  .head .head__work--m{min-height:44px}
   .contact__mail{display:inline-flex;align-items:center;min-height:44px;padding:4px 0}
-  .head__work{display:none}
-  .head__work.head__work--m{display:inline-flex}
   /* curriculum: data sopra il titolo nelle righe lunghe */
   .cv dl>div{display:block}
   .cv dt{margin-bottom:2px}
@@ -42,11 +38,12 @@
     -webkit-mask-image:linear-gradient(transparent var(--clip,-4000px),#000 calc(var(--clip,-4000px) + 28px));mask-image:linear-gradient(transparent var(--clip,-4000px),#000 calc(var(--clip,-4000px) + 28px))}
   /* comandi sull'oggetto: restano sopra la fascia finché la scena è quella corrente */
   .scene__win>.winhit{position:fixed;left:0;right:0;top:var(--head);height:calc(var(--band,50svh) - var(--head));z-index:2;visibility:hidden}
-  html[data-band=quaderno] .scene--quaderno .winhit,html[data-band=contatti] .scene--contatti .winhit{visibility:visible}
+  html[data-band=quaderno] .scene--quaderno .winhit,html[data-band=contatti] .scene--contatti .winhit,html[data-band=profilo] .scene--profilo .winhit{visibility:visible}
   .scene__after{display:block;height:var(--track,0)}
   /* i testi della scena entrano alla fine del movimento della camera (--enter dalla regia) */
   .scene:not(.scene--top) [data-enter]{opacity:var(--enter,1);transform:translateY(calc((1 - var(--enter,1)) * 30px))}
   .scene.is-pre [data-enter]{visibility:hidden}
+  .scene.is-entering [data-enter]{pointer-events:none}
   /* testo tenue: almeno 4,5:1 anche con la parte più chiara della stanza dietro al pannello */
   .scene__content,.nbr,.vdlg,.zdlg{--faint:rgba(242,245,243,.62)}
   .has-3d .scene::before{display:none!important}
@@ -69,8 +66,8 @@
   .hero__pin{--w:min(40vw,calc(30svh * .71),220px)}
   .hero__copy{top:calc(var(--head) + 1.5svh)}
   /* il retino della parete si attenua dietro alle parole */
-  .hero__copy::before{content:"";position:absolute;z-index:-1;inset:-30px calc(var(--pad) * -1) -40px;pointer-events:none;
-    background:linear-gradient(rgba(10,13,14,.8),rgba(10,13,14,.62) 70%,rgba(10,13,14,0))}
+  .hero__copy::before{inset:-30px calc(var(--pad) * -1) -56px;
+    background:linear-gradient(rgba(10,13,14,.86),rgba(10,13,14,.8) 62%,rgba(10,13,14,.45) 82%,rgba(10,13,14,0))}
   .hero__name{margin:8px 0 10px}
   .hero__role{max-width:none;font-size:clamp(24px,7.8vw,38px)}
   .hero__line{display:block;font-size:16px;margin:12px 0 16px;max-width:40ch;color:var(--ink)}
@@ -82,7 +79,7 @@
   /* indice HTML della custodia aperta: voci grandi, raggiungibili anche se il lettering del DVD è piccolo */
   .hero__index{display:block;position:absolute;left:var(--pad);right:var(--pad);bottom:calc(66px + env(safe-area-inset-bottom));z-index:4}
   .hero__index ol{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s}
-  .hero__pin[data-open] .hero__index ol{visibility:visible;opacity:1;transform:none}
+  .hero__pin[data-open] .hero__index ol{visibility:inherit;opacity:1;transform:none}
   .hero__index a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:rgba(10,13,14,.78);
     font:700 19px/1 var(--fh);text-transform:uppercase;letter-spacing:.05em;text-decoration:none}
   .hero__index a span{font:500 11px var(--fm);color:var(--accent);letter-spacing:.1em}
@@ -163,6 +160,11 @@
 .zv{position:relative;flex:1;overflow:hidden;touch-action:none;background:#0c1112}
 .zv__in{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}
 .zv__in .boardhit__spot{position:absolute}
+/* fascicolo esteso: due pagine affiancate, o una sotto l'altra in verticale */
+.dzv{display:flex}
+.dzv img{display:block;width:50%;height:auto;user-select:none;-webkit-user-drag:none}
+.dzv--tall{flex-direction:column}
+.dzv--tall img{width:100%}
 .zv__ctl{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .zv__ctl .btn{min-height:48px;font-size:16px}
 
@@ -176,7 +178,19 @@
 .nbr__client{font:500 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:#4A5A53}
 .nbr h2{font:700 clamp(40px,12vw,64px)/.9 var(--fh);text-transform:uppercase;margin:6px 0 4px;color:#14201B}
 .nbr h3{font:600 20px/1.1 var(--fh);text-transform:uppercase;letter-spacing:.05em;color:#2f7a3a;margin-bottom:14px}
-.nbr__img{display:block;width:100%;height:auto;max-height:58svh;object-fit:contain;background:#fff;margin:0 auto 14px}
+.nbr__img{display:block;width:100%;height:auto;max-height:58svh;object-fit:contain;background:#fff;margin:0 auto}
+/* immagine della pagina: un tocco la apre ingrandibile */
+.nbr__imgbtn{position:relative;display:block;width:100%;padding:0;margin:0 0 14px;border:0;background:none;cursor:zoom-in}
+.nbr__imgbtn:focus-visible{outline:3px solid #2f7a3a;outline-offset:3px}
+.nbr__zoomhint{position:absolute;right:8px;bottom:8px;padding:5px 9px;font:500 12px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:#F2F5F3;background:rgba(10,13,14,.78)}
+.nbr__zoom{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#0c1112}
+.nbr__zimg{display:block;width:100%;height:auto;background:#fff}
+/* desktop: il foglio non si allarga oltre una pagina di quaderno */
+@media (min-width:821px){
+  .nbr__works,.nbr__nav{width:min(1000px,calc(100% - 2 * var(--pad)));margin-inline:auto;padding-inline:0}
+  .nbr__paper{width:min(1000px,calc(100% - 2 * var(--pad)));margin:18px auto 0;padding:34px 40px 34px 64px}
+  .nbr__rings{left:20px}
+}
 .nbr__page p{font-size:17px;line-height:1.5;max-width:60ch}
 .nbr__mine{margin-top:10px}
 .nbr__mine b{display:block;font:500 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:#2f7a3a}

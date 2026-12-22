@@ -8,12 +8,14 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { stage, bandPx, HEAD, NB_CTRL, GAP } from '../scenes/layout';
-import { buildWorld, bendLeaf, type World } from './world';
+import { buildWorld, bendLeaf, type World, LEAF } from './world';
 import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
 import { tools as TOOLS } from '../data/site';
 import * as B from './board';
 import { HERO_T, heroP } from '../animations/heroTiming';
+import { PRESENT, DVD } from './dvdPile';
+import { previewHost } from '../lib/variant';
 
 type V3 = [number, number, number];
 /** fit: l'oggetto (larghezza, altezza) deve stare nello schermo: la distanza si calcola dalle proporzioni */
@@ -23,11 +25,12 @@ interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number; f
 /* inquadrature, nell'ordine delle scene. sx sposta l'oggetto a destra per lasciare spazio al testo */
 const SHOTS: Record<string, Shot> = {
   top: { pos: [0, 40, 356], look: [0, 40, 0], sx: 0, mobileK: 1 },
-  profilo: { pos: [-32, 74, 94], look: [-36, 0, 30], sx: 0.29 },
+  // Chi sono: il fascicolo aperto riempie la metà destra (il testo sale a sinistra)
+  profilo: { pos: [-32, 74, 94], look: [-36, 0, 30], sx: 0.23, fit: [46, 27], frac: [0.41, 0.58, 0.9, 0.32] },
   // quaderno: dall'alto, quasi in pianta, per leggere le pagine
   quaderno: { pos: [26, 68, 66], look: [26, 0, 33], sx: 0, sy: -0.09, mobileK: 1.95 },
   video: { pos: [-46, 44, 108], look: [-62, 27, -16], sx: 0.2 },
-  progetti: { pos: [58, 58, 100], look: [76, 6, 30], sx: 0.3 },
+  progetti: { pos: [50.8, 64.4, 111.6], look: [72, 4, 30], sx: 0.17 },
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
   // curriculum, dopo la lettura: il PC al centro, di fronte; sotto la didascalia della categoria
@@ -46,10 +49,10 @@ const SHOTS: Record<string, Shot> = {
  */
 interface FlowShot { look: V3; dir: V3; fit: [number, number] }
 const FLOW: Record<string, FlowShot> = {
-  profilo: { look: [-36, 0.3, 30], dir: [0.06, 1, 0.86], fit: [46, 26] },
+  profilo: { look: [-36, 0.3, 30], dir: [0.06, 1, 0.86], fit: [50, 29] },
   quaderno: { look: [26.1, 1.4, 32], dir: [0, 1, 0.49], fit: [21.4, 26.5] },
   video: { look: [-65.5, 30, -14.6], dir: [0.13, 0.16, 1], fit: [50, 41] },
-  progetti: { look: [75, 11, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
+  progetti: { look: [75, 12.5, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
   // PC: inquadrato sul vetro (la scocca può uscire ai lati), il testo del terminale si legge sul telefono
   cv: { look: [55.3, 22.4, -13.7], dir: [-0.22, 0.14, 1], fit: [33, 28] },
   contatti: { look: [0, 78, -88], dir: [0, 0.01, 1], fit: [84, 54.6] },
@@ -79,8 +82,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // tone mapping neutro (Khronos PBR Neutral): toni morbidi senza spostare tinte e saturazione di loghi, foto e copertine
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -132,6 +136,23 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const target = flow ? Math.min(vw - 12, (bottom - top) / 0.75) : Math.min(vw * 0.46, (vh * 0.62) / 0.75);
     const d = 36 / ((target / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
     return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
+  };
+
+  /*
+   * PC da vicino (desktop, programmi): il monitor al centro, grande quanto lo permette lo schermo; il vetro si legge,
+   * la cornice resta intera sotto l'intestazione. La didascalia della categoria va di lato (placeCap).
+   */
+  const pcC = new THREE.Vector3(), pcN = new THREE.Vector3(), pcQ = new THREE.Quaternion();
+  const pcClose = () => {
+    W.monitor.screen.updateWorldMatrix(true, false);
+    W.monitor.screen.getWorldPosition(pcC);
+    pcN.set(0, 0, 1).applyQuaternion(W.monitor.screen.getWorldQuaternion(pcQ)).normalize();
+    // px per unità: vetro 30,5 × 23; cornice da 16,5 sopra a 19,5 sotto il centro del vetro
+    const room = vh - HEAD - 24;
+    const k = Math.min((vh * 0.55) / 23, (vw * 0.4) / 30.5, room / 36);
+    const d = vh / (k * 2 * Math.tan((camera.fov * Math.PI) / 360));
+    const center = HEAD + 10 + 16.5 * k + Math.max(0, room - 36 * k) / 2;
+    return { pos: pcC.clone().addScaledVector(pcN, d), look: pcC.clone(), sx: 0, sy: (vh / 2 - center) / vh };
   };
 
   /* ---- fascia visiva (telefono): campo visivo continuo tra apertura a tutto schermo e fasce più basse ---- */
@@ -231,7 +252,12 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0, sy: 0 };
   let tvOn = false, ledOn = false;
-  const tvEl = () => document.querySelector<HTMLElement>('.tvscreen');
+  /** elemento della pagina usato a ogni fotogramma: si cerca una volta e di nuovo solo se è stato rimontato */
+  const live = (sel: string) => {
+    let el: HTMLElement | null = null;
+    return () => (el?.isConnected ? el : (el = document.querySelector<HTMLElement>(sel)));
+  };
+  const tvEl = live('.tvscreen');
 
   const onPointer = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -239,21 +265,86 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     pointer.y = (e.clientY / innerHeight - 0.5) * 2;
   };
 
-  /* ---- DVD scelto sullo scaffale: esce dalla pila e si gira verso la camera ---- */
-  let selected = document.querySelector('.pindex__row.is-sel')?.getAttribute('href')?.slice(1) ?? W.dvds[0].id;
-  const placeDvds = (instant = false) => {
-    W.dvds.forEach((d, i) => {
-      const on = d.id === selected;
-      const pos = on ? W.dvdArea.clone().add(new THREE.Vector3(1, 11, 9)) : d.rest.pos;
-      const rot = on ? new THREE.Euler(0.78, -0.16, 0.05) : d.rest.rot;
-      const dur = instant ? 0 : 0.7;
-      gsap.to(d.mesh.position, { x: pos.x, y: pos.y, z: pos.z, duration: dur, ease: 'power3.out', delay: on ? 0.05 : 0, onUpdate: () => { dirty = true; } });
-      gsap.to(d.mesh.rotation, { x: rot.x, y: rot.y, z: rot.z, duration: dur, ease: 'power3.out', delay: on ? 0.05 : 0 });
-      void i;
-    });
+  /* ---- DVD scelto: si sfila se ne ha uno sopra, sale oltre le altre custodie e vola verso la camera ----
+   * Percorsi deterministici (dvdPile): all'andata e al ritorno la custodia ripassa sulla stessa strada.
+   * Una sola custodia alla volta è fuori posto: prima rientra la precedente, poi esce la nuova. */
+  const P = W.pile;
+  const prog = W.dvds.map(() => ({ t: 0 }));
+  const restY = W.dvds.map((_, k) => P.rest(k).pos.y);
+  const dvdIndex = (id: string | null | undefined) => Math.max(0, W.dvds.findIndex((d) => d.id === id));
+  const present = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const presentDir = new THREE.Vector3();
+  const pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const presentFor = () => {
+    if (stage.flow) presentDir.set(...FLOW.progetti.dir);
+    else presentDir.set(...SHOTS.progetti.pos).sub(P.area).sub(PRESENT);
+    P.presentPose(presentDir, present);
+    // desktop: la custodia scelta viene incontro al visitatore (sul telefono la camera la inquadra già da vicino)
+    if (!stage.flow) present.pos.addScaledVector(presentDir.normalize(), 16);
+    return present;
   };
-  const onDvd = (e: Event) => { selected = (e as CustomEvent<string>).detail; placeDvds(); };
-  placeDvds(true);
+  /** posa di ogni custodia con la custodia k a t (le altre ferme): usata anche dai test */
+  const poseAll = (k: number, t: number) => W.dvds.map((_, i) => {
+    const out = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+    if (i === k && t > 0) return P.path(i, t, presentFor(), out);
+    const j = P.support(i);
+    return P.rest(i, j === k ? P.slideAt(j, t) : 0, out);
+  });
+  let dvdKey = '';
+  /**
+   * show: 1 nella scena dei progetti, 0 fuori. Uscendo la custodia scelta rientra nella pila (sulla stessa strada),
+   * tornando ne esce di nuovo: non resta sospesa davanti alle altre scene.
+   */
+  const poseDvds = (show: number) => {
+    const key = prog.map((p) => p.t.toFixed(4)).join() + stage.flow + show.toFixed(3);
+    if (key === dvdKey) return false;
+    dvdKey = key;
+    presentFor();
+    const tOf = (k: number) => prog[k].t * show;
+    W.dvds.forEach((d, k) => {
+      const t = tOf(k);
+      if (t > 0) P.path(k, t, present, pose);
+      else { const j = P.support(k); P.rest(k, j === undefined ? 0 : P.slideAt(j, tOf(j)), pose); }
+      d.mesh.position.copy(pose.pos); d.mesh.quaternion.copy(pose.quat);
+      d.contact.position.x = pose.pos.x; d.contact.position.z = pose.pos.z;
+      (d.contact.material as THREE.MeshBasicMaterial).opacity = 0.55 * clamp01(1 - (pose.pos.y - restY[k]) / 5);
+    });
+    return true;
+  };
+  let dvdTl: gsap.core.Timeline | null = null;
+  let selected = dvdIndex(document.querySelector('.pindex__row.is-sel')?.getAttribute('href')?.slice(1) ?? W.dvds[0].id);
+  const select = (k: number, instant = false) => {
+    selected = k;
+    dvdTl?.kill();
+    if (instant) { prog.forEach((p, i) => { p.t = i === k ? 1 : 0; }); return; }
+    const tl = gsap.timeline();
+    prog.forEach((p, i) => { if (i !== k && p.t > 0) tl.to(p, { t: 0, duration: 0.05 + 0.55 * p.t, ease: 'none' }, 0); });
+    if (prog[k].t < 1) tl.to(prog[k], { t: 1, duration: 0.05 + 0.85 * (1 - prog[k].t), ease: 'none' }, '>');
+    dvdTl = tl;
+  };
+  const onDvd = (e: Event) => { const k = dvdIndex((e as CustomEvent<string>).detail); if (k !== selected || prog[k].t < 1) select(k); };
+  select(selected, true);
+  if (previewHost) (window as unknown as Record<string, unknown>).__dvd = {
+    n: W.dvds.length, ids: W.dvds.map((d) => d.id), half: [DVD.w / 2, DVD.t / 2, DVD.l / 2],
+    poses: (k: number, t: number) => poseAll(k, t).map((p) => [p.pos.x, p.pos.y, p.pos.z, p.quat.x, p.quat.y, p.quat.z, p.quat.w]),
+    live: () => W.dvds.map((d) => [d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.mesh.quaternion.x, d.mesh.quaternion.y, d.mesh.quaternion.z, d.mesh.quaternion.w]),
+    prog: () => prog.map((p) => p.t),
+    leaves: () => W.notebook.leaves.map((l) => [+l.angle.toFixed(3), +(l.curl ?? 0).toFixed(3)]),
+    setLight: (i: number, v: number) => { let k = 0; W.scene.traverse((l) => { if ((l as THREE.Light).isLight && k++ === i) (l as THREE.Light).intensity = v; }); dirty = true; },
+    lights: () => { const o: unknown[] = []; W.scene.traverse((l) => { if ((l as THREE.Light).isLight) o.push([l.type, (l as THREE.Light).color.getHexString(), +(l as THREE.Light).intensity.toFixed(2), l.getWorldPosition(new THREE.Vector3()).toArray().map(Math.round)]); }); return o; },
+    info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs?.length, dpr: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()).toArray() }),
+    cam: () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, view: camera.view, zoom: camera.zoom }),
+    /** angoli della custodia k sullo schermo (pixel CSS) */
+    screen: (k: number) => {
+      const d = W.dvds[k].mesh, out: number[][] = [];
+      camera.updateMatrixWorld();
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        const v = new THREE.Vector3(sx * DVD.w / 2, sy * DVD.t / 2, sz * DVD.l / 2).applyQuaternion(d.quaternion).add(d.position).project(camera);
+        out.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]);
+      }
+      return out;
+    },
+  };
 
   /* ---- parete: trema mentre il DVD si apre, poi al centro si apre un buco e i pezzi volano verso la camera ---- */
   const tmp = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler() };
@@ -322,21 +413,30 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   let nbPage = -1, nbLast = '';
   /** true se i fogli si sono mossi: va ridisegnato anche con la camera ferma */
   let nbMoved = false;
-  const notebookAt = (p: number, close: number) => {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const notebookAt = (p: number, close: number, now = 0, active = false) => {
     // p: avanzamento nella scena; close: 0 → 1 mentre si richiude uscendo
     const flipped: number[] = leaves.map((_, j) => {
       const [a, b] = j === 0 ? NB_OPEN : j < leaves.length - 1 ? flipRange(j) : [2, 3];
       return smooth(range(p, a, b));
     });
+    // invito a girare: a quaderno aperto e fermo su una pagina, ogni tanto l'angolo del foglio di destra si solleva
+    let hint = -1, curl = 0;
+    if (active && !reducedMotion.matches && flipped[0] * (1 - close) > 0.98 && flipped.every((f) => f < 0.01 || f > 0.99)) {
+      hint = flipped.findIndex((f) => f < 0.01);
+      if (hint === leaves.length - 1) hint = -1; // l'ultimo foglio non si gira
+      const ph = (now / 1000) % 4.6;
+      curl = ph < 1.6 ? 1.7 * Math.sin((Math.PI * ph) / 1.6) ** 2 : 0;
+    }
     leaves.forEach((l, j) => {
       const f = flipped[j] * (1 - close);
       // a destra la copertina sta in cima; a sinistra in fondo: l'ordine della pila si inverte a metà giro
       const order = f > 0.5 ? j : leaves.length - 1 - j;
       l.group.position.y = W.notebook.hinge.y + order * LIFT;
-      bendLeaf(l, f * (Math.PI + 0.05 - j * 0.003));
+      bendLeaf(l, f * (Math.PI + 0.05 - j * 0.003), j === hint ? curl : 0);
     });
     const open = flipped[0] * (1 - close);
-    const sig = flipped.map((f) => (f * (1 - close)).toFixed(4)).join(',');
+    const sig = flipped.map((f) => (f * (1 - close)).toFixed(4)).join(',') + (hint >= 0 ? `c${curl.toFixed(3)}` : '');
     nbMoved = sig !== nbLast; nbLast = sig;
     const page = pageAt(p);
     if (page !== nbPage) {
@@ -353,7 +453,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const power = range(y, m.on0, m.on1);
     const type = range(y, m.type0, m.type1);
     const out = range(y, m.type1, m.out1);
-    const bar = y < m.free ? 0.9 * range(y, m.out1, m.free) : 0.9 + 0.1 * range(y, m.free, m.found);
+    // la barra cresce mentre si legge il CV e arriva al 100 % quando il testo ha lasciato libera l'inquadratura
+    const bar = range(y, m.out1, m.free);
     // a 100 % subito i complici digitali con la prima categoria; le altre dopo, una per tratto
     const reveal = range(y, m.found, m.found + stage.vh * 0.04);
     const tool = y < m.tools0 ? 0 : Math.min(TOOLS.length - 0.001, TOOLS.length * range(y, m.tools0, m.tools1));
@@ -370,7 +471,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     W.monitor.painter.compact = stage.flow;
     W.monitor.painter.draw(st);
     W.monitor.screenTex.needsUpdate = true;
-    W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 4 : 0);
+    // accensione: un lampo verde morbido; acceso, lo schermo tinge appena di verde tastiera e piano
+    W.monitor.glow.intensity = 130 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 40 : 0);
+    W.monitor.led.emissiveIntensity = st.power > 0 ? 1.6 : 0;
     // didascalia della categoria sotto il monitor (HTML), solo con i programmi sullo schermo
     const cap = capEl();
     if (cap) {
@@ -381,22 +484,28 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     }
     return true;
   };
-  const capEl = () => document.querySelector<HTMLElement>('.cvcap');
+  const capEl = live('.cvcap');
   /* didascalia sotto il monitor: si appoggia al bordo inferiore del monitor sullo schermo */
   const mBottom = [new THREE.Vector3(-21, 3, 12), new THREE.Vector3(21, 3, 12)];
+  const mLeft = [new THREE.Vector3(-21, 34, 12), new THREE.Vector3(-21, 8, 12)];
   const placeCap = (visible: boolean) => {
     const el = capEl();
     if (!el) return;
     if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
-    const xs: number[] = [], ys2: number[] = [];
-    for (const c of mBottom) {
-      pt.copy(c).applyMatrix4(W.monitor.group.matrixWorld).project(camera);
-      xs.push((pt.x + 1) / 2 * vw); ys2.push((1 - pt.y) / 2 * vh);
-    }
+    const proj = (c: THREE.Vector3) => { pt.copy(c).applyMatrix4(W.monitor.group.matrixWorld).project(camera); return [(pt.x + 1) / 2 * vw, (1 - pt.y) / 2 * vh]; };
     el.style.visibility = 'visible';
-    const cx = (xs[0] + xs[1]) / 2;
-    el.style.setProperty('--cx', `${Math.round(cx)}px`);
-    el.style.setProperty('--cy', `${Math.round(Math.min(vh - 120, Math.max(...ys2) + 10))}px`);
+    // desktop con spazio a sinistra del monitor: la didascalia sta accanto, mai sopra lo schermo
+    const [l0, l1] = mLeft.map(proj);
+    const side = !stage.flow && Math.min(l0[0], l1[0]) - 32 >= 240;
+    el.toggleAttribute('data-side', side);
+    if (side) {
+      el.style.setProperty('--rx', `${Math.round(vw - Math.min(l0[0], l1[0]) + 28)}px`);
+      el.style.setProperty('--cy', `${Math.round((l0[1] + l1[1]) / 2)}px`);
+      return;
+    }
+    const b = mBottom.map(proj);
+    el.style.setProperty('--cx', `${Math.round((b[0][0] + b[1][0]) / 2)}px`);
+    el.style.setProperty('--cy', `${Math.round(Math.min(vh - 120, Math.max(b[0][1], b[1][1]) + 10))}px`);
   };
 
   /* ---- cassetta, lettore e televisore ---- */
@@ -442,16 +551,20 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     // poi il cartello "La trasmissione sarà ripresa il più presto possibile", che resta
     const on = range(v, 0.5, 0.62);
     const cut = v >= TV_CUT[0], card = v >= TV_CUT[1];
-    const stat = on <= 0 ? 0 : on < 1 ? 0.9 : card ? 0.1 : cut ? 0.95 : 0.06 + 0.5 * (1 - range(v, 0.62, 0.72));
+    // all'accensione un disturbo VHS brevissimo, poi un filo di grana
+    const stat = on <= 0 ? 0 : on < 1 ? 0.7 : card ? 0.1 : cut ? 0.95 : 0.04 + 0.45 * (1 - range(v, 0.62, 0.67));
     const el = tvEl();
     const playing = !cut && !!el?.classList.contains('is-playing');
     W.tv.painter.draw(on, stat, playing, (now - t0) / 1000, card);
     W.tv.screenTex.needsUpdate = true;
-    W.tv.glow.intensity = playing ? 6 : card ? 5 : on * 14;
+    W.tv.glow.intensity = playing ? 16 : card ? 12 : on * 30;
+    W.tv.led.emissiveIntensity = on > 0 ? 1.6 : 0;
     const power = on > 0.95 && !cut;
+    // (la TV della scena si può rimontare, per esempio ruotando lo schermo: lo stato resta anche nella pagina)
+    if (el && el.classList.contains('is-on') !== power) el.classList.toggle('is-on', power);
     if (power !== tvOn) {
       tvOn = power;
-      el?.classList.toggle('is-on', power);
+      document.documentElement.dataset.tv = power ? 'on' : '';
       window.dispatchEvent(new CustomEvent('desk:tv', { detail: power }));
     }
     return on > 0 && on < 1 || stat > 0.01 && !playing; // il disturbo anima
@@ -485,7 +598,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return true;
   };
   /* ---- zone cliccabili della bacheca: il livello HTML si appoggia sul rettangolo della bacheca ---- */
-  const hitEl = () => document.querySelector<HTMLElement>('.boardhit');
+  const hitEl = live('.boardhit');
   const bc = [new THREE.Vector3(-W.board.size[0] / 2, W.board.size[1] / 2, 0), new THREE.Vector3(W.board.size[0] / 2, -W.board.size[1] / 2, 0)];
   const placeBoard = (visible: boolean) => {
     const el = hitEl();
@@ -499,6 +612,46 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     el.style.visibility = 'visible';
     el.style.left = `${Math.min(...xs)}px`; el.style.top = `${Math.min(...ys2)}px`;
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
+  };
+
+  /* ---- fascicolo (Chi sono, desktop): la zona cliccabile che lo ingrandisce ---- */
+  const dosEl = live('.dossierhit');
+  const dosC = [[-23, 0.3, -15.7], [23, 0.3, -15.7], [-23, 0.3, 15.7], [23, 0.3, 15.7]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const placeDossier = (visible: boolean) => {
+    const el = dosEl();
+    if (!el) return;
+    if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const c of dosC) {
+      pt.copy(c).applyMatrix4(W.folder.matrixWorld).project(camera);
+      const x = (pt.x + 1) / 2 * vw, y = (1 - pt.y) / 2 * vh;
+      l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+    }
+    t = Math.max(HEAD, t); b = Math.min(vh, b); l = Math.max(0, l); r = Math.min(vw, r);
+    el.style.visibility = b - t > 40 && r - l > 40 ? 'visible' : 'hidden';
+    el.style.left = `${Math.round(l)}px`; el.style.top = `${Math.round(t)}px`;
+    el.style.width = `${Math.round(r - l)}px`; el.style.height = `${Math.round(b - t)}px`;
+  };
+
+  /* ---- quaderno aperto sullo schermo (desktop): la zona cliccabile che apre il lettore ---- */
+  const nbEl = live('.nbhit');
+  const nbC = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const placeNb = (visible: boolean, open: number) => {
+    const el = nbEl();
+    if (!el) return;
+    if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
+    // la doppia pagina: dalla spirale a destra il foglio fermo, a sinistra quelli girati (quanto è aperta la copertina)
+    const h = W.notebook.hinge, x0 = h.x - LEAF.w * open, x1 = h.x + LEAF.w;
+    nbC[0].set(x0, h.y, -LEAF.d / 2); nbC[1].set(x1, h.y, -LEAF.d / 2); nbC[2].set(x0, h.y, LEAF.d / 2); nbC[3].set(x1, h.y, LEAF.d / 2);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const c of nbC) {
+      pt.copy(c).applyMatrix4(W.notebook.group.matrixWorld).project(camera);
+      const x = (pt.x + 1) / 2 * vw, y = (1 - pt.y) / 2 * vh;
+      l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+    }
+    el.style.visibility = 'visible';
+    el.style.left = `${Math.round(l)}px`; el.style.top = `${Math.round(Math.max(HEAD, t))}px`;
+    el.style.width = `${Math.round(r - l)}px`; el.style.height = `${Math.round(b - Math.max(HEAD, t))}px`;
   };
 
   /* ---- percorso nella galleria del muro (si ricalcola se cambia lo schermo) ---- */
@@ -566,7 +719,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         if (c > 0) {
           if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.05 * c).add(A.look);
           else {
-            const C = shotOf(w.a, 'cvClose');
+            const C = pcClose();
             cam.pos.lerp(C.pos, c); cam.look.lerp(C.look, c);
             cam.sx += (C.sx - cam.sx) * c; cam.sy += (C.sy - cam.sy) * c;
           }
@@ -588,7 +741,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // telefono, verso la TV: prima la camera, poi la cassetta entra nel lettore
       // (verso il PC la camera arriva a metà strada: poi il monitor si accende e la sequenza si legge da ferma)
       const bid = stage.segs[w.b]?.id;
-      const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.36) : w.t);
+      const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.6) : w.t);
       const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
@@ -629,7 +782,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // telefono: la copertina si apre mentre la camera arriva; le pagine le girano i pulsanti
       pq = w.a === iq || w.a > iq ? nb.v : w.b === iq ? NB_OPEN[0] + (nb.v - NB_OPEN[0]) * smooth(range(w.t, 0.45, 1)) : 0;
     }
-    const open = notebookAt(pq, close);
+    const open = notebookAt(pq, close, now, w.a === iq && w.b === iq);
+    placeNb(!flow && w.a === iq && w.b === iq && open > 0.6, open);
     if (!flow && (w.a === iq || w.b === iq) && vw / vh >= 1.05 && open > 0) {
       // aperto, il centro si sposta sulla spirale: la doppia pagina intera resta inquadrata (anche mentre si richiude)
       const k = -10.6 * open;
@@ -656,23 +810,34 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
+    // l'illustrazione della bacheca, se non è ancora arrivata: dal CV in poi serve
+    if (!boardAsked && w.b >= ik - 1) { boardAsked = true; void W.board.load(); }
+    // custodie: fuori dalla pila solo nella scena dei progetti (escono a camera arrivata, rientrano prima di partire)
+    const ipj = ids.indexOf('progetti');
+    const dvdShow = w.a === ipj && w.b === ipj ? 1 : w.b === ipj ? smooth(range(w.t, 0.55, 1)) : w.a === ipj ? 1 - smooth(range(w.t, 0, 0.45)) : 0;
+    const dvdMoved = poseDvds(dvdShow);
     const boardMoved = boardAt(w.a === ik ? 1 : w.b === ik && w.a !== w.b ? range(w.t, 0.3, 1) : 0);
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || nbMoved || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
+    if (moved > 1e-3 || dirty || nbMoved || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || dvdMoved) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);
     }
     // telefono: la bacheca si apre dalla sua finestra; le zone cliccabili restano al desktop
     placeBoard(!flow && w.a === ik);
+    const ipf = ids.indexOf('profilo');
+    placeDossier(!flow && w.a === ipf && w.b === ipf);
   };
 
   resize();
   addEventListener('resize', resize);
   // i caratteri caricati cambiano l'altezza del titolo: si rimisura lo spazio del quaderno
   void document.fonts?.ready.then(() => { nbKey = ''; dirty = true; });
+  void W.woodReady.then(() => { dirty = true; });
+  let boardAsked = false;
+  void W.board.ready.then(() => { dirty = true; });
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('desk:dvd', onDvd);
   addEventListener('desk:nbgo', onNbGo);
@@ -688,6 +853,16 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     removeEventListener('desk:dvd', onDvd);
     removeEventListener('desk:nbgo', onNbGo);
     removeEventListener('desk:tvzoom', onTvZoom);
+    // memoria della GPU: geometrie, materiali e texture della scena, poi il renderer (ombre comprese)
+    W.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mats = (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) as THREE.Material[];
+      mats.forEach((mat) => {
+        Object.values(mat).forEach((v) => { if ((v as THREE.Texture | null)?.isTexture) (v as THREE.Texture).dispose(); });
+        mat.dispose();
+      });
+    });
     renderer.dispose();
   };
 }

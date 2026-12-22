@@ -10,6 +10,7 @@ import { useHas3d } from '../../lib/useHas3d';
 import { pageRest } from '../../desk/nbTimeline';
 import { useNbPage, nbPage, setNbPage } from '../../lib/nbStore';
 import { useOverlay } from '../../lib/useOverlay';
+import { ZoomPane } from '../ZoomPane';
 
 type Item = (typeof notebook)[number];
 type Turn = { from: number; to: number; dir: 1 | -1 };
@@ -69,7 +70,7 @@ const SHEETS = notebook.flatMap((w, wi) => w.sheets.map((sh, si) => ({ ...sh, wi
 const firstSheet = (wi: number) => SHEETS.findIndex((x) => x.wi === wi);
 
 /** un gesto orizzontale = una pagina; un tocco fermo = azione; lo scorrimento verticale resta alla pagina */
-function useSwipe(onStep: (d: 1 | -1) => void, onTap?: () => void) {
+function useSwipe(onStep: (d: 1 | -1) => void, onTap?: (e: React.MouseEvent) => void) {
   const from = useRef<{ x: number; y: number; id: number } | null>(null);
   const moved = useRef(false);
   return {
@@ -83,7 +84,7 @@ function useSwipe(onStep: (d: 1 | -1) => void, onTap?: () => void) {
       if (Math.abs(dx) > 40 && Math.abs(dx) > 1.4 * Math.abs(dy)) { moved.current = true; onStep(dx < 0 ? 1 : -1); }
       else if (Math.hypot(dx, dy) > 10) moved.current = true;
     },
-    onClick: (e: React.MouseEvent) => { if (moved.current) { moved.current = false; e.preventDefault(); return; } onTap?.(); },
+    onClick: (e: React.MouseEvent) => { if (moved.current) { moved.current = false; e.preventDefault(); return; } onTap?.(e); },
   };
 }
 
@@ -122,8 +123,24 @@ function NotebookFlowScene() {
     sync();
     return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
   }, []);
-  // chiuso il lettore, il quaderno torna al lavoro della posizione di scroll
-  useEffect(() => { if (!reader) dispatchEvent(new Event('scroll')); }, [reader]);
+  // chiuso il lettore, il quaderno resta sul lavoro guardato: la pagina scorre fino alla sua didascalia
+  // (la posizione di scroll e il quaderno restano d'accordo); se è lo stesso lavoro non si muove nulla
+  const onClosed = (wi: number) => {
+    const b = blocks.current[wi], i = SCENES.findIndex((x) => x.id === 'quaderno');
+    if (!b || wi === pageAtScroll()) { dispatchEvent(new Event('scroll')); return; }
+    const edge = (stage.band[i] ?? 0) + GAP, line = edge + (innerHeight - edge) * 0.5;
+    const y = scrollY + b.getBoundingClientRect().top - (line - 12);
+    setNbPage(wi);
+    window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+  };
+  /** il lavoro che la posizione di scroll mostrerebbe */
+  const pageAtScroll = () => {
+    const i = SCENES.findIndex((x) => x.id === 'quaderno');
+    const edge = (stage.band[i] ?? 0) + GAP, line = edge + (innerHeight - edge) * 0.5;
+    let p = 0;
+    blocks.current.forEach((b, k) => { if (b && b.getBoundingClientRect().top <= line) p = k; });
+    return p;
+  };
 
   const win = (
     <button type="button" className="nbk__swipe winhit" onClick={() => open(nbPage())} aria-label={`Apri il quaderno: ${cur.title}`}>
@@ -154,7 +171,7 @@ function NotebookFlowScene() {
           ))}
         </ol>
       </nav>
-      <NbReader open={reader} setOpen={setReader} at={at} setAt={setAt} />
+      <NbReader open={reader} setOpen={setReader} at={at} setAt={setAt} onClosed={onClosed} />
     </Scene>
   );
 }
@@ -164,8 +181,16 @@ function NotebookFlowScene() {
  * Frecce, swipe e tasti ← → girano una pagina; i nomi dei lavori portano alla loro prima pagina.
  * Il contatore è quello del lavoro aperto. Chiudendo si torna allo stesso punto della pagina, con il focus.
  */
-function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: boolean) => void; at: number; setAt: (n: number) => void }) {
-  const ref = useOverlay(open, setOpen);
+function NbReader({ open, setOpen, at, setAt, onClosed }: { open: boolean; setOpen: (v: boolean) => void; at: number; setAt: (n: number) => void; onClosed?: (work: number) => void }) {
+  const [zoom, setZoom] = useState(false);
+  const zoomRef = useRef(false), atRef = useRef(at);
+  zoomRef.current = zoom; atRef.current = at;
+  const ref = useOverlay(open, setOpen, {
+    // Esc con l'immagine ingrandita: torna alla pagina, il lettore resta aperto
+    onEscape: () => { if (!zoomRef.current) return false; setZoom(false); return true; },
+    // chiuso il lettore, il quaderno resta sul lavoro guardato
+    onClosed: () => onClosed?.(SHEETS[atRef.current]?.wi ?? 0),
+  });
   const sh = SHEETS[at] ?? SHEETS[0];
   const w = notebook[sh.wi];
   const go = (d: 1 | -1) => {
@@ -173,9 +198,12 @@ function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: bo
     if (t < 0 || t >= SHEETS.length) return;
     setAt(t);
   };
-  const swipe = useSwipe(go);
+  useEffect(() => { setZoom(false); }, [at, open]);
+  // un tocco fermo sull'immagine la apre ingrandibile; uno swipe gira pagina
+  const swipe = useSwipe(go, (e) => { if ((e.target as Element).closest('.nbr__imgbtn')) setZoom(true); });
+  // ← → girano pagina ovunque nel lettore (anche dopo aver scelto un lavoro), non con l'immagine ingrandita
   const onKey = (e: React.KeyboardEvent) => {
-    if ((e.target as Element).closest?.('.nbr__works')) return;
+    if (zoom) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
   };
@@ -199,7 +227,12 @@ function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: bo
           <p className="nbr__client">{w.client}</p>
           <h2 id="nbr-h">{w.title}</h2>
           <h3>{sh.title}</h3>
-          {img && <img className="nbr__img" src={img.src} alt={img.alt} width={img.w} height={img.h} decoding="async" />}
+          {img && (
+            <button type="button" className="nbr__imgbtn" aria-label={`Ingrandisci l'immagine: ${img.alt}`}>
+              <img className="nbr__img" src={img.src} alt={img.alt} width={img.w} height={img.h} decoding="async" draggable={false} />
+              <span className="nbr__zoomhint" aria-hidden="true">⤢ Ingrandisci</span>
+            </button>
+          )}
           {sh.palette && (
             <ul className="nbr__palette">{w.colors.map((c) => <li key={c.hex}><i style={{ background: c.hex }} />{c.name}<span>{c.hex}</span></li>)}</ul>
           )}
@@ -212,22 +245,39 @@ function NbReader({ open, setOpen, at, setAt }: { open: boolean; setOpen: (v: bo
         <p className="label" aria-live="polite">{w.title} · pagina {sh.si + 1} di {sh.n}</p>
         <button type="button" className="nbk__arrow" onClick={() => go(1)} aria-disabled={at === SHEETS.length - 1} aria-label="Pagina successiva"><span aria-hidden="true">→</span></button>
       </div>
+      {zoom && img && (
+        <div className="nbr__zoom">
+          <div className="zdlg__bar">
+            <span className="label acc">{w.title} · {sh.title}</span>
+            <button type="button" className="btn btn--ghost zdlg__x" onClick={() => setZoom(false)} autoFocus>Torna alla pagina <span aria-hidden="true">✕</span></button>
+          </div>
+          <ZoomPane ratio={img.h / img.w} fit="contain" label={img.alt}>
+            <img className="nbr__zimg" src={img.src} alt={img.alt} width={img.w} height={img.h} draggable={false} />
+          </ZoomPane>
+        </div>
+      )}
     </dialog>, document.body);
 }
 
 function Notebook3d() {
   const [page, setPage] = useState(0);
+  const [reader, setReader] = useState(false);
+  const [at, setAt] = useState(0);
   const last = notebook.length - 1;
   useEffect(() => {
     const on = (e: Event) => setPage((e as CustomEvent<number>).detail);
     addEventListener('desk:nbpage', on);
     return () => removeEventListener('desk:nbpage', on);
   }, []);
-  const go = (to: number) => {
+  const go = (to: number, quick = false) => {
     if (to < 0 || to > last) return;
     const s = seg('quaderno');
-    gsap.to(window, { scrollTo: { y: s.start + (s.end - s.start) * pageRest(to), autoKill: true }, duration: 0.9, ease: 'power2.inOut', onComplete: () => setPage(to) });
+    gsap.to(window, { scrollTo: { y: s.start + (s.end - s.start) * pageRest(to), autoKill: true }, duration: quick || prefersReduced() ? 0 : 0.9, ease: 'power2.inOut', onComplete: () => setPage(to) });
   };
+  const openReader = () => { setAt(firstSheet(page)); setReader(true); };
+  // chiuso il lettore, il quaderno resta aperto sul lavoro guardato
+  // (salto diretto: il quaderno gira alla pagina mentre la camera segue, senza sfogliare quelle in mezzo)
+  const onClosed = (wi: number) => { if (wi !== page) go(wi, true); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(page + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(page - 1); }
@@ -238,6 +288,10 @@ function Notebook3d() {
       <div className="nbk__now">
         <div className="nbk__page--l"><PageText p={cur} n={page} /></div>
       </div>
+      {/* il quaderno 3D sullo schermo (posizionato dalla regia 3D): un clic lo apre a schermo intero */}
+      <button type="button" className="nbhit" onClick={openReader} tabIndex={-1} aria-hidden="true">
+        <span className="nbhit__hint">⤢ Apri</span>
+      </button>
       <div className="nbk__ctl" onKeyDown={onKey}>
         <button type="button" className="btn btn--ghost" onClick={() => go(page - 1)} aria-disabled={page === 0}>
           <span aria-hidden="true">←</span> Precedente
@@ -246,8 +300,12 @@ function Notebook3d() {
         <button type="button" className="btn btn--ghost" onClick={() => go(page + 1)} aria-disabled={page === last}>
           Successivo <span aria-hidden="true">→</span>
         </button>
+        <button type="button" className="btn btn--ghost nbk__openbtn" onClick={openReader}>
+          Apri il quaderno <span aria-hidden="true">⤢</span>
+        </button>
       </div>
       <p className="sr" aria-live="polite">{`${cur.title}, pagina ${page + 1} di ${notebook.length}`}</p>
+      <NbReader open={reader} setOpen={setReader} at={at} setAt={setAt} onClosed={onClosed} />
     </>
   );
 }
@@ -255,6 +313,9 @@ function Notebook3d() {
 function NotebookFlat() {
   const mobile = useMedia('(max-width: 820px)');
   const [shown, setShown] = useState(0);
+  // lettore a tutto schermo, come nella versione 3D: si apre sul lavoro mostrato, chiudendo si resta su quello guardato
+  const [reader, setReader] = useState(false);
+  const [at, setAt] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
   const leaf = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
@@ -346,8 +407,12 @@ function NotebookFlat() {
         <button type="button" className="btn btn--ghost" onClick={() => go(shown + 1)} aria-disabled={shown === last} aria-controls="quaderno">
           Successivo <span aria-hidden="true">→</span>
         </button>
+        <button type="button" className="btn btn--ghost nbk__openbtn" onClick={() => { setAt(firstSheet(shown)); setReader(true); }}>
+          Apri il quaderno <span aria-hidden="true">⤢</span>
+        </button>
       </div>
       <p className="sr" aria-live="polite">{`${cur.title}, pagina ${target + 1} di ${notebook.length}`}</p>
+      <NbReader open={reader} setOpen={setReader} at={at} setAt={setAt} onClosed={(wi) => { if (wi !== shown) go(wi); }} />
     </>
   );
 }

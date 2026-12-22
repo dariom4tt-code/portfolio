@@ -5,6 +5,7 @@ import { createHeroTimeline } from '../animations/heroTimeline';
 import { DvdCase, chapters } from './DvdCase';
 import { person } from '../data/site';
 import { Scene } from '../scenes/Scene';
+import { Rich } from '../lib/rich';
 
 export function Hero() {
   const section = useRef<HTMLElement>(null);
@@ -61,8 +62,8 @@ export function Hero() {
           <h1 id="hero-title" className="hero__name" tabIndex={-1} data-scene-title>
             <span>{person.first}</span> <span>{person.last}</span>
           </h1>
-          <p className="hero__role">{person.role}</p>
-          <p className="hero__line"><span>{person.intro[0]}</span> <span>{person.intro[1]}</span></p>
+          <p className="hero__role">{person.roleLines.map((l) => <span key={l}>{l}</span>)}</p>
+          <p className="hero__line"><Rich text={person.intro} /></p>
           <div className="hero__cta">
             <a className="btn btn--fill" href="#quaderno">Lavori grafici</a>
             <a className="btn" href="#progetti">Progetti di marketing</a>

@@ -4,7 +4,7 @@ import { gsap } from '../../lib/gsap';
 import { useHas3d } from '../../lib/useHas3d';
 import { SectionHead } from './SectionHead';
 import { Scene } from '../../scenes/Scene';
-import { seg, FLOW_MQ } from '../../scenes/layout';
+import { seg, FLOW_MQ, settle, whenSettled } from '../../scenes/layout';
 import { useMedia } from '../../lib/useMedia';
 import { useOverlay } from '../../lib/useOverlay';
 import { createPortal } from 'react-dom';
@@ -30,13 +30,40 @@ type Mode = 'idle' | 'zoom' | 'inline' | 'overlay';
 /** minimo di YouTube per un player incorporato (px): sotto, e solo allora, il lettore espanso */
 const YT_MIN = 200;
 
-/** ascolta gli eventi del player YouTube (stato di riproduzione) */
+/*
+ * Rotazione che cambia impaginazione (telefono ↔ desktop): la TV si rimonta con l'altra versione della scena.
+ * Se il video era in corso e la pagina resta sul video, il player riparte nella nuova TV dal secondo a cui era.
+ */
+const yt = { at: 0, resume: false, startAt: 0 };
+const inVideo = () => document.documentElement.dataset.scene === 'video';
+function useResume(modeRef: React.RefObject<Mode>, start: () => void) {
+  const go = useRef(start);
+  go.current = start;
+  useEffect(() => {
+    whenSettled(() => {
+      if (!yt.resume) return;
+      yt.resume = false;
+      if (inVideo()) { yt.startAt = Math.floor(yt.at); go.current(); }
+      else dispatchEvent(new CustomEvent('desk:tvzoom', { detail: false }));
+    });
+    return () => {
+      if (modeRef.current === 'idle') return;
+      if (settle.busy) yt.resume = true;
+      else dispatchEvent(new CustomEvent('desk:tvzoom', { detail: false }));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
+/** ascolta gli eventi del player YouTube (stato di riproduzione e secondo raggiunto) */
 function useYtState(frame: React.RefObject<HTMLIFrameElement | null>, setYt: (s: Yt) => void) {
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
       let d: { event?: string; info?: unknown };
       try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+      const t = d.event === 'infoDelivery' ? (d.info as { currentTime?: number } | null)?.currentTime : undefined;
+      if (typeof t === 'number') yt.at = t;
       const st = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' ? (d.info as { playerState?: number } | null)?.playerState : undefined;
       if (typeof st !== 'number') return;
       if (st === 1) setYt('playing');
@@ -51,9 +78,11 @@ function useYtState(frame: React.RefObject<HTMLIFrameElement | null>, setYt: (s:
 function Player({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }) {
   const v = videos[0];
   const origin = typeof location !== 'undefined' ? encodeURIComponent(location.origin) : '';
+  // il secondo di partenza si fissa quando il player nasce (cambiarlo dopo ricaricherebbe il video)
+  const [start] = useState(() => { const s = yt.startAt; yt.startAt = 0; return s > 2 ? `&start=${s}` : ''; });
   const onLoad = () => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'vhs', channel: 'widget' }), '*');
   return (
-    <iframe ref={frame} onLoad={onLoad} src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${origin}`}
+    <iframe ref={frame} onLoad={onLoad} src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${origin}${start}`}
       title={v.fullTitle} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
   );
 }
@@ -104,20 +133,28 @@ function VideoFlow() {
     setTried(true); setYt('loading'); setMode('zoom');
     dispatchEvent(new CustomEvent('desk:tvzoom', { detail: true }));
   };
+  useResume(modeRef, watch);
 
   useEffect(() => {
     // avvicinata la TV: si misura il vetro vero (dopo lo zoom e dopo l'impaginazione); il player lo riempie.
     // Il lettore espanso si apre solo se il vetro resta sotto il minimo di YouTube, non per la sola larghezza.
+    // Dopo una rotazione il vetro si ridimensiona per qualche fotogramma: si rimisura per poco prima di ripiegare.
     const onZoomed = () => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      let tries = 0;
+      const measure = () => {
         if (modeRef.current !== 'zoom') return;
         const r = document.querySelector('.tvscreen')?.getBoundingClientRect();
         const ok = !!r && r.width >= YT_MIN && r.height >= YT_MIN;
-        setMode(ok ? 'inline' : 'overlay');
-      }));
+        if (ok || ++tries > 12 && !settle.busy) setMode(ok ? 'inline' : 'overlay');
+        else setTimeout(measure, 80);
+      };
+      requestAnimationFrame(() => requestAnimationFrame(measure));
     };
-    // uscendo dalla scena l'audio si ferma e la camera torna indietro
-    const onBand = (e: Event) => { if ((e as CustomEvent<string>).detail !== 'video' && modeRef.current !== 'overlay') stop(); };
+    // uscendo dalla scena l'audio si ferma e la camera torna indietro (a pagina sistemata: ruotando lo scroll salta)
+    const onBand = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === 'video' || modeRef.current === 'overlay') return;
+      whenSettled(() => { if (document.documentElement.dataset.band !== 'video' && modeRef.current !== 'overlay') stop(); });
+    };
     addEventListener('desk:tvzoomed', onZoomed);
     addEventListener('bandchange', onBand);
     return () => { removeEventListener('desk:tvzoomed', onZoomed); removeEventListener('bandchange', onBand); };
@@ -160,7 +197,7 @@ function VideoStage() {
   const has3d = useHas3d();
   const [mode, setMode] = useState<Mode>('idle');
   const [tried, setTried] = useState(false);
-  const [tvOn, setTvOn] = useState(false);
+  const [tvOn, setTvOn] = useState(() => document.documentElement.dataset.tv === 'on');
   const [yt, setYt] = useState<Yt>('loading');
   const frame = useRef<HTMLIFrameElement>(null);
   const modeRef = useRef(mode);
@@ -173,8 +210,13 @@ function VideoStage() {
     if (has3d) dispatchEvent(new CustomEvent('desk:tvzoom', { detail: false }));
   };
   useEffect(() => {
-    const onScene = (e: Event) => { if ((e as CustomEvent<string>).detail !== 'video') stop(); };
-    const onTv = (e: Event) => { const on = (e as CustomEvent<boolean>).detail; setTvOn(on); if (!on) stop(); };
+    // uscendo dalla scena (o se la TV si spegne) il video si ferma; a pagina sistemata, se si è ruotato lo schermo
+    const onScene = (e: Event) => { if ((e as CustomEvent<string>).detail !== 'video') whenSettled(() => { if (!inVideo()) stop(); }); };
+    const onTv = (e: Event) => {
+      const on = (e as CustomEvent<boolean>).detail;
+      setTvOn(on);
+      if (!on) whenSettled(() => { if (document.documentElement.dataset.tv !== 'on') stop(); });
+    };
     const onZoomed = () => { if (modeRef.current === 'zoom') setMode('inline'); };
     addEventListener('scenechange', onScene);
     addEventListener('desk:tv', onTv);
@@ -194,10 +236,13 @@ function VideoStage() {
       return;
     }
     const zoom = () => { setMode('zoom'); dispatchEvent(new CustomEvent('desk:tvzoom', { detail: true })); };
-    if (tvOn) { zoom(); return; }
-    const s = seg('video');
+    // la TV è accesa sull'anteprima tra 0,62 e 0,86 del tratto (Desk): si guarda la posizione, non solo lo stato,
+    // che dopo una rotazione può essere ancora quello dell'altra impaginazione
+    const s = seg('video'), f = (scrollY - s.start) / Math.max(1, s.end - s.start);
+    if (tvOn && f >= 0.64 && f <= 0.84) { zoom(); return; }
     gsap.to(window, { scrollTo: { y: s.start + (s.end - s.start) * 0.8, autoKill: true }, duration: 1.6, ease: 'power2.inOut', onComplete: zoom });
   };
+  useResume(modeRef, () => play());
   const playing = mode !== 'idle';
 
   return (

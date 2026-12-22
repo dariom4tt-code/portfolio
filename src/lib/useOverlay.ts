@@ -7,8 +7,14 @@ import { openOverlay, closeOverlay } from '../scenes/nav';
  * Chiudendo (pulsante, Escape, Indietro, tocco fuori): la pagina torna esattamente dov'era e il focus
  * torna al comando che l'ha aperta.
  */
-export function useOverlay(open: boolean, setOpen: (v: boolean) => void) {
+/**
+ * onEscape: se restituisce true, Escape è stato gestito dentro la finestra (es. chiude l'ingrandimento) e la finestra resta.
+ * onClosed: dopo la chiusura, quando la pagina è già tornata al suo posto (l'evento close arriva dopo, non subito).
+ */
+export function useOverlay(open: boolean, setOpen: (v: boolean) => void, opts?: { onEscape?: () => boolean; onClosed?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cb = useRef(opts);
+  cb.current = opts;
   const opener = useRef<HTMLElement | null>(null);
   const y = useRef(0);
   const set = useRef(setOpen);
@@ -39,9 +45,12 @@ export function useOverlay(open: boolean, setOpen: (v: boolean) => void) {
       const o = opener.current;
       if (o && document.contains(o)) o.focus({ preventScroll: true });
       set.current(false);
+      // al fotogramma dopo: nello stesso istante la pagina sta ancora tornando al suo posto
+      const after = cb.current?.onClosed;
+      if (after) requestAnimationFrame(() => after());
     };
     // Escape: chiude passando dallo stato, come il pulsante
-    const onCancel = (e: Event) => { e.preventDefault(); set.current(false); };
+    const onCancel = (e: Event) => { e.preventDefault(); if (cb.current?.onEscape?.()) return; set.current(false); };
     // tocco sullo sfondo, fuori dal contenuto
     const onClick = (e: MouseEvent) => { if (e.target === d) set.current(false); };
     d.addEventListener('close', onClose);

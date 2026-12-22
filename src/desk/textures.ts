@@ -3,7 +3,7 @@
  * Copertine DVD della "collana", etichetta della cassetta scritta a mano, fascicolo, quaderno, schermi.
  * Le copertine servono anche all'HTML (scaffale senza 3D).
  */
-import { person, profile, projects, videos, notebook, tools, type Project } from '../data/site';
+import { person, projects, videos, notebook, tools, dossier, type Project } from '../data/site';
 import * as Board from './board';
 
 const C = { base: '#0A0D0E', ink: '#F2F5F3', acc: '#A7E8A1', dim: 'rgba(242,245,243,.62)', cold: '#BFD8E6' };
@@ -215,52 +215,155 @@ export async function cassetteSpine() {
 /* ------------------------------------------------------------------ fascicolo */
 
 /** fascicolo aperto visto dall'alto: foto con graffetta a sinistra, scheda dati a destra */
-export async function folderTexture() {
-  await loadFonts();
-  const W = 1200, H = 820;
-  const [c, g] = canvas(W, H);
-  const photo = await loadImage(person.portrait.src);
-  // cartellina
+/* ------------------------------------------------------------------ fascicolo (Chi sono) */
+
+/** pagina del fascicolo in unità logiche: il disegno si scala per la texture 3D e per la vista ingrandita */
+export const DPAGE = { w: 600, h: 820 };
+const TYPE = '"Courier Prime", "Courier New", ui-monospace, monospace';
+const TINK = '#1c1f22', PEN = '#1d2a4a', RED = '#B3262B';
+
+/** graffetta metallica vista dall'alto, centrata in (0, 0) */
+function paperclip(g: CanvasRenderingContext2D) {
+  g.save(); g.lineCap = 'round';
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 6;
+  g.beginPath(); g.roundRect(-18, -54, 40, 108, 20); g.stroke();
+  g.strokeStyle = '#A8B2B6'; g.lineWidth = 5;
+  g.beginPath(); g.roundRect(-20, -56, 40, 108, 20); g.stroke();
+  g.beginPath(); g.roundRect(-11, -40, 22, 78, 11); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5;
+  g.beginPath(); g.roundRect(-21, -57, 40, 108, 20); g.stroke();
+  g.restore();
+}
+
+/** stampa fotografica con bordo bianco e ombra (immagine intera, proporzioni conservate) */
+function print(g: CanvasRenderingContext2D, img: HTMLImageElement | null, w: number, h: number, border: number, bottom = border) {
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
+  g.fillStyle = '#F3F1EA'; g.fillRect(-w / 2, -h / 2, w, h);
+  g.shadowColor = 'transparent';
+  const iw = w - border * 2, ih = h - border - bottom;
+  if (img) { g.filter = 'grayscale(1) contrast(1.06)'; cover(g, img, -w / 2 + border, -h / 2 + border, iw, ih, 0.5, 0.32); g.filter = 'none'; }
+  else { g.fillStyle = '#2a2f31'; g.fillRect(-w / 2 + border, -h / 2 + border, iw, ih); }
+}
+
+/** timbro a inchiostro rosso, un po' consumato */
+function stamp(g: CanvasRenderingContext2D, text: string, x: number, y: number, rot: number) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  g.globalAlpha = 0.82; g.strokeStyle = RED; g.fillStyle = RED;
+  g.lineWidth = 5; g.strokeRect(-118, -34, 236, 68);
+  g.lineWidth = 2; g.strokeRect(-110, -26, 220, 52);
+  g.font = `700 38px ${TYPE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 3);
+  // inchiostro irregolare: piccoli vuoti
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 160; i++) { g.globalAlpha = Math.random() * 0.5; g.fillRect(-120 + Math.random() * 240, -36 + Math.random() * 72, 2 + Math.random() * 3, 1 + Math.random() * 2); }
+  g.restore();
+}
+
+/** pagina sinistra: ritratto con graffetta, foto al bar sovrapposta, appunti a penna, timbro */
+async function dossierLeft(g: CanvasRenderingContext2D) {
+  const [photo, bar] = await Promise.all([loadImage(person.portrait.src), loadImage(dossier.bar.src)]);
+  const { w: W, h: H } = DPAGE;
   g.fillStyle = '#B9C4BF'; g.fillRect(0, 0, W, H);
-  grain(g, W, H, 0.04);
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(W / 2 - 3, 0, 6, H);
-  // foglio dati a destra
-  const sx = W / 2 + 40, sy = 46, sw = W / 2 - 90, sh = H - 90;
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(sx + 8, sy + 10, sw, sh);
-  g.fillStyle = '#F1F3EF'; g.fillRect(sx, sy, sw, sh);
-  g.fillStyle = '#14201B';
-  g.font = `500 16px ${F.m}`; g.fillText('IDENTIKIT · FOGLIO PERSONALE', sx + 34, sy + 52);
-  g.fillStyle = '#2f7a3a'; g.fillRect(sx + 34, sy + 66, 60, 4);
-  g.fillStyle = '#14201B'; g.font = `700 72px ${F.h}`;
-  g.fillText(person.first.toUpperCase(), sx + 34, sy + 150); g.fillText(person.last.toUpperCase(), sx + 34, sy + 214);
-  g.font = `600 22px ${F.b}`; g.fillStyle = '#2f5a3f';
-  wrap(g, person.role, sx + 34, sy + 262, sw - 68, 28);
-  g.font = `500 15px ${F.m}`; g.fillStyle = '#4A5A53';
-  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, sy + 340);
-  // il testo del foglio si legge nella pagina: qui solo le righe scritte, non leggibili, e la firma
-  g.fillStyle = 'rgba(20,32,27,.22)';
-  const rows = [0.94, 0.88, 0.97, 0.62, 0, 0.91, 0.84, 0.7, 0, 0.95, 0.9, 0.78];
-  rows.forEach((w, i) => { if (w) g.fillRect(sx + 34, sy + 384 + i * 22, (sw - 68) * w, 7); });
-  g.save(); g.translate(sx + 40, sy + sh - 46); g.rotate(-0.06);
-  g.font = `400 40px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(profile.signature, 0, 0);
+  // ritratto principale (quello della 1.4), fissato con la graffetta
+  g.save(); g.translate(250, 318); g.rotate(-0.045);
+  print(g, photo, 300, 392, 16, 64);
+  g.font = `400 24px ${F.hand}`; g.fillStyle = PEN; g.fillText(person.name, -132, 176);
+  g.translate(10, -196); paperclip(g);
   g.restore();
-  // timbro
-  g.save(); g.translate(sx + sw - 150, sy + sh - 90); g.rotate(-0.16);
-  g.strokeStyle = 'rgba(47,122,58,.75)'; g.lineWidth = 4; g.strokeRect(-90, -30, 180, 60);
-  g.font = `500 18px ${F.m}`; g.fillStyle = 'rgba(47,122,58,.85)'; g.textAlign = 'center'; g.fillText('CHI SONO', 0, 7);
+  // foto al bar: in bianco e nero, inclinata, sovrapposta in basso a destra (viso e tazzina visibili)
+  const bw = 330, bh = Math.round((bw - 24) * dossier.bar.h / dossier.bar.w) + 24;
+  g.save(); g.translate(416, 622); g.rotate(0.075);
+  print(g, bar, bw, bh, 12);
   g.restore();
-  // foto a sinistra, leggermente ruotata, con graffetta
-  g.save(); g.translate(W / 4 + 10, H / 2 + 6); g.rotate(-0.05);
-  const pw = 400, ph = 520;
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-pw / 2 + 10, -ph / 2 + 12, pw, ph);
-  g.fillStyle = '#F4F5F1'; g.fillRect(-pw / 2, -ph / 2, pw, ph);
-  if (photo) { g.filter = 'grayscale(1) contrast(1.08)'; cover(g, photo, -pw / 2 + 18, -ph / 2 + 18, pw - 36, ph - 90, 0.5, 0.3); g.filter = 'none'; }
-  g.font = `400 30px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(person.name, -pw / 2 + 26, ph / 2 - 26);
-  // graffetta
-  g.strokeStyle = '#9AA6AB'; g.lineWidth = 6; g.lineCap = 'round';
-  g.beginPath(); g.roundRect(-40, -ph / 2 - 30, 44, 110, 22); g.stroke();
-  g.beginPath(); g.roundRect(-30, -ph / 2 - 14, 26, 80, 13); g.stroke();
+  // appunti a penna
+  g.fillStyle = PEN; g.font = `400 30px ${F.hand}`;
+  g.save(); g.translate(400, 86); g.rotate(-0.06); g.fillText(dossier.left.caseLabel.replace('CASO N.', 'Caso n.'), 0, 0); g.restore();
+  g.save(); g.translate(46, 776); g.rotate(-0.035); g.font = `400 27px ${F.hand}`; g.fillText(dossier.left.note, 0, 0);
+  // freccia verso la foto al bar
+  g.strokeStyle = PEN; g.lineWidth = 2.5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(300, -14); g.quadraticCurveTo(330, -40, 318, -78); g.stroke();
+  g.beginPath(); g.moveTo(308, -66); g.lineTo(318, -80); g.lineTo(326, -66); g.stroke();
   g.restore();
+  // timbro: sul cartoncino, lontano dai volti
+  stamp(g, dossier.left.stamp, 128, 596, -0.16);
+}
+
+/** pagina destra: il dossier dattiloscritto su carta chiara */
+function dossierRight(g: CanvasRenderingContext2D) {
+  const { w: W, h: H } = DPAGE;
+  g.fillStyle = '#B9C4BF'; g.fillRect(0, 0, W, H);
+  const sx = 28, sy = 30, sw = W - 56, sh = H - 58;
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx + 6, sy + 9, sw, sh);
+  g.fillStyle = '#F3EFE4'; g.fillRect(sx, sy, sw, sh);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(120,100,70,${Math.random() * 0.05})`; g.fillRect(sx + Math.random() * sw, sy + Math.random() * sh, 2, 2); }
+  const x = sx + 30, max = sw - 60;
+  // il testo deve stare nel foglio: se non entra, il corpo scende un poco
+  for (let fs = 17; fs >= 12; fs -= 0.5) {
+    const lh = fs * 1.32;
+    const layout = (draw: boolean) => {
+      let y = sy + 52;
+      g.fillStyle = TINK; g.textBaseline = 'alphabetic';
+      g.font = `700 ${fs + 7}px ${TYPE}`; if (draw) g.fillText(dossier.title, x, y);
+      y += 12; if (draw) { g.fillStyle = TINK; g.fillRect(x, y, max, 2); g.fillRect(x, y + 5, max, 1); }
+      y += 14 + lh;
+      for (const [k, v] of dossier.fields) {
+        g.font = `400 ${fs - 1}px ${TYPE}`;
+        const label = k.toUpperCase();
+        const lw = g.measureText(label).width;
+        g.font = `700 ${fs}px ${TYPE}`;
+        const vw = g.measureText(v).width;
+        if (draw) {
+          g.font = `400 ${fs - 1}px ${TYPE}`; g.fillStyle = '#4a4640'; g.fillText(label, x, y);
+          g.fillStyle = 'rgba(28,31,34,.45)';
+          for (let d = x + lw + 8; d < x + max - vw - 8; d += 7) g.fillRect(d, y - 2, 2, 2);
+          g.font = `700 ${fs}px ${TYPE}`; g.fillStyle = TINK; g.fillText(v, x + max - vw, y);
+        }
+        y += lh * 1.12;
+      }
+      const block = (title: string, body: () => void) => { y += lh * 0.55; g.font = `700 ${fs}px ${TYPE}`; g.fillStyle = TINK; if (draw) g.fillText(title, x, y); y += lh; body(); };
+      const para = (t: string) => {
+        g.font = `400 ${fs}px ${TYPE}`; g.fillStyle = '#2a2a28';
+        let line = '';
+        for (const w of t.split(' ')) {
+          const tt = line ? line + ' ' + w : w;
+          if (g.measureText(tt).width > max && line) { if (draw) g.fillText(line, x, y); y += lh; line = w; } else line = tt;
+        }
+        if (line) { if (draw) g.fillText(line, x, y); y += lh; }
+      };
+      block(dossier.marks.title, () => para(dossier.marks.text));
+      block(dossier.skills.title, () => {
+        g.font = `400 ${fs}px ${TYPE}`; g.fillStyle = '#2a2a28';
+        const items = dossier.skills.items, half = Math.ceil(items.length / 2);
+        items.forEach((it, i) => { if (draw) g.fillText('— ' + it, x + (i < half ? 0 : max / 2), y + (i % half) * lh); });
+        y += half * lh;
+      });
+      block(dossier.notes.title, () => para(dossier.notes.text));
+      block(dossier.quote.title, () => para(dossier.quote.text));
+      return y;
+    };
+    if (layout(false) <= sy + sh - 18 || fs <= 12) { layout(true); break; }
+  }
+}
+
+/** le due pagine del fascicolo, ciascuna a scala s (unità logiche DPAGE) */
+export async function dossierPages(s: number) {
+  await loadFonts();
+  await Promise.all([document.fonts.load(`400 20px ${TYPE}`), document.fonts.load(`700 20px ${TYPE}`)]).catch(() => undefined);
+  const mk = () => { const [c, g] = canvas(Math.round(DPAGE.w * s), Math.round(DPAGE.h * s)); g.scale(s, s); return [c, g] as const; };
+  const [l, lg] = mk(), [r, rg] = mk();
+  await dossierLeft(lg); dossierRight(rg);
+  return { left: l, right: r };
+}
+
+/** il fascicolo aperto sulla scrivania: le due pagine affiancate, con la piega al centro */
+export async function folderTexture() {
+  const s = 1.7;
+  const { left, right } = await dossierPages(s);
+  const [c, g] = canvas(left.width * 2, left.height);
+  g.drawImage(left, 0, 0); g.drawImage(right, left.width, 0);
+  const mid = left.width;
+  const fold = g.createLinearGradient(mid - 40, 0, mid + 40, 0);
+  fold.addColorStop(0, 'rgba(0,0,0,0)'); fold.addColorStop(0.5, 'rgba(0,0,0,.28)'); fold.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = fold; g.fillRect(mid - 40, 0, 80, left.height);
   return c;
 }
 
@@ -396,8 +499,8 @@ export async function notebookBlankPage() {
  * Stato dello schermo, ricavato dalla posizione di scroll (Desk); tutto torna indietro scorrendo all'indietro:
  *  power  0 → 1 accensione con un breve bagliore verde
  *  type   0 → 1 la sequenza al prompt (comando, risposta, domanda, secondo comando), digitata con lo scroll
- *  out    0 → 1 la risposta al secondo comando: nome, conteggio, CARICAMENTO, barra e percentuale
- *  bar    0 → 1 la barra (fino a circa 0.9 durante il CV, l'ultimo tratto a monitor libero)
+ *  out    0 → 1 la risposta al secondo comando: CARICAMENTO, poi la barra con la percentuale
+ *  bar    0 → 1 la barra: cresce mentre si legge il CV, arriva al 100 % quando il CV ha lasciato l'inquadratura
  *  reveal 0 → 1 a 100 %: "I MIEI COMPLICI DIGITALI" e la prima categoria
  *  tool   categoria (0 → n, con la parte decimale per il cambio pagina)
  *  blink  fase del cursore a blocco (0 o 1)
@@ -407,16 +510,16 @@ export const MONITOR_OFF: MonitorState = { power: 0, type: 0, out: 0, bar: 0, re
 
 const PROMPT = 'C:\\PORTFOLIO>';
 /** la sequenza all'accensione: comandi digitati carattere per carattere, risposte una riga alla volta */
+// sequenza esatta (Fase 1.4): due comandi, due righe di risposta, poi CARICAMENTO e la barra
 const DOS: { cmd?: string; text?: string; u: number }[] = [
   { cmd: 'dariomatteucci.exe', u: 18 },
   { text: 'dariomatteucci.exe non trovato.', u: 10 },
   { text: 'Chi è Dario Matteucci?', u: 14 },
-  { text: '', u: 4 },
   { cmd: 'apri complici_digitali', u: 22 },
 ];
 const DOS_U = DOS.reduce((n, l) => n + l.u, 0);
-/** conteggio ricavato dai dati: strumenti e attività */
-const COUNT = `${tools.reduce((n, g) => n + g.items.length, 0)} strumenti · ${tools.length} attività`;
+/** barra in modo testo: [████████████░░░░░░░░] 60% (venti caselle) */
+const BAR_N = 20;
 const PH = '#A9F0A4', PH_DIM = 'rgba(169,240,164,.62)', PH_LOW = 'rgba(169,240,164,.16)';
 
 /**
@@ -464,12 +567,12 @@ export class MonitorScreen {
     const { g } = this, W = 800, H = 600, x0 = 64, top = 64, bottom = 52, maxW = W - x0 - 56;
     // corpo: la riga più lunga entra nella larghezza (telefono: a capo dopo il prompt)
     const wrap = this.compact;
-    const longest = wrap ? ['dariomatteucci.exe non trovato.', 'apri complici_digitali'] : [`${PROMPT} apri complici_digitali`, 'dariomatteucci.exe non trovato.'];
+    const longest = wrap ? ['dariomatteucci.exe non trovato.', 'apri complici_digitali', `[${'█'.repeat(BAR_N)}] 100%`] : [`${PROMPT} apri complici_digitali`, 'dariomatteucci.exe non trovato.'];
     let fs = wrap ? 46 : 34;
     g.font = `500 ${fs}px ${F.m}`;
     while (fs > 18 && Math.max(...longest.map((t) => g.measureText(t).width)) > maxW) { fs -= 1; g.font = `500 ${fs}px ${F.m}`; }
     const lh = Math.round(fs * 1.38);
-    type Row = { h: number; draw: (y: number) => void; cmd2?: boolean };
+    type Row = { h: number; draw: (y: number) => void };
     const rows: Row[] = [];
     const text = (t: string, color = PH, size = fs, weight = 500) => rows.push({
       h: Math.round(size * 1.38), draw: (y) => { g.font = `${weight} ${size}px ${F.m}`; g.fillStyle = color; g.fillText(t, x0, y + size); },
@@ -484,12 +587,12 @@ export class MonitorScreen {
         const typed = l.cmd.slice(0, Math.round(l.cmd.length * k));
         const second = i === DOS.length - 1;
         if (wrap) {
-          text(PROMPT); if (second) rows[rows.length - 1].cmd2 = true;
+          text(PROMPT);
           text(typed);
           g.font = `500 ${fs}px ${F.m}`;
           if (k < 1 || (second && st.out <= 0)) cursor = { x: x0 + g.measureText(typed).width + 4, row: rows.length - 1 };
         } else {
-          text(`${PROMPT} ${typed}`); if (second) rows[rows.length - 1].cmd2 = true;
+          text(`${PROMPT} ${typed}`);
           g.font = `500 ${fs}px ${F.m}`;
           if (k < 1 || (second && st.out <= 0)) cursor = { x: x0 + g.measureText(`${PROMPT} ${typed}`).width + 4, row: rows.length - 1 };
         }
@@ -499,34 +602,39 @@ export class MonitorScreen {
       }
     }
     if (st.type > 0 && st.type < 1 && !cursor) cursor = { x: x0, row: rows.length };
-    // risposta al secondo comando
-    const steps = st.out * 5;
+    // risposta al secondo comando: CARICAMENTO, poi la barra a caselle con la percentuale sulla stessa riga
+    const steps = st.out * 2;
     if (steps > 0) {
-      rows.push({ h: Math.round(lh * 0.55), draw: () => {} });
-      const big = Math.round(fs * 1.3);
-      rows.push({ h: Math.round(big * 1.3), draw: (y) => { g.font = `500 ${big}px ${F.m}`; g.fillStyle = PH; g.shadowBlur = 14; g.fillText('DARIO MATTEUCCI', x0, y + big); g.shadowBlur = 8; } });
-      if (steps > 1) text(COUNT, PH_DIM);
-      if (steps > 2) { rows.push({ h: Math.round(lh * 0.55), draw: () => {} }); text('CARICAMENTO'); }
-      if (steps > 3) {
-        // barra a segmenti in una cornice, come nella foto di riferimento
-        const bh = Math.round(fs * 1.25);
-        rows.push({ h: bh + Math.round(fs * 0.5), draw: (y) => {
-          const bw = W - x0 - 64, n = 24, pad = 6, gap = 4, sw = (bw - pad * 2 - gap * (n - 1)) / n, on = Math.floor(Math.min(1, st.bar) * n + 1e-6);
-          g.strokeStyle = PH; g.lineWidth = 3; g.shadowBlur = 6; g.strokeRect(x0, y + 4, bw, bh - 8);
-          for (let i = 0; i < n; i++) { g.fillStyle = i < on ? PH : PH_LOW; g.fillRect(x0 + pad + i * (sw + gap), y + 4 + pad, sw, bh - 8 - pad * 2); }
+      text('CARICAMENTO');
+      if (steps > 1) {
+        rows.push({ h: lh, draw: (y) => {
+          g.font = `500 ${fs}px ${F.m}`; g.fillStyle = PH;
+          const cw = g.measureText('█').width || fs * 0.6;
+          const on = Math.floor(Math.min(1, st.bar) * BAR_N + 1e-6);
+          let x = x0;
+          g.fillText('[', x, y + fs); x += g.measureText('[').width;
+          for (let i = 0; i < BAR_N; i++) {
+            const cx = x + i * cw, top = y + fs * 0.12, hh = fs * 1.02;
+            if (i < on) { g.fillStyle = PH; g.fillRect(cx + 0.5, top, cw - 1, hh); }
+            else {
+              // casella vuota a puntini, come il carattere ░
+              g.fillStyle = PH_LOW;
+              for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 3; xx++) g.fillRect(cx + 1 + xx * (cw / 3) + (yy % 2) * (cw / 6), top + yy * (hh / 6), Math.max(1, cw / 6), Math.max(1, hh / 12));
+            }
+          }
+          x += BAR_N * cw;
+          g.fillStyle = PH;
+          g.fillText(`] ${Math.round(Math.min(1, st.bar) * 100)}%`, x, y + fs);
         } });
+        cursor = { x: x0, row: rows.length };
       }
-      if (steps > 4) { text(`${Math.round(Math.min(1, st.bar) * 100)}%`); cursor = { x: x0, row: rows.length }; }
     }
-    // scorrimento: l'ultima riga sempre visibile; con la risposta, il secondo comando in cima se c'è posto
     const tops: number[] = [];
     let acc = 0;
     rows.forEach((r) => { tops.push(acc); acc += r.h; });
     const view = H - top - bottom, total = acc + (cursor && cursor.row >= rows.length ? lh : 0);
-    const iCmd = rows.findIndex((r) => r.cmd2);
-    const before = Math.max(0, total - view);
-    const target = iCmd >= 0 && steps > 0 ? Math.max(total - view, tops[iCmd]) : before;
-    const off = before + (target - before) * smooth01(st.out * 1.6);
+    // tutta la sequenza resta sullo schermo; scorre solo se non ci sta (telefono, a capo dopo il prompt)
+    const off = Math.max(0, total - view);
     g.save();
     g.beginPath(); g.rect(0, top - 8, W, view + 16); g.clip();
     g.shadowColor = PH; g.shadowBlur = 8;
@@ -589,19 +697,112 @@ const smooth01 = (v: number) => { const t = Math.min(1, Math.max(0, v)); return 
 
 /* ------------------------------------------------------------------ superfici */
 
-export function deskTexture() {
-  const W = 1024, H = 512;
-  const [c, g] = canvas(W, H);
-  g.fillStyle = '#1A2023'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 260; i++) {
-    const y = Math.random() * H;
-    g.strokeStyle = `rgba(${Math.random() > 0.5 ? '255,255,255' : '0,0,0'},${0.015 + Math.random() * 0.03})`;
-    g.lineWidth = 1 + Math.random() * 3;
-    g.beginPath(); g.moveTo(0, y);
-    for (let x = 0; x <= W; x += 64) g.lineTo(x, y + Math.sin(x * 0.01 + i) * 3);
-    g.stroke();
+/* ------------------------------------------------------------------ legno scuro della scrivania */
+
+/** generatore pseudo-casuale con seme: la venatura è la stessa a ogni visita */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/** rumore a griglia (gw × gh celle, interpolazione morbida) in u, v ∈ [0, 1] */
+function gridNoise(rnd: () => number, gw: number, gh: number) {
+  const v = new Float32Array((gw + 1) * (gh + 1)).map(() => rnd() * 2 - 1);
+  return (u: number, w: number) => {
+    const x = u * gw, y = w * gh, i = Math.min(gw - 1, x | 0), j = Math.min(gh - 1, y | 0);
+    let fx = x - i, fy = y - j;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const k = j * (gw + 1) + i, a = v[k], b = v[k + 1], c = v[k + gw + 1], d = v[k + gw + 2];
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+}
+
+/**
+ * Piano in legno scuro, tre tavole lungo la larghezza: venatura naturale (anelli deformati, fibre, nodi appena
+ * accennati), leggere differenze tra le tavole, graffi e una zona appena lucidata dall'uso, quasi impercettibili.
+ * Tre mappe dallo stesso disegno: colore (sRGB), rilievo (venatura e giunte appena incise), ruvidità (canale verde).
+ */
+export async function woodMaps(W: number, H: number, budget = 10) {
+  const rnd = seeded(1987);
+  const [color, gc] = canvas(W, H), [bump, gb] = canvas(W, H), [rough, gr] = canvas(W, H);
+  const C0 = [33, 27, 24], C1 = [16, 13, 12], C2 = [47, 39, 34];
+  const warpA = gridNoise(rnd, 6, 5), warpB = gridNoise(rnd, 24, 14), ringN = gridNoise(rnd, 10, 8), ringW = gridNoise(rnd, 40, 40);
+  const toneN = gridNoise(rnd, 5, 4), fiberN = gridNoise(rnd, 70, 6), knotN = gridNoise(rnd, 3, 3);
+  const boards = 3, bh = H / boards;
+  const bTone = Array.from({ length: boards }, () => (rnd() - 0.5) * 0.14);
+  const bOff = Array.from({ length: boards }, () => rnd() * 500);
+  const rows = new Float32Array(H * 4).map(() => rnd());
+  const cd = gc.createImageData(W, H), bd = gb.createImageData(W, H), rd = gr.createImageData(W, H);
+  const ring = H / 70;
+  // a fette di pochi millisecondi: la pagina resta reattiva mentre il legno si disegna
+  let t0 = performance.now();
+  for (let y = 0; y < H; y++) {
+    if (performance.now() - t0 > budget) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
+    const b = Math.min(boards - 1, (y / bh) | 0), yb = y - b * bh, vv = y / H;
+    const seam = Math.min(yb, bh - yb);
+    for (let x = 0; x < W; x++) {
+      const u = x / W;
+      // anelli: righe quasi parallele alla lunghezza, piegate dal rumore; un nodo morbido ogni tanto
+      const knot = Math.max(0, knotN(u, vv) - 0.55) * 4;
+      const w = warpA(u, vv) * H * 0.05 + warpB(u, vv) * H * 0.008 + knot * H * 0.011;
+      const v = (yb + w + bOff[b]) / (ring * (1 + 0.35 * ringN(u, vv)));
+      const f = v - Math.floor(v);
+      // anello tardivo: più o meno marcato lungo la tavola, così le righe non sembrano curve di livello
+      const late = f > 0.7 ? Math.sin(((f - 0.7) / 0.3) * Math.PI) * (0.55 + 0.45 * ringW(u * 3 % 1, (Math.floor(v) * 0.137) % 1)) : 0;
+      // fibre: righe sottili che seguono la venatura, più marcate a tratti
+      const fr = rows[((y + w * 0.6) | 0) & (H * 4 - 1)] ?? 0.5;
+      const fiber = (fr - 0.5) * (0.6 + 0.4 * fiberN(u, vv));
+      const tone = 1 + bTone[b] + toneN(u, vv) * 0.1;
+      const dark = 0.42 * late + 0.3 * fiber;
+      const i = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const base = C0[c] + (dark < 0 ? (C2[c] - C0[c]) * -dark * 1.6 : (C1[c] - C0[c]) * dark);
+        cd.data[i + c] = base * tone * (seam < 1.5 ? 0.55 : 1);
+      }
+      cd.data[i + 3] = 255;
+      const h = 150 - 30 * late - 16 * fiber - (seam < 2 ? 90 : 0);
+      bd.data[i] = bd.data[i + 1] = bd.data[i + 2] = h; bd.data[i + 3] = 255;
+      // ruvidità: i pori della venatura un poco più opachi
+      const r = 165 + 30 * late + 10 * fiber;
+      rd.data[i] = 0; rd.data[i + 1] = r; rd.data[i + 2] = 0; rd.data[i + 3] = 255;
+    }
   }
-  grain(g, W, H, 0.035);
+  gc.putImageData(cd, 0, 0); gb.putImageData(bd, 0, 0); gr.putImageData(rd, 0, 0);
+  // usura: davanti al centro, dove si appoggiano le braccia, il legno è appena più lucido
+  const wear = (g: CanvasRenderingContext2D, col: string) => {
+    const gr2 = g.createRadialGradient(W * 0.5, H * 0.82, 10, W * 0.5, H * 0.82, W * 0.32);
+    gr2.addColorStop(0, col); gr2.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr2; g.fillRect(0, 0, W, H);
+  };
+  wear(gc, 'rgba(90,72,58,.07)');
+  gr.globalCompositeOperation = 'multiply'; wear(gr, 'rgba(255,200,255,.6)'); gr.globalCompositeOperation = 'source-over';
+  // graffi sottili, quasi invisibili
+  for (let n = 0; n < 34; n++) {
+    const x = rnd() * W, y = rnd() * H, a = (rnd() - 0.5) * 0.7, l = 20 + rnd() * W * 0.06;
+    const line = (g: CanvasRenderingContext2D, col: string, lw: number) => {
+      g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    };
+    line(gc, `rgba(120,100,84,${0.05 + rnd() * 0.06})`, 0.8);
+    line(gb, 'rgba(0,0,0,.35)', 1);
+  }
+  return { color, bump, rough };
+}
+
+/** tela 1 × 1 di un colore: segnaposto delle mappe finché il legno non è pronto */
+export function solid(color: string) {
+  const [c, g] = canvas(1, 1);
+  g.fillStyle = color; g.fillRect(0, 0, 1, 1);
+  return c;
+}
+
+/** ombra di contatto di una custodia: rettangolo morbido (alfa), più scuro sotto il centro */
+export function contactShadow() {
+  const W = 148, H = 192;
+  const [c, g] = canvas(W, H);
+  // l'ombra sfocata di un rettangolo disegnato fuori dalla tela: resta solo la sfumatura
+  g.shadowColor = 'rgba(0,0,0,0.9)'; g.shadowBlur = 16; g.shadowOffsetX = W * 2;
+  g.fillStyle = '#000';
+  const mx = W * (2.5 / 18.5), my = H * (2.5 / 24);
+  g.fillRect(mx - W * 2, my, W - mx * 2, H - my * 2);
   return c;
 }
 
@@ -629,12 +830,21 @@ export class TvScreen {
   readonly canvas: HTMLCanvasElement;
   private g: CanvasRenderingContext2D;
   private noise: HTMLCanvasElement;
-  private poster: HTMLImageElement | null = null;
+  /** fotogramma del video già composto (16:9 nel 4:3) con il bagliore dei fosfori: calcolato una volta sola */
+  private poster: HTMLCanvasElement | null = null;
   constructor() {
     [this.canvas, this.g] = canvas(512, 384);
     const [n] = canvas(128, 96);
     this.noise = n;
-    void loadImage(videos[0].poster.src).then((i) => { this.poster = i; });
+    void loadImage(videos[0].poster.src).then((i) => {
+      if (!i) return;
+      const [pc, pg] = canvas(512, 384);
+      cover(pg, i, 0, 384 * 0.125, 512, 384 * 0.75);
+      pg.globalCompositeOperation = 'lighter'; pg.globalAlpha = 0.14; pg.filter = 'blur(5px)';
+      pg.drawImage(pc, 0, 0);
+      pg.filter = 'none'; pg.globalAlpha = 1; pg.globalCompositeOperation = 'source-over';
+      this.poster = pc;
+    });
     void loadFonts();
   }
   /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro; card: segnale interrotto */
@@ -651,7 +861,7 @@ export class TvScreen {
       else if (this.poster && on > 0.5) {
         g.globalAlpha = Math.min(1, (on - 0.5) * 3);
         // 16:9 a larghezza piena, centrato nel 4:3: il 12,5 % sopra e sotto resta nero
-        cover(g, this.poster, 0, H * 0.125, W, H * 0.75);
+        g.drawImage(this.poster, 0, 0);
         g.globalAlpha = 1;
       }
       if (stat > 0.01) {
@@ -663,7 +873,19 @@ export class TvScreen {
         g.drawImage(this.noise, 0, 0, W, H);
         g.globalAlpha = 1;
       }
-      for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, W, 1); }
+      if (stat > 0.15) {
+        // banda di tracking del VHS: una fascia chiara e sfrangiata che scorre in verticale
+        const by = ((t * 0.9) % 1) * (H + 60) - 30;
+        g.globalAlpha = Math.min(1, stat) * 0.5; g.fillStyle = 'rgba(235,240,236,.55)';
+        for (let k = 0; k < 14; k++) g.fillRect(Math.random() * W * 0.3, by + k * 2, W * (0.5 + Math.random() * 0.5), 1.5);
+        g.globalAlpha = 1;
+      }
+      // scanline appena accennate, bordi più scuri (il bagliore dei fosfori è già nel fotogramma)
+      g.fillStyle = 'rgba(0,0,0,.11)';
+      for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+      const vg = g.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.66);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)');
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
       if (on > 0.9 && !card && stat < 0.9) {
         g.font = `500 18px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 6;
         g.fillText('CH 03 · VHS', 22, 36);
@@ -673,8 +895,6 @@ export class TvScreen {
       g.restore();
       if (open < 1) { g.fillStyle = 'rgba(230,255,235,.9)'; g.fillRect(0, H / 2 - 1, W, 2); }
     }
-    // riflesso sul vetro
-    this.glass();
   }
   /** cartello d'interruzione, come quelli della TV di una volta: bianco su nero, un po' sfocato, che trema appena */
   private card(t: number) {
@@ -688,12 +908,38 @@ export class TvScreen {
     ['LA TRASMISSIONE', 'SARÀ RIPRESA', 'IL PIÙ PRESTO POSSIBILE'].forEach((line, i) => g.fillText(line, W / 2 + jx, H / 2 - 50 + i * 50 + jy));
     g.restore();
   }
-  private glass() {
-    const { g } = this, W = 512, H = 384;
-    const r = g.createLinearGradient(0, 0, W, H);
-    r.addColorStop(0, 'rgba(191,216,230,.10)'); r.addColorStop(0.4, 'rgba(191,216,230,0)');
-    g.fillStyle = r; g.fillRect(0, 0, W, H);
+}
+
+/**
+ * Riflesso del vetro bombato (si somma allo schermo): la stanza in penombra, una finestra di luce morbida in alto a
+ * sinistra e un filo di luce lungo il bordo superiore. Appena percettibile: non disturba la lettura.
+ */
+export function crtReflection() {
+  const W = 512, H = 384;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const r = g.createRadialGradient(W * 0.22, H * 0.18, 4, W * 0.22, H * 0.18, W * 0.46);
+  r.addColorStop(0, 'rgba(205,222,232,.16)'); r.addColorStop(0.5, 'rgba(205,222,232,.05)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, W, H);
+  const d = g.createLinearGradient(0, 0, W, H);
+  d.addColorStop(0.18, 'rgba(0,0,0,0)'); d.addColorStop(0.24, 'rgba(220,232,240,.07)'); d.addColorStop(0.3, 'rgba(0,0,0,0)');
+  g.fillStyle = d; g.fillRect(0, 0, W, H);
+  const top = g.createLinearGradient(0, 0, 0, 22);
+  top.addColorStop(0, 'rgba(230,238,242,.14)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = top; g.fillRect(W * 0.08, 0, W * 0.84, 22);
+  return c;
+}
+
+/** lamiera forata dell'altoparlante: fori in file sfalsate su plastica scura (serve anche da rilievo) */
+export function speakerGrille() {
+  const W = 124, H = 210;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#2a3134'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#030405';
+  for (let row = 0, y = 8; y < H - 4; row++, y += 8.6) {
+    for (let x = 8 + (row % 2) * 5; x < W - 4; x += 10) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
   }
+  return c;
 }
 
 export function vcrDisplay(text: string, on: boolean) {
@@ -709,54 +955,14 @@ export function vcrDisplay(text: string, on: boolean) {
 
 const boardCache: { p: Promise<HTMLCanvasElement> | null } = { p: null };
 
-/**
- * La bacheca: l'illustrazione di Dario (sughero, foto "paparazzata", progetti, fili rossi, recapiti),
- * con sopra la scheda del sospettato (nome e cognome dai dati) e la scritta corretta del poster PUOK.
- */
+/** La bacheca: l'illustrazione di Dario così com'è, nella versione per la texture 3D. */
 export function boardTexture() {
   boardCache.p ??= (async () => {
-    await loadFonts();
-    const { w: W, h: H } = Board.BOARD;
+    const { w: W, h: H, src } = Board.TEX;
     const [c, g] = canvas(W, H);
-    const base = await loadImage(Board.SRC.src);
-    g.fillStyle = '#5A3418'; g.fillRect(0, 0, W, H);
+    const base = await loadImage(src);
+    g.fillStyle = '#1a1512'; g.fillRect(0, 0, W, H);
     if (base) { g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, W, H); }
-    // da qui si disegna in pixel dell'illustrazione
-    g.scale(W / Board.SRC.w, H / Board.SRC.h);
-
-    // poster: "POOK" → "PUOK"
-    const f = Board.POSTER_FIX;
-    g.save(); g.translate(f.x + f.w / 2, f.y + f.h / 2); g.rotate(f.rot);
-    g.fillStyle = f.fill; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
-    g.fillStyle = f.ink; g.font = `700 21px ${F.h}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(f.text, 0, 1);
-    g.restore();
-
-    // scheda del sospettato, appuntata sopra lo schizzo
-    const d = Board.DOSSIER;
-    g.save(); g.translate(d.cx, d.cy); g.rotate(d.rot);
-    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
-    g.fillStyle = '#EDE3CC'; g.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
-    g.shadowColor = 'transparent';
-    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.06})`; g.fillRect(-d.w / 2 + Math.random() * d.w, -d.h / 2 + Math.random() * d.h, 3, 3); }
-    const x = -d.w / 2 + 20;
-    let y = -d.h / 2 + 44;
-    g.fillStyle = '#5b4a36'; g.font = `500 11px ${F.m}`; g.fillText('SCHEDA · IDENTIKIT', x, y);
-    g.fillStyle = '#8B1E24'; g.fillRect(x, y + 8, 40, 3);
-    y += 50;
-    g.fillStyle = '#1d1a16'; g.font = `700 36px ${F.h}`;
-    g.fillText(person.first.toUpperCase(), x, y); g.fillText(person.last.toUpperCase(), x, y + 34);
-    y += 66;
-    g.font = `600 14px ${F.b}`; g.fillStyle = '#3c342a';
-    y = wrap(g, person.role, x, y, d.w - 40, 19) + 34;
-    g.font = `500 12px ${F.m}`; g.fillStyle = '#1d1a16';
-    g.fillText('BASE ...... ' + person.city.toUpperCase(), x, y);
-    // puntina
-    const pr = g.createRadialGradient(-3, -d.h / 2 + 12, 1, 0, -d.h / 2 + 15, 8);
-    pr.addColorStop(0, '#d9d2c8'); pr.addColorStop(1, '#4b4038');
-    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
-    g.fillStyle = pr; g.beginPath(); g.arc(0, -d.h / 2 + 15, 7.5, 0, Math.PI * 2); g.fill();
-    g.restore();
     return c;
   })();
   return boardCache.p;
