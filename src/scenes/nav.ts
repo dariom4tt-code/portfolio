@@ -1,6 +1,6 @@
-import { gsap, prefersReduced } from '../lib/gsap';
-import { projects } from '../data/site';
-import { seg, stage, sceneAt, GAP } from './layout';
+import { gsap, prefersReduced, MQ } from '../lib/gsap';
+import { projects, projectOrder } from '../data/site';
+import { seg, stage, sceneAt, GAP, projectY } from './layout';
 
 /*
  * Navigazione tra le scene: menu, anchor, Indietro/Avanti e link diretti passano tutti da qui.
@@ -48,7 +48,15 @@ export function resolve(hash: string): { scene: string; project: string | null }
  *  linea di lettura sotto il DVD (la riga attiva segue lo scroll) */
 export function targetOf(r: { scene: string; project: string | null }) {
   const start = seg(r.scene).start + 1;
-  if (!r.project || !stage.flow) return start;
+  // desktop, salto diretto al curriculum (menu, link del PDF): il testo del CV subito leggibile; la sequenza al prompt
+  // del monitor si legge arrivandoci con lo scroll
+  if (r.scene === 'cv' && !stage.flow) return Math.max(start, seg('cv').marks?.read0 ?? start);
+  if (!r.project) return start;
+  if (!stage.flow) {
+    // desktop: la posizione in cui il progetto è in primo piano nella lista (stessa riga, stesso DVD)
+    const k = projectOrder.findIndex((p) => p.id === r.project);
+    return k <= 0 || !matchMedia(MQ.desktop).matches ? start : projectY(k);
+  }
   const sg = seg('progetti'), rows = [...document.querySelectorAll<HTMLElement>('#progetti .pindex__row')];
   const k = rows.findIndex((a) => a.getAttribute('href') === `#${r.project}`);
   if (k <= 0) return start;

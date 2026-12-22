@@ -106,11 +106,16 @@ export function Stage({ children }: { children: ReactNode }) {
         gsap.fromTo(c, { y: 0 }, {
           y: () => -over(), ease: 'none',
           scrollTrigger: {
-            start: () => stage.segs[i].start + stage.vh * 0.05,
+            start: () => stage.segs[i].start + (cv ? L() * CV_DESK.read0 : stage.vh * 0.05),
             end: () => (cv ? stage.segs[i].start + L() * CV_DESK.read : stage.segs[i].end - stage.vh * 0.05), scrub: 0.4, invalidateOnRefresh: true,
           },
         });
         if (cv) {
+          // prima il monitor (sequenza al prompt e risposta), poi il testo del CV; dopo la lettura il testo lascia il monitor
+          gsap.fromTo(c, { autoAlpha: 0 }, {
+            autoAlpha: 1, ease: 'none',
+            scrollTrigger: { start: () => stage.segs[i].start + L() * CV_DESK.show, end: () => stage.segs[i].start + L() * CV_DESK.read0, scrub: 0.3, invalidateOnRefresh: true },
+          });
           gsap.fromTo(c, { autoAlpha: 1 }, {
             autoAlpha: 0, ease: 'power1.in', immediateRender: false,
             scrollTrigger: { start: () => stage.segs[i].start + L() * CV_DESK.read, end: () => stage.segs[i].start + L() * CV_DESK.free, scrub: 0.3, invalidateOnRefresh: true },

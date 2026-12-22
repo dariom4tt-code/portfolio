@@ -7,9 +7,9 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { stage, bandPx, HEAD } from '../scenes/layout';
+import { stage, bandPx, HEAD, NB_CTRL, GAP } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World } from './world';
-import { vcrDisplay, type MonitorState } from './textures';
+import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
 import { tools as TOOLS } from '../data/site';
 import * as B from './board';
@@ -50,7 +50,8 @@ const FLOW: Record<string, FlowShot> = {
   quaderno: { look: [26.1, 1.4, 32], dir: [0, 1, 0.49], fit: [21.4, 26.5] },
   video: { look: [-65.5, 30, -14.6], dir: [0.13, 0.16, 1], fit: [50, 41] },
   progetti: { look: [75, 11, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
-  cv: { look: [55.3, 21.5, -13.7], dir: [-0.22, 0.14, 1], fit: [42, 37] },
+  // PC: inquadrato sul vetro (la scocca può uscire ai lati), il testo del terminale si legge sul telefono
+  cv: { look: [55.3, 22.4, -13.7], dir: [-0.22, 0.14, 1], fit: [33, 28] },
   contatti: { look: [0, 78, -88], dir: [0, 0.01, 1], fit: [84, 54.6] },
 };
 
@@ -115,24 +116,79 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     });
   };
   const tvC = new THREE.Vector3(), tvN = new THREE.Vector3(), tvQ = new THREE.Quaternion();
-  /** inquadratura frontale della TV: lo schermo (36 × 27, 4:3) largo quanto lo schermo del telefono, o metà desktop */
+  /*
+   * Inquadratura frontale della TV: camera davanti al vetro (36 × 27, 4:3). Telefono: il vetro largo quanto lo
+   * schermo, alto al massimo lo spazio tra l'intestazione e il pannello di lettura; la scocca può uscire dai bordi
+   * (si taglia solo quella, mai il vetro). Desktop: circa metà schermo, a destra del testo.
+   */
   const tvClose = (R: number) => {
     W.tv.screen.updateWorldMatrix(true, false);
     W.tv.screen.getWorldPosition(tvC);
     tvN.set(0, 0, 1).applyQuaternion(W.tv.screen.getWorldQuaternion(tvQ)).normalize();
     const flow = stage.flow;
     const fov = flow ? fovFor(R) : camera.fov, aspect = flow ? vw / R : vw / vh;
-    const target = flow ? Math.min(vw, ((R - HEAD - 12) / 0.75)) : Math.min(vw * 0.46, (vh * 0.62) / 0.75);
+    const top = HEAD + 2, bottom = R + GAP - 2;
+    // (un filo di margine ai lati: la proiezione del vetro è un poco più larga del centro)
+    const target = flow ? Math.min(vw - 12, (bottom - top) / 0.75) : Math.min(vw * 0.46, (vh * 0.62) / 0.75);
     const d = 36 / ((target / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
-    return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? -HEAD / (2 * R) : 0 };
+    return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
   };
 
   /* ---- fascia visiva (telefono): campo visivo continuo tra apertura a tutto schermo e fasce più basse ---- */
   const fovFor = (R: number) => 44 + 8 * range(R / vh, 0.6, 1);
+  /*
+   * Quaderno: in ogni posa di lettura la doppia pagina intera (margini esterni, quattro angoli e spirale), centrata
+   * nello spazio libero sopra i comandi. Telefono: la fascia sopra "Apri il quaderno", camera quasi dall'alto.
+   * Desktop: tra il titolo e i pulsanti Precedente / Successivo. La camera è allineata al quaderno; distanza e
+   * centraggio si ricavano proiettando gli angoli reali, alla larghezza e all'altezza disponibili.
+   */
+  const fitCam = new THREE.PerspectiveCamera(45, 1, 1, 1200);
+  let nbKey = '', nbShot: { pos: THREE.Vector3; look: THREE.Vector3; sx: number; sy: number } | null = null;
+  /** asse x del quaderno nel mondo: la camera segue la spirale mentre la copertina si apre */
+  const nbAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(W.notebook.group.quaternion);
+  /** desktop: spazio libero tra titolo e comandi, misurato sulla scena (non cambia mentre si scorre) */
+  const nbArea = () => {
+    const sc = document.getElementById('quaderno'), h = sc?.querySelector('.shead')?.lastElementChild, c = sc?.querySelector('.nbk__ctl');
+    const o = sc?.getBoundingClientRect().top ?? 0;
+    const top = h ? h.getBoundingClientRect().bottom - o + 18 : vh * 0.36, bottom = c ? c.getBoundingClientRect().top - o - 18 : vh - 100;
+    const rail = document.querySelector('.rail')?.getBoundingClientRect().left ?? vw - 60;
+    return { top, bottom, left: 60, right: Math.min(vw - 60, rail - 24) };
+  };
+  const nbFrame = (R: number, flowMode: boolean) => {
+    const key = `${vw}x${vh}x${R}x${flowMode}`;
+    if (nbShot && key === nbKey) return { pos: nbShot.pos.clone(), look: nbShot.look.clone(), sx: nbShot.sx, sy: nbShot.sy };
+    const g = W.notebook.group;
+    g.updateWorldMatrix(true, false);
+    // ingombro aperto in coordinate del quaderno: pagina sinistra girata, spirale, pagina destra, spessore e anelli
+    const pts: THREE.Vector3[] = [];
+    for (const x of [-32.6, 11.3]) for (const y of [0, 3]) for (const z of [-15, 15]) pts.push(g.localToWorld(new THREE.Vector3(x, y, z)));
+    const look = g.localToWorld(new THREE.Vector3(-10.65, 1.5, 0));
+    const dir = new THREE.Vector3(0, 1, flowMode ? 0.24 : 0.36).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())).normalize();
+    const A = flowMode ? { top: HEAD + 10, bottom: R - NB_CTRL - 8, left: 10, right: vw - 10 } : nbArea();
+    const { top, bottom } = A, Wt = A.right - A.left, Ht = Math.max(40, bottom - top);
+    fitCam.fov = flowMode ? fovFor(R) : camera.fov; fitCam.aspect = vw / R; fitCam.updateProjectionMatrix();
+    const v = new THREE.Vector3();
+    const measure = (d: number) => {
+      fitCam.position.copy(look).addScaledVector(dir, d); fitCam.lookAt(look); fitCam.updateMatrixWorld();
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of pts) {
+        v.copy(p).project(fitCam);
+        const x = ((v.x + 1) / 2) * vw, y = ((1 - v.y) / 2) * R;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      return { x0, x1, y0, y1 };
+    };
+    let d = 80, b = measure(d);
+    for (let it = 0; it < 6; it++) { d *= Math.max((b.x1 - b.x0) / Wt, (b.y1 - b.y0) / Ht); b = measure(d); }
+    nbKey = key;
+    nbShot = { pos: look.clone().addScaledVector(dir, d), look, sx: ((A.left + A.right) / 2 - (b.x0 + b.x1) / 2) / vw, sy: ((b.y0 + b.y1) / 2 - (top + bottom) / 2) / R };
+    return { pos: nbShot.pos.clone(), look: nbShot.look.clone(), sx: nbShot.sx, sy: nbShot.sy };
+  };
+
   const flowShot = (id: string) => {
-    // il quaderno resta inquadrato sulla pagina destra, con la camera ferma mentre le pagine girano
-    const f = FLOW[id];
     const R = bandPx(id, vw, vh);
+    if (id === 'quaderno') return nbFrame(R, true);
+    const f = FLOW[id];
     const look = new THREE.Vector3(...f.look), dir = new THREE.Vector3(...f.dir).normalize();
     const tan = Math.tan((fovFor(R) * Math.PI) / 360), aspect = vw / R, usable = (R - HEAD) / R;
     const d = Math.max(f.fit[0] / (0.92 * 2 * tan * aspect), f.fit[1] / (0.86 * 2 * tan * usable));
@@ -143,6 +199,12 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   /* ---- inquadratura per scena, adattata al telefono ---- */
   const shotOf = (i: number, key?: string) => {
     if (stage.flow && i > 0 && !key && FLOW[stage.segs[i]?.id]) return flowShot(stage.segs[i].id);
+    if (!stage.flow && !key && stage.segs[i]?.id === 'quaderno' && vw / vh >= 1.05) {
+      // desktop: arrivo sul quaderno chiuso, già centrato; aprendosi la camera scivola sulla spirale (doppia pagina)
+      const s = nbFrame(vh, false);
+      s.pos.addScaledVector(nbAxis, 10.6); s.look.addScaledVector(nbAxis, 10.6);
+      return s;
+    }
     const s = SHOTS[key ?? stage.segs[i]?.id ?? 'top'] ?? SHOTS.top;
     const pos = new THREE.Vector3(...s.pos), look = new THREE.Vector3(...s.look);
     let sx = s.sx, sy = s.sy ?? 0;
@@ -178,7 +240,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   /* ---- DVD scelto sullo scaffale: esce dalla pila e si gira verso la camera ---- */
-  let selected = document.querySelector('.shelf [role=tab][aria-selected=true]')?.id ?? W.dvds[0].id;
+  let selected = document.querySelector('.pindex__row.is-sel')?.getAttribute('href')?.slice(1) ?? W.dvds[0].id;
   const placeDvds = (instant = false) => {
     W.dvds.forEach((d, i) => {
       const on = d.id === selected;
@@ -257,7 +319,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   /* ---- quaderno: la copertina si apre e i fogli girano seguendo lo scroll ---- */
   const leaves = W.notebook.leaves;
   const LIFT = 0.06;
-  let nbPage = -1;
+  let nbPage = -1, nbLast = '';
+  /** true se i fogli si sono mossi: va ridisegnato anche con la camera ferma */
+  let nbMoved = false;
   const notebookAt = (p: number, close: number) => {
     // p: avanzamento nella scena; close: 0 → 1 mentre si richiude uscendo
     const flipped: number[] = leaves.map((_, j) => {
@@ -272,6 +336,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       bendLeaf(l, f * (Math.PI + 0.05 - j * 0.003));
     });
     const open = flipped[0] * (1 - close);
+    const sig = flipped.map((f) => (f * (1 - close)).toFixed(4)).join(',');
+    nbMoved = sig !== nbLast; nbLast = sig;
     const page = pageAt(p);
     if (page !== nbPage) {
       nbPage = page;
@@ -280,25 +346,28 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return open;
   };
 
-  /* ---- monitor: si accende con la domanda, la barra segue la lettura del CV, poi i programmi ---- */
-  const OFF: MonitorState = { power: 0, bar: 0, barIn: 0, found: 0, reveal: 0, tool: 0 };
-  const cvState = (y: number): MonitorState => {
+  /* ---- monitor: si accende, la sequenza al prompt, la barra segue la lettura del CV, poi i complici digitali ---- */
+  const cvState = (y: number, now: number): MonitorState => {
     const m = stage.byId.cv?.marks;
-    if (!m) return OFF;
+    if (!m) return MONITOR_OFF;
     const power = range(y, m.on0, m.on1);
-    const bar = y < m.free ? 0.1 + 0.8 * range(y, m.read0, m.read1) : 0.9 + 0.1 * range(y, m.free, m.found);
-    const barIn = range(y, m.read0 - stage.vh * 0.1, m.read0);
-    const found = range(y, m.found, m.found + (m.reveal - m.found) * 0.3);
-    const reveal = range(y, m.reveal, m.tools0);
+    const type = range(y, m.type0, m.type1);
+    const out = range(y, m.type1, m.out1);
+    const bar = y < m.free ? 0.9 * range(y, m.out1, m.free) : 0.9 + 0.1 * range(y, m.free, m.found);
+    // a 100 % subito i complici digitali con la prima categoria; le altre dopo, una per tratto
+    const reveal = range(y, m.found, m.found + stage.vh * 0.04);
     const tool = y < m.tools0 ? 0 : Math.min(TOOLS.length - 0.001, TOOLS.length * range(y, m.tools0, m.tools1));
-    return { power, bar, barIn, found, reveal, tool };
+    // cursore a blocco: lampeggia solo a schermo acceso (e fermo con il movimento ridotto)
+    const blink = power < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.floor(now / 530) % 2 ? 0 : 1;
+    return { power, type, out, bar, reveal, tool, blink };
   };
   let lastMon = '';
   const monitorAt = (st: MonitorState) => {
-    const q = (v: number) => Math.round(v * 100);
-    const key = [st.power, st.bar, st.barIn, st.found, st.reveal, st.tool].map(q).join(',');
+    const q = (v: number) => Math.round(v * 200);
+    const key = [st.power, st.type, st.out, st.bar, st.reveal, st.tool, st.blink].map(q).join(',') + (stage.flow ? 'c' : '');
     if (key === lastMon) return false;
     lastMon = key;
+    W.monitor.painter.compact = stage.flow;
     W.monitor.painter.draw(st);
     W.monitor.screenTex.needsUpdate = true;
     W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 4 : 0);
@@ -485,7 +554,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     } else if (w.a === w.b) {
       // carrello lento dentro la scena
       // sul telefono il carrello è minimo: l'oggetto deve restare intero nella fascia
-      const k = w.a === 0 ? 1 : 1 - (flow ? 0.02 : 0.06) * w.p;
+      // (il quaderno sul telefono resta fermo: la doppia pagina è già inquadrata al margine)
+      const k = w.a === 0 || stage.segs[w.a]?.id === 'quaderno' ? 1 : 1 - (flow ? 0.02 : 0.06) * w.p;
       cam.pos.copy(A.pos).sub(A.look).multiplyScalar(k).add(A.look);
       cam.look.copy(A.look); cam.sx = A.sx; cam.sy = A.sy;
       const sid = stage.segs[w.a]?.id;
@@ -494,7 +564,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
         const m = stage.byId.cv.marks!;
         const c = smooth(range(ys, m.free - (m.free - m.read1) * 0.4, m.found));
         if (c > 0) {
-          if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.16 * c).add(A.look);
+          if (flow) cam.pos.sub(A.look).multiplyScalar(1 - 0.05 * c).add(A.look);
           else {
             const C = shotOf(w.a, 'cvClose');
             cam.pos.lerp(C.pos, c); cam.look.lerp(C.look, c);
@@ -516,7 +586,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     } else {
       const B = shotOf(w.b);
       // telefono, verso la TV: prima la camera, poi la cassetta entra nel lettore
-      const t = ease(flow && stage.segs[w.b]?.id === 'video' ? range(w.t, 0, 0.46) : w.t);
+      // (verso il PC la camera arriva a metà strada: poi il monitor si accende e la sequenza si legge da ferma)
+      const bid = stage.segs[w.b]?.id;
+      const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.36) : w.t);
       const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
@@ -528,7 +600,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     const shake = w.a === 0 && w.b === 0 ? Math.sin(Math.PI * range(p0, SHAKE[0], SHAKE[1])) : 0;
     const burst = range(p0, BURST[0], BURST[1]);
     // un filo di parallasse col mouse, e la scossa della parete
-    pointer.sx += (pointer.x - pointer.sx) * 0.05; pointer.sy += (pointer.y - pointer.sy) * 0.05;
+    // (sul quaderno quasi niente: la doppia pagina resta intera nello spazio tra titolo e comandi)
+    const par = w.a === iq && w.b === iq ? 0.25 : 1;
+    pointer.sx += (pointer.x * par - pointer.sx) * 0.05; pointer.sy += (pointer.y * par - pointer.sy) * 0.05;
     const tt = now / 1000, jolt = shake * 0.35 + (burst > 0 && burst < 0.3 ? (1 - burst / 0.3) * 0.9 : 0);
     camera.position.set(
       cam.pos.x + pointer.sx * 2.2 + Math.sin(tt * 53) * jolt,
@@ -556,17 +630,17 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       pq = w.a === iq || w.a > iq ? nb.v : w.b === iq ? NB_OPEN[0] + (nb.v - NB_OPEN[0]) * smooth(range(w.t, 0.45, 1)) : 0;
     }
     const open = notebookAt(pq, close);
-    if (!flow && w.a === iq && w.b === iq) {
-      // aperto, il centro si sposta sulla spirale: la doppia pagina resta inquadrata
-      const dx = -10.5 * open;
-      cam.pos.x += dx; cam.look.x += dx;
-      camera.position.x += dx;
+    if (!flow && (w.a === iq || w.b === iq) && vw / vh >= 1.05 && open > 0) {
+      // aperto, il centro si sposta sulla spirale: la doppia pagina intera resta inquadrata (anche mentre si richiude)
+      const k = -10.6 * open;
+      cam.pos.addScaledVector(nbAxis, k); cam.look.addScaledVector(nbAxis, k);
+      camera.position.addScaledVector(nbAxis, k);
       camera.lookAt(cam.look);
     }
 
     // monitor: lo stato segue la posizione di scroll (accensione, lettura, rivelazione, programmi)
     const nearCv = w.a >= ic - 1 && w.b <= ic + 1;
-    const monitorChanged = nearCv && monitorAt(cvState(ys));
+    const monitorChanged = nearCv && monitorAt(cvState(ys, now));
     placeCap(w.a === ic && w.b === ic);
 
     // video: avanzamento nel tratto della scena (0 prima, 1 dopo)
@@ -586,7 +660,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
+    if (moved > 1e-3 || dirty || nbMoved || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);
@@ -597,6 +671,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
   resize();
   addEventListener('resize', resize);
+  // i caratteri caricati cambiano l'altezza del titolo: si rimisura lo spazio del quaderno
+  void document.fonts?.ready.then(() => { nbKey = ''; dirty = true; });
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('desk:dvd', onDvd);
   addEventListener('desk:nbgo', onNbGo);
