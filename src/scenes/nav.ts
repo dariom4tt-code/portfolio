@@ -109,7 +109,7 @@ export function navigate(hash: string, opts: { instant?: boolean; push?: boolean
   // avanti / indietro veloce: le scene intermedie scorrono rapide, come su un nastro
   const steps = Math.abs(to - from);
   const el = osd();
-  if (el && steps > 1) { el.textContent = `${to > from ? '▶▶' : '◀◀'} ${String(from + 1).padStart(2, '0')} → ${String(to + 1).padStart(2, '0')}`; el.classList.add('is-on'); }
+  if (el && steps > 1) { el.textContent = `${to > from ? '▶▶' : '◀◀'} ${String(from).padStart(2, '0')} → ${String(to).padStart(2, '0')}`; el.classList.add('is-on'); }
   const html = document.documentElement;
   html.style.scrollBehavior = 'auto';
   travel = gsap.to(window, {

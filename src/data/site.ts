@@ -39,12 +39,11 @@ export const person = {
   first: 'Dario',
   last: 'Matteucci',
   role: 'Graphic Design e Marketing Digitale',
+  /** il ruolo nell'apertura, su due righe ("Marketing Digitale" non si spezza) */
+  roleLines: ['Graphic Design e', 'Marketing Digitale'],
   city: 'Napoli',
-  /** descrizione iniziale, in due frasi */
-  intro: [
-    'Creo identità visive, contenuti social e video.',
-    'Ho cinque anni di esperienza nell’e-commerce.',
-  ],
+  /** descrizione dell'apertura (testo approvato, Fase 1.5): **…** = enfasi */
+  intro: 'Unisco **creatività, strategia e tecnologia** per dare forma alle idee e comunicarle in modo efficace.',
   email: 'dariom4tt@gmail.com',
   /** profili esterni: null finché il collegamento non è confermato (bacheca e contatti non mostrano il pulsante) */
   links: { linkedin: 'https://www.linkedin.com/in/dariom4tt/' as string | null, linktree: 'https://linktr.ee/dariom4tt' as string | null },
@@ -65,19 +64,41 @@ export const documents = {
 };
 
 /**
- * Identikit: un foglio personale, in prima persona. Niente nomi di lavori, clienti o cronologia
- * (le esperienze sono nel curriculum).
+ * Chi sono (testo approvato, Fase 1.5): Dario parla in prima persona. **…** = enfasi.
+ * La voce dell'investigatore compare solo nei documenti della scena (dossier).
  */
 export const profile = {
   label: 'Identikit',
   title: 'Chi sono',
   paragraphs: [
-    'Sono Dario Matteucci, grafico pubblicitario di Napoli. Quando disegno un logo o preparo un contenuto per i social, mi chiedo sempre cosa debba arrivare al primo sguardo.',
-    'Nell’e-commerce ho imparato a guardare un prodotto con gli occhi di chi lo compra e a scegliere quali dettagli mettere in risalto.',
-    'Oggi studio marketing, comunicazione e internazionalizzazione delle imprese presso ITS NewtechSi Academy. Voglio unire la cura per le immagini alla capacità di capire a chi sto parlando.',
+    'Dietro ogni mio progetto c’è una domanda. **Come posso raccontare questa idea nel modo più efficace?**',
+    'Sono **Dario Matteucci**, grafico pubblicitario, nato a Napoli. Mi occupo di identità visive, contenuti digitali, marketing e produzione video.',
+    'La grafica mi ha insegnato a **comunicare attraverso le immagini**, a dare forma alle idee e a scegliere gli elementi giusti per trasmettere un messaggio.',
+    '**Cinque anni di esperienza nell’e-commerce**, durante i quali ho curato anche la comunicazione visiva dei prodotti, mi hanno insegnato a guardare oltre l’immagine, a leggere i dati e a comprendere cosa influenza le scelte delle persone.',
+    'Oggi approfondisco il **marketing e l’internazionalizzazione delle imprese** presso ITS NewtechSi Academy, mentre continuo a sperimentare con l’intelligenza artificiale e le nuove tecnologie.',
+    'Mi piace osservare, fare domande, trovare collegamenti e sperimentare soluzioni. È così che lavoro ed è anche il motivo per cui continuo a imparare.',
   ],
+  /** chiusura in verde, nel carattere dei titoli */
+  motto: 'Osservo, analizzo, progetto.',
   /** firma discreta in calce al foglio */
   signature: 'Dario',
+};
+
+/** Fascicolo sulla scrivania (Fase 1.5): la voce dell'investigatore. Nessuna età, cronologia o progetto. */
+export const dossier = {
+  caseNo: '004',
+  left: { caseLabel: 'CASO N. 004', stamp: 'TOP SECRET', note: 'Napoli, centro storico' },
+  title: 'DOSSIER PERSONALE — 004',
+  fields: [
+    ['Nome', 'Dario'], ['Cognome', 'Matteucci'], ['Alias', 'dariom4tt'], ['Luogo di nascita', 'Napoli'],
+    ['Ultimo avvistamento', 'Napoli, centro storico'], ['Capelli', 'Neri'], ['Occhi', 'Castani'],
+  ] as [string, string][],
+  marks: { title: 'SEGNI PARTICOLARI', text: 'Indossa spesso occhiali da sole, anche quando non ce n’è davvero bisogno.' },
+  skills: { title: 'COMPETENZE RILEVATE', items: ['Pensiero creativo', 'Problem solving', 'Capacità di analisi', 'Curiosità', 'Attenzione ai dettagli'] },
+  notes: { title: 'NOTE DELL’INVESTIGATORE', text: 'Il soggetto sembra essere responsabile della creazione di diverse identità visive. Mostra una particolare predisposizione a individuare collegamenti tra elementi apparentemente distanti.' },
+  quote: { title: 'CITAZIONE PREFERITA', text: '«La creatività è il modo più intelligente per risolvere un problema.»' },
+  /** foto al bar, sovrapposta al ritratto (bianco e nero) */
+  bar: { src: '/img/dario-bar.webp', w: 1536, h: 1024 },
 };
 
 /**

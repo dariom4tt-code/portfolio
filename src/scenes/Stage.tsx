@@ -275,7 +275,7 @@ export function Stage({ children }: { children: ReactNode }) {
           {children}
           {stage.segs.slice(1).map((s) => (
             <div className="wipe" key={s.id} aria-hidden="true">
-              <span className="wipe__label"><b>{String(s.index + 1).padStart(2, '0')}</b> {s.label}</span>
+              <span className="wipe__label"><b>{String(s.index).padStart(2, '0')}</b> {s.label}</span>
             </div>
           ))}
           <p className="ff" id="ff-osd" aria-hidden="true" />
@@ -292,7 +292,7 @@ export function Rail() {
       <ol>
         {SCENES.map((s, i) => (
           <li key={s.id} style={{ ['--i' as string]: i }}>
-            <a href={`#${s.id}`} data-navlink><span className="sr">{s.label}</span><i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i></a>
+            <a href={`#${s.id}`} data-navlink><span className="sr">{s.label}</span><i aria-hidden="true">{String(i).padStart(2, '0')}</i></a>
           </li>
         ))}
       </ol>

@@ -12,7 +12,9 @@
 .hero__dots::after{content:"";position:absolute;inset:0;background:var(--dots-ink);background-size:12px 12px;opacity:.05;
   -webkit-mask:linear-gradient(90deg,transparent 30%,#000);mask:linear-gradient(90deg,transparent 30%,#000)}
 
-.hero__copy{position:absolute;left:var(--pad);top:calc(var(--head) + 7svh);max-width:min(60vw,820px);z-index:2}
+.hero__copy{position:absolute;left:var(--pad);top:calc(var(--head) + 7svh);z-index:2;
+  /* larghezza utile: fino a poco prima della custodia (anche nelle finestre desktop intermedie) */
+  max-width:min(820px,calc(100vw - var(--pad) * 2 - 12vw - var(--w)))}
 /* velo morbido dietro alle parole: il retino della parete scende a circa un quinto dietro al testo e torna pieno
    verso la custodia; sparisce con il testo quando si scorre (niente rettangoli: i bordi vanno a zero) */
 .hero__copy::before{content:"";position:absolute;z-index:-1;inset:-16svh -7vw -14svh calc(var(--pad) * -1);pointer-events:none;
@@ -20,8 +22,12 @@
 .hero__name{font-size:clamp(64px,min(11.4vw,19svh),220px);line-height:.84;margin:14px 0 18px;
   text-shadow:0 0 28px rgba(167,232,161,.18)}
 .hero__name span{display:block}
-.hero__role{font:700 clamp(26px,min(3.4vw,5.4svh),54px)/.98 var(--fh);text-transform:uppercase;color:var(--accent);max-width:16ch}
-.hero__line{color:#C9D2CE;font-size:clamp(15px,1.2vw,18px);max-width:44ch;margin:16px 0 26px}
+.hero__role{font:700 clamp(26px,min(3.4vw,5.4svh),54px)/.98 var(--fh);text-transform:uppercase;color:var(--accent)}
+/* due righe: "Marketing Digitale" non si spezza (il corpo è già calcolato perché entri nella larghezza utile) */
+.hero__role span{display:block;white-space:nowrap}
+.hero__line{color:#E4EAE7;font-size:clamp(16px,1.3vw,20px);line-height:1.5;max-width:42ch;margin:16px 0 26px;
+  text-shadow:0 1px 12px rgba(10,13,14,.9)}
+.hero__line strong{color:var(--ink);font-weight:600}
 .hero__cta{display:flex;flex-wrap:wrap;gap:12px}
 
 .hero__rig{position:absolute;width:var(--w);height:var(--h);right:calc(var(--pad) + 6vw);top:calc(50% - var(--h) / 2 + 3svh);
@@ -62,8 +68,8 @@
   .hero__pin{--w:clamp(96px, calc((100svh - 560px) * .71), 40vw)}
   .hero__copy{top:calc(var(--head) + 2svh);right:var(--pad);max-width:none}
   .hero__name{font-size:clamp(min(54px,18vw),17vw,92px);margin:10px 0 12px}
-  .hero__role{font-size:clamp(24px,7vw,34px)}
-  .hero__line{font-size:15px;margin:10px 0 18px;max-width:34ch}
+  .hero__role{font-size:clamp(22px,7.6vw,34px)}
+  .hero__line{font-size:16px;margin:10px 0 18px;max-width:36ch}
   .hero__cta .btn{font-size:17px;padding:10px 16px}
   .hero__rig{right:var(--pad);top:auto;bottom:calc(66px + env(safe-area-inset-bottom));perspective:900px}
   .hero__dots{background:radial-gradient(ellipse 60% 30% at 80% 80%,rgba(191,216,230,.10),transparent 70%)}
