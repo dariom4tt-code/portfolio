@@ -9,6 +9,8 @@ html[data-scene] .scene:first-child:not(.is-active){opacity:0;pointer-events:non
 .scene__inner{position:absolute;inset:0;transform-origin:50% 40%;will-change:transform,opacity}
 /* il contenuto che scorre dentro la scena sfuma sotto l'intestazione invece di sovrapporsi al logo */
 .scene:not(.scene--top):not(.scene--video) .scene__inner{-webkit-mask-image:linear-gradient(transparent calc(var(--head) - 14px),#000 calc(var(--head) + 18px));mask-image:linear-gradient(transparent calc(var(--head) - 14px),#000 calc(var(--head) + 18px))}
+/* il curriculum si legge scorrendo: il testo è già spento quando arriva all'intestazione (a riposo resta pieno) */
+.scene.scene--cv:not(.scene--top):not(.scene--video) .scene__inner{-webkit-mask-image:linear-gradient(transparent calc(var(--head) - 4px),#000 calc(var(--head) + 3svh - 4px));mask-image:linear-gradient(transparent calc(var(--head) - 4px),#000 calc(var(--head) + 3svh - 4px))}
 .scene__content{position:relative;min-height:100%;padding:calc(var(--head) + 3svh) var(--pad) 5svh;will-change:transform}
 .scene__content--flush{height:100%;padding:0}
 [data-scene-title]:focus{outline:none}
