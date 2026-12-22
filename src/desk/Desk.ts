@@ -251,7 +251,12 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0, sy: 0 };
   let tvOn = false, ledOn = false;
-  const tvEl = () => document.querySelector<HTMLElement>('.tvscreen');
+  /** elemento della pagina usato a ogni fotogramma: si cerca una volta e di nuovo solo se è stato rimontato */
+  const live = (sel: string) => {
+    let el: HTMLElement | null = null;
+    return () => (el?.isConnected ? el : (el = document.querySelector<HTMLElement>(sel)));
+  };
+  const tvEl = live('.tvscreen');
 
   const onPointer = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -477,7 +482,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     }
     return true;
   };
-  const capEl = () => document.querySelector<HTMLElement>('.cvcap');
+  const capEl = live('.cvcap');
   /* didascalia sotto il monitor: si appoggia al bordo inferiore del monitor sullo schermo */
   const mBottom = [new THREE.Vector3(-21, 3, 12), new THREE.Vector3(21, 3, 12)];
   const mLeft = [new THREE.Vector3(-21, 34, 12), new THREE.Vector3(-21, 8, 12)];
@@ -591,7 +596,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return true;
   };
   /* ---- zone cliccabili della bacheca: il livello HTML si appoggia sul rettangolo della bacheca ---- */
-  const hitEl = () => document.querySelector<HTMLElement>('.boardhit');
+  const hitEl = live('.boardhit');
   const bc = [new THREE.Vector3(-W.board.size[0] / 2, W.board.size[1] / 2, 0), new THREE.Vector3(W.board.size[0] / 2, -W.board.size[1] / 2, 0)];
   const placeBoard = (visible: boolean) => {
     const el = hitEl();
@@ -608,7 +613,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   /* ---- quaderno aperto sullo schermo (desktop): la zona cliccabile che apre il lettore ---- */
-  const nbEl = () => document.querySelector<HTMLElement>('.nbhit');
+  const nbEl = live('.nbhit');
   const nbC = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const placeNb = (visible: boolean, open: number) => {
     const el = nbEl();
@@ -821,6 +826,16 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     removeEventListener('desk:dvd', onDvd);
     removeEventListener('desk:nbgo', onNbGo);
     removeEventListener('desk:tvzoom', onTvZoom);
+    // memoria della GPU: geometrie, materiali e texture della scena, poi il renderer (ombre comprese)
+    W.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mats = (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) as THREE.Material[];
+      mats.forEach((mat) => {
+        Object.values(mat).forEach((v) => { if ((v as THREE.Texture | null)?.isTexture) (v as THREE.Texture).dispose(); });
+        mat.dispose();
+      });
+    });
     renderer.dispose();
   };
 }

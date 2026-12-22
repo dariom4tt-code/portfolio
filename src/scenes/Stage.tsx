@@ -226,13 +226,16 @@ export function Stage({ children }: { children: ReactNode }) {
     };
     let w0 = innerWidth, h0 = innerHeight, settleT = 0;
     const done = () => { clearTimeout(settleT); settled(); track(); };
+    const hold = () => {
+      if (!pos) return;
+      settle.busy = true;
+      clearTimeout(settleT); settleT = window.setTimeout(done, 1500); // in ogni caso, anche senza rimisura
+    };
     const onResize = () => {
       // (la barra degli indirizzi del telefono cambia solo un po' l'altezza: non conta)
       if (innerWidth === w0 && Math.abs(innerHeight - h0) < 150) return;
       w0 = innerWidth; h0 = innerHeight;
-      if (!pos) return;
-      settle.busy = true;
-      clearTimeout(settleT); settleT = window.setTimeout(done, 1500); // in ogni caso, anche senza rimisura
+      hold();
     };
     const keep = () => {
       const r = anchor && stage.flow ? resolve(anchor) : null;
@@ -245,6 +248,8 @@ export function Stage({ children }: { children: ReactNode }) {
     track();
     addEventListener('scroll', track, { passive: true });
     addEventListener('resize', onResize);
+    // cambio di versione delle scene senza cambio di dimensione (3D perso o ripristinato): stessa regola
+    addEventListener('stage:hold', hold);
     ScrollTrigger.addEventListener('refresh', keep);
     addEventListener('wheel', release, { passive: true });
     addEventListener('touchmove', release, { passive: true });
@@ -252,7 +257,7 @@ export function Stage({ children }: { children: ReactNode }) {
     const t = window.setTimeout(release, 10000);
     return () => {
       off(); offNb(); clearTimeout(t); clearTimeout(settleT);
-      removeEventListener('scroll', track); removeEventListener('resize', onResize);
+      removeEventListener('scroll', track); removeEventListener('resize', onResize); removeEventListener('stage:hold', hold);
       ScrollTrigger.removeEventListener('refresh', keep);
       removeEventListener('wheel', release); removeEventListener('touchmove', release); removeEventListener('hashchange', release);
     };
