@@ -1,6 +1,7 @@
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Profile } from './components/sections/Profile';
+import { Darioflix } from './components/sections/Darioflix';
 import { Notebook } from './components/sections/Notebook';
 import { VideoSection } from './components/sections/VideoSection';
 import { Projects } from './components/sections/Projects';
@@ -17,6 +18,7 @@ export default function App() {
         <Stage>
           <Hero />
           <Profile />
+          <Darioflix />
           <Notebook />
           <VideoSection />
           <Projects />

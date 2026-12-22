@@ -59,7 +59,7 @@ export function Notebook() {
   if (has3d && flow) return <NotebookFlowScene />;
   return (
     <Scene id="quaderno" label="Quaderno" className="nbk">
-      <div><SectionHead n="02" label="Lavori grafici" title="Il quaderno" sub="Identità visive e social per clienti" /></div>
+      <div><SectionHead n="03" label="Lavori grafici" title="Il quaderno" sub="Identità visive e social per clienti" /></div>
       {has3d ? <Notebook3d /> : <NotebookFlat />}
     </Scene>
   );
@@ -149,7 +149,7 @@ function NotebookFlowScene() {
   );
   return (
     <Scene id="quaderno" label="Quaderno" className="nbk" win={win}>
-      <div><SectionHead n="02" label="Lavori grafici" title="Il quaderno" /></div>
+      <div><SectionHead n="03" label="Lavori grafici" title="Il quaderno" /></div>
       {notebook.map((w, k) => (
         <div className={`nbk__work${k === page ? ' is-cur' : ''}`} key={w.id} ref={(el) => { blocks.current[k] = el; }} data-enter={k === 0 ? '' : undefined}>
           <p className="label"><span className="acc">{String(k + 1).padStart(2, '0')} / {String(notebook.length).padStart(2, '0')}</span></p>

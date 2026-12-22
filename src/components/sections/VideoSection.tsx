@@ -94,7 +94,7 @@ function VideoCopy({ playing, tried, onWatch, onStop, status }: { playing: boole
   const v = videos[0];
   return (
     <div className="vid__copy">
-      <SectionHead n="03" label="Video · VHS 01" title={v.title} sub={v.subtitle} />
+      <SectionHead n="04" label="Video · VHS 01" title={v.title} sub={v.subtitle} />
       {v.role && <p className="label acc vid__credit" data-enter>{v.role}</p>}
       <p className="vid__text" data-enter>{v.text}</p>
       <p className="vid__actions" data-enter>

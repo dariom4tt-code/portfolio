@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { projects, projectOrder, projectById, type Project } from '../../data/site';
+import { projects, projectOrder, projectById, dfIds, type Project } from '../../data/site';
 import { gsap, MQ, prefersReduced } from '../../lib/gsap';
 import { Scene } from '../../scenes/Scene';
 import { seg, stage, SCENES, GAP, projectAt, projectY } from '../../scenes/layout';
@@ -108,7 +108,8 @@ export function Projects() {
     if (id) {
       const a = document.activeElement as HTMLElement | null;
       opener.current = a && a !== document.body && !dlg.current?.contains(a) ? a : null;
-      setSel(id);
+      // (i progetti in evidenza sono in Darioflix, non sullo scaffale: la scelta dello scaffale resta com'è)
+      if (order.some((x) => x.id === id)) setSel(id);
       setOpen(id);
     } else setOpen(null);
   }), []);
@@ -135,7 +136,7 @@ export function Projects() {
     setOpen(null);
   };
   const close = () => {
-    if (location.hash === `#${open}`) history.replaceState(null, '', '#progetti');
+    if (location.hash === `#${open}`) history.replaceState(null, '', open && dfIds.has(open) ? '#darioflix' : '#progetti');
     setOpen(null);
   };
 
@@ -143,7 +144,7 @@ export function Projects() {
 
   return (
     <Scene id="progetti" label="Progetti" className="shelf" ref={root}>
-      <SectionHead n="04" label="Progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
+      <SectionHead n="05" label="Progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
 
       <div className="shelf__grid">
         {/* una riga per progetto: nome e competenza; un clic o Invio apre il caso (il DVD scelto resta nella stanza) */}

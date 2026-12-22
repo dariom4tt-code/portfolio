@@ -1,6 +1,6 @@
 import { gsap, prefersReduced, MQ } from '../lib/gsap';
-import { projects, projectOrder } from '../data/site';
-import { seg, stage, sceneAt, GAP, projectY } from './layout';
+import { projects, projectOrder, darioflix, dfIds } from '../data/site';
+import { seg, stage, sceneAt, GAP, projectY, dfAt, dfTarget } from './layout';
 
 /*
  * Navigazione tra le scene: menu, anchor, Indietro/Avanti e link diretti passano tutti da qui.
@@ -13,7 +13,8 @@ type Listener = (id: string | null) => void;
 const listeners = new Set<Listener>();
 /** lo scaffale ascolta qui quale progetto aprire (null = chiudere il pannello) */
 export function onProjectRequest(fn: Listener) { listeners.add(fn); return () => { listeners.delete(fn); }; }
-const requestProject = (id: string | null) => listeners.forEach((fn) => fn(id));
+/** solo i progetti con una scheda aprono il pannello (Reflecto, in Darioflix, non ne ha) */
+const requestProject = (id: string | null) => { if (id === null || isProject(id)) listeners.forEach((fn) => fn(id)); };
 
 /*
  * Finestre sopra la pagina (lettore del quaderno, video, bacheca): ognuna aggiunge una voce alla cronologia,
@@ -45,6 +46,8 @@ const osd = () => document.getElementById('ff-osd');
 export function resolve(hash: string): { scene: string; project: string | null } | null {
   const id = decodeURIComponent(hash.replace(/^#/, ''));
   if (!id || id === 'top') return { scene: 'top', project: null };
+  // progetti in evidenza: la pagina va al progetto in Darioflix e, se ha una scheda, si apre l'approfondimento
+  if (dfIds.has(id)) return { scene: 'darioflix', project: id };
   if (isProject(id)) return { scene: 'progetti', project: id };
   if (seg(id)) return { scene: id, project: null };
   if (id === 'strumenti') return { scene: 'cv', project: null };
@@ -53,12 +56,17 @@ export function resolve(hash: string): { scene: string; project: string | null }
 
 /** dove arriva la pagina per una destinazione: inizio della scena; sul telefono il progetto scelto sta sulla
  *  linea di lettura sotto il DVD (la riga attiva segue lo scroll) */
-export function targetOf(r: { scene: string; project: string | null }) {
+export function targetOf(r: { scene: string; project: string | null }, stay = false) {
   const start = seg(r.scene).start + 1;
   // desktop, salto diretto al curriculum (menu, link del PDF): il testo del CV subito leggibile; la sequenza al prompt
   // del monitor si legge arrivandoci con lo scroll
   if (r.scene === 'cv' && !stage.flow) return Math.max(start, seg('cv').marks?.read0 ?? start);
   if (!r.project) return start;
+  if (r.scene === 'darioflix') {
+    // stay: già sul progetto (per esempio "Approfondisci il caso"), la pagina non si sposta
+    const n = darioflix.items.findIndex((x) => x.id === r.project) + 1, now = dfAt(scrollY);
+    return stay && now.phase === 'item' && now.n === n && now.f < 1 ? Math.round(scrollY) : dfTarget(n);
+  }
   if (!stage.flow) {
     // desktop: la posizione in cui il progetto è in primo piano nella lista (stessa riga, stesso DVD)
     const k = projectOrder.findIndex((p) => p.id === r.project);
@@ -97,7 +105,7 @@ export function navigate(hash: string, opts: { instant?: boolean; push?: boolean
     return true;
   }
 
-  const target = targetOf(r);
+  const target = targetOf(r, true);
   travel?.kill();
   const from = sceneAt(scrollY);
   const to = seg(r.scene).index;

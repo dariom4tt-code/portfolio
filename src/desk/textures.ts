@@ -847,8 +847,11 @@ export class TvScreen {
     });
     void loadFonts();
   }
-  /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro; card: segnale interrotto */
-  draw(on: number, stat: number, playing: boolean, t: number, card = false) {
+  /**
+   * on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro; card: segnale interrotto;
+   * plain: solo accensione e disturbo, senza il fotogramma del video né le scritte (Darioflix: il resto è sul vetro in HTML)
+   */
+  draw(on: number, stat: number, playing: boolean, t: number, card = false, plain = false) {
     const { g } = this, W = 512, H = 384;
     g.fillStyle = '#050708'; g.fillRect(0, 0, W, H);
     if (playing) return;
@@ -858,7 +861,7 @@ export class TvScreen {
       const h = Math.max(2, H * open);
       g.save(); g.beginPath(); g.rect(0, (H - h) / 2, W, h); g.clip();
       if (card) this.card(t);
-      else if (this.poster && on > 0.5) {
+      else if (this.poster && on > 0.5 && !plain) {
         g.globalAlpha = Math.min(1, (on - 0.5) * 3);
         // 16:9 a larghezza piena, centrato nel 4:3: il 12,5 % sopra e sotto resta nero
         g.drawImage(this.poster, 0, 0);
@@ -886,7 +889,7 @@ export class TvScreen {
       const vg = g.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.66);
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)');
       g.fillStyle = vg; g.fillRect(0, 0, W, H);
-      if (on > 0.9 && !card && stat < 0.9) {
+      if (on > 0.9 && !card && stat < 0.9 && !plain) {
         g.font = `500 18px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 6;
         g.fillText('CH 03 · VHS', 22, 36);
         if (Math.floor(t * 1.4) % 2 === 0) g.fillText('▶ PLAY', W - 110, 36);
