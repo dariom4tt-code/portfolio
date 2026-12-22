@@ -100,7 +100,8 @@ export interface World {
     depth: number; glow: THREE.PointLight;
     shards: Debris; sparks: { points: THREE.Points; base: Float32Array; vel: Float32Array; start: Float32Array; mat: THREE.PointsMaterial };
   };
-  board: { group: THREE.Group; surface: THREE.Mesh; spot: THREE.SpotLight; size: [number, number] };
+  /** load(): carica l'illustrazione della bacheca (una volta); ready: è sulla bacheca (si ridisegna la scena) */
+  board: { group: THREE.Group; surface: THREE.Mesh; spot: THREE.SpotLight; size: [number, number]; load: () => Promise<void>; ready: Promise<void> };
   anchors: Record<string, THREE.Vector3>;
   /** il legno della scrivania è pronto (si ridisegna la scena) */
   woodReady: Promise<void>;
@@ -661,10 +662,22 @@ export function buildWorld(mobile: boolean): World {
   const [BW, BH] = B.BOARD.size;
   const back = shadow(new THREE.Mesh(new THREE.BoxGeometry(BW - 1, BH - 1, 2.4), std('#16110d', 0.8)));
   back.position.z = -1.3;
-  const surfMat = new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 0.9 });
+  // segnaposto color sughero già come texture: quando arriva l'illustrazione il materiale non si ricompila
+  const surfMat = new THREE.MeshStandardMaterial({ map: tex(T.solid('#3a2a1e')), roughness: 0.9 });
   const surface = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), surfMat);
   board.add(back, surface);
-  void T.boardTexture().then((c) => { surfMat.map = tex(c); surfMat.color.set('#ffffff'); surfMat.needsUpdate = true; });
+  // l'illustrazione (l'immagine più pesante) non compete con la prima schermata: si carica a browser libero,
+  // o prima se la camera si avvicina al finale (Desk chiama load)
+  let boardLoad: Promise<void> | null = null, boardDone = () => {};
+  const boardReady = new Promise<void>((res) => { boardDone = res; });
+  const loadBoard = () => boardLoad ??= T.boardTexture().then((c) => {
+    const old = surfMat.map;
+    surfMat.map = tex(c); surfMat.needsUpdate = true;
+    old?.dispose();
+    boardDone();
+  });
+  if ('requestIdleCallback' in window) requestIdleCallback(() => void loadBoard(), { timeout: 4000 });
+  else setTimeout(() => void loadBoard(), 2500);
   // faretto da indagine: si accende nel finale
   const boardSpot = new THREE.SpotLight('#E8F4EC', 0, 260, 0.62, 0.55, 1.2);
   boardSpot.position.set(0, 38, 42);
@@ -692,7 +705,7 @@ export function buildWorld(mobile: boolean): World {
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea, pile,
     wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
-    board: { group: board, surface, spot: boardSpot, size: [BW, BH] },
+    board: { group: board, surface, spot: boardSpot, size: [BW, BH], load: loadBoard, ready: boardReady },
     anchors,
     woodReady,
   };

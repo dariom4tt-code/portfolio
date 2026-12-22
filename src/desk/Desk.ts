@@ -789,6 +789,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
+    // l'illustrazione della bacheca, se non è ancora arrivata: dal CV in poi serve
+    if (!boardAsked && w.b >= ik - 1) { boardAsked = true; void W.board.load(); }
     // custodie: fuori dalla pila solo nella scena dei progetti (escono a camera arrivata, rientrano prima di partire)
     const ipj = ids.indexOf('progetti');
     const dvdShow = w.a === ipj && w.b === ipj ? 1 : w.b === ipj ? smooth(range(w.t, 0.55, 1)) : w.a === ipj ? 1 - smooth(range(w.t, 0, 0.45)) : 0;
@@ -811,6 +813,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   // i caratteri caricati cambiano l'altezza del titolo: si rimisura lo spazio del quaderno
   void document.fonts?.ready.then(() => { nbKey = ''; dirty = true; });
   void W.woodReady.then(() => { dirty = true; });
+  let boardAsked = false;
+  void W.board.ready.then(() => { dirty = true; });
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('desk:dvd', onDvd);
   addEventListener('desk:nbgo', onNbGo);
