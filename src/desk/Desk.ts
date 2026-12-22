@@ -81,8 +81,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // tone mapping neutro (Khronos PBR Neutral): toni morbidi senza spostare tinte e saturazione di loghi, foto e copertine
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -322,6 +323,8 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     poses: (k: number, t: number) => poseAll(k, t).map((p) => [p.pos.x, p.pos.y, p.pos.z, p.quat.x, p.quat.y, p.quat.z, p.quat.w]),
     live: () => W.dvds.map((d) => [d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.mesh.quaternion.x, d.mesh.quaternion.y, d.mesh.quaternion.z, d.mesh.quaternion.w]),
     prog: () => prog.map((p) => p.t),
+    setLight: (i: number, v: number) => { let k = 0; W.scene.traverse((l) => { if ((l as THREE.Light).isLight && k++ === i) (l as THREE.Light).intensity = v; }); dirty = true; },
+    lights: () => { const o: unknown[] = []; W.scene.traverse((l) => { if ((l as THREE.Light).isLight) o.push([l.type, (l as THREE.Light).color.getHexString(), +(l as THREE.Light).intensity.toFixed(2), l.getWorldPosition(new THREE.Vector3()).toArray().map(Math.round)]); }); return o; },
     cam: () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, view: camera.view, zoom: camera.zoom }),
     /** angoli della custodia k sullo schermo (pixel CSS) */
     screen: (k: number) => {
@@ -451,7 +454,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     W.monitor.painter.compact = stage.flow;
     W.monitor.painter.draw(st);
     W.monitor.screenTex.needsUpdate = true;
-    W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 4 : 0);
+    W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 3 : 0);
     // didascalia della categoria sotto il monitor (HTML), solo con i programmi sullo schermo
     const cap = capEl();
     if (cap) {
@@ -764,6 +767,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   addEventListener('resize', resize);
   // i caratteri caricati cambiano l'altezza del titolo: si rimisura lo spazio del quaderno
   void document.fonts?.ready.then(() => { nbKey = ''; dirty = true; });
+  void W.woodReady.then(() => { dirty = true; });
   addEventListener('pointermove', onPointer, { passive: true });
   addEventListener('desk:dvd', onDvd);
   addEventListener('desk:nbgo', onNbGo);

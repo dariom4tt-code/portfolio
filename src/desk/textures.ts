@@ -594,19 +594,100 @@ const smooth01 = (v: number) => { const t = Math.min(1, Math.max(0, v)); return 
 
 /* ------------------------------------------------------------------ superfici */
 
-export function deskTexture() {
-  const W = 1024, H = 512;
-  const [c, g] = canvas(W, H);
-  g.fillStyle = '#1A2023'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 260; i++) {
-    const y = Math.random() * H;
-    g.strokeStyle = `rgba(${Math.random() > 0.5 ? '255,255,255' : '0,0,0'},${0.015 + Math.random() * 0.03})`;
-    g.lineWidth = 1 + Math.random() * 3;
-    g.beginPath(); g.moveTo(0, y);
-    for (let x = 0; x <= W; x += 64) g.lineTo(x, y + Math.sin(x * 0.01 + i) * 3);
-    g.stroke();
+/* ------------------------------------------------------------------ legno scuro della scrivania */
+
+/** generatore pseudo-casuale con seme: la venatura è la stessa a ogni visita */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/** rumore a griglia (gw × gh celle, interpolazione morbida) in u, v ∈ [0, 1] */
+function gridNoise(rnd: () => number, gw: number, gh: number) {
+  const v = new Float32Array((gw + 1) * (gh + 1)).map(() => rnd() * 2 - 1);
+  return (u: number, w: number) => {
+    const x = u * gw, y = w * gh, i = Math.min(gw - 1, x | 0), j = Math.min(gh - 1, y | 0);
+    let fx = x - i, fy = y - j;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const k = j * (gw + 1) + i, a = v[k], b = v[k + 1], c = v[k + gw + 1], d = v[k + gw + 2];
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+}
+
+/**
+ * Piano in legno scuro, tre tavole lungo la larghezza: venatura naturale (anelli deformati, fibre, nodi appena
+ * accennati), leggere differenze tra le tavole, graffi e una zona appena lucidata dall'uso, quasi impercettibili.
+ * Tre mappe dallo stesso disegno: colore (sRGB), rilievo (venatura e giunte appena incise), ruvidità (canale verde).
+ */
+export async function woodMaps(W: number, H: number, budget = 10) {
+  const rnd = seeded(1987);
+  const [color, gc] = canvas(W, H), [bump, gb] = canvas(W, H), [rough, gr] = canvas(W, H);
+  const C0 = [33, 27, 24], C1 = [16, 13, 12], C2 = [47, 39, 34];
+  const warpA = gridNoise(rnd, 6, 5), warpB = gridNoise(rnd, 24, 14), ringN = gridNoise(rnd, 10, 8), ringW = gridNoise(rnd, 40, 40);
+  const toneN = gridNoise(rnd, 5, 4), fiberN = gridNoise(rnd, 70, 6), knotN = gridNoise(rnd, 3, 3);
+  const boards = 3, bh = H / boards;
+  const bTone = Array.from({ length: boards }, () => (rnd() - 0.5) * 0.14);
+  const bOff = Array.from({ length: boards }, () => rnd() * 500);
+  const rows = new Float32Array(H * 4).map(() => rnd());
+  const cd = gc.createImageData(W, H), bd = gb.createImageData(W, H), rd = gr.createImageData(W, H);
+  const ring = H / 70;
+  // a fette di pochi millisecondi: la pagina resta reattiva mentre il legno si disegna
+  let t0 = performance.now();
+  for (let y = 0; y < H; y++) {
+    if (performance.now() - t0 > budget) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
+    const b = Math.min(boards - 1, (y / bh) | 0), yb = y - b * bh, vv = y / H;
+    const seam = Math.min(yb, bh - yb);
+    for (let x = 0; x < W; x++) {
+      const u = x / W;
+      // anelli: righe quasi parallele alla lunghezza, piegate dal rumore; un nodo morbido ogni tanto
+      const knot = Math.max(0, knotN(u, vv) - 0.55) * 4;
+      const w = warpA(u, vv) * H * 0.05 + warpB(u, vv) * H * 0.008 + knot * H * 0.011;
+      const v = (yb + w + bOff[b]) / (ring * (1 + 0.35 * ringN(u, vv)));
+      const f = v - Math.floor(v);
+      // anello tardivo: più o meno marcato lungo la tavola, così le righe non sembrano curve di livello
+      const late = f > 0.7 ? Math.sin(((f - 0.7) / 0.3) * Math.PI) * (0.55 + 0.45 * ringW(u * 3 % 1, (Math.floor(v) * 0.137) % 1)) : 0;
+      // fibre: righe sottili che seguono la venatura, più marcate a tratti
+      const fr = rows[((y + w * 0.6) | 0) & (H * 4 - 1)] ?? 0.5;
+      const fiber = (fr - 0.5) * (0.6 + 0.4 * fiberN(u, vv));
+      const tone = 1 + bTone[b] + toneN(u, vv) * 0.1;
+      const dark = 0.42 * late + 0.3 * fiber;
+      const i = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const base = C0[c] + (dark < 0 ? (C2[c] - C0[c]) * -dark * 1.6 : (C1[c] - C0[c]) * dark);
+        cd.data[i + c] = base * tone * (seam < 1.5 ? 0.55 : 1);
+      }
+      cd.data[i + 3] = 255;
+      const h = 150 - 55 * late - 18 * fiber - (seam < 2 ? 90 : 0);
+      bd.data[i] = bd.data[i + 1] = bd.data[i + 2] = h; bd.data[i + 3] = 255;
+      // ruvidità: i pori della venatura un poco più opachi
+      const r = 165 + 30 * late + 10 * fiber;
+      rd.data[i] = 0; rd.data[i + 1] = r; rd.data[i + 2] = 0; rd.data[i + 3] = 255;
+    }
   }
-  grain(g, W, H, 0.035);
+  gc.putImageData(cd, 0, 0); gb.putImageData(bd, 0, 0); gr.putImageData(rd, 0, 0);
+  // usura: davanti al centro, dove si appoggiano le braccia, il legno è appena più lucido
+  const wear = (g: CanvasRenderingContext2D, col: string) => {
+    const gr2 = g.createRadialGradient(W * 0.5, H * 0.82, 10, W * 0.5, H * 0.82, W * 0.32);
+    gr2.addColorStop(0, col); gr2.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr2; g.fillRect(0, 0, W, H);
+  };
+  wear(gc, 'rgba(90,72,58,.07)');
+  gr.globalCompositeOperation = 'multiply'; wear(gr, 'rgba(255,200,255,.6)'); gr.globalCompositeOperation = 'source-over';
+  // graffi sottili, quasi invisibili
+  for (let n = 0; n < 34; n++) {
+    const x = rnd() * W, y = rnd() * H, a = (rnd() - 0.5) * 0.7, l = 20 + rnd() * W * 0.06;
+    const line = (g: CanvasRenderingContext2D, col: string, lw: number) => {
+      g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    };
+    line(gc, `rgba(120,100,84,${0.05 + rnd() * 0.06})`, 0.8);
+    line(gb, 'rgba(0,0,0,.35)', 1);
+  }
+  return { color, bump, rough };
+}
+
+/** tela 1 × 1 di un colore: segnaposto delle mappe finché il legno non è pronto */
+export function solid(color: string) {
+  const [c, g] = canvas(1, 1);
+  g.fillStyle = color; g.fillRect(0, 0, 1, 1);
   return c;
 }
 

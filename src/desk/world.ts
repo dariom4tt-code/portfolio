@@ -90,6 +90,8 @@ export interface World {
   };
   board: { group: THREE.Group; surface: THREE.Mesh; spot: THREE.SpotLight; size: [number, number] };
   anchors: Record<string, THREE.Vector3>;
+  /** il legno della scrivania è pronto (si ridisegna la scena) */
+  woodReady: Promise<void>;
 }
 
 export function buildWorld(mobile: boolean): World {
@@ -97,20 +99,32 @@ export function buildWorld(mobile: boolean): World {
   scene.background = new THREE.Color('#0A0D0E');
   scene.fog = new THREE.Fog('#0A0D0E', 190, 520);
 
-  /* ---- luce fredda ---- */
-  scene.add(new THREE.HemisphereLight('#BFD8E6', '#0A0D0E', 0.55));
-  scene.add(new THREE.AmbientLight('#7d8f9c', 0.25));
-  const key = new THREE.DirectionalLight('#E4F1FA', 2.1);
+  /*
+   * ---- luci: stanza di un investigatore, di notte ----
+   * principale morbida e appena calda (una lampada fuori campo), ambiente freddo e debolissimo, un filo di luce verde
+   * da dietro che stacca gli oggetti dal fondo; i riflessi verdi veri vengono dagli schermi quando si accendono.
+   */
+  scene.add(new THREE.HemisphereLight('#A9C2D6', '#0A0D0E', 0.42));
+  scene.add(new THREE.AmbientLight('#6d808e', 0.16));
+  const key = new THREE.DirectionalLight('#FFF1E4', 2.2);
   key.position.set(-70, 150, 110);
   key.castShadow = true;
   key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -130, right: 130, top: 90, bottom: -90, near: 10, far: 420 });
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.4;
+  // ombre morbide (desktop); sul telefono il filtro semplice
+  key.shadow.radius = mobile ? 1 : 3;
   scene.add(key);
-  const rim = new THREE.DirectionalLight('#A7E8A1', 0.55);
-  rim.position.set(90, 60, -120);
+  // orizzontale: illumina fianchi e retro degli oggetti ma non il piano (niente riflesso verde radente sul legno)
+  const rim = new THREE.DirectionalLight('#A7E8A1', 0.4);
+  rim.position.set(90, 0, -130);
   scene.add(rim);
+  // pozza di luce calda sul centro della scrivania: gli oggetti importanti sono più illuminati dei bordi
+  const pool = new THREE.SpotLight('#FFE6CC', mobile ? 0.7 : 0.85, 0, 0.62, 1, 0);
+  pool.position.set(-10, 190, 70);
+  pool.target.position.set(4, 0, 6);
+  scene.add(pool, pool.target);
 
   /* ---- stanza e scrivania ---- */
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(520, 260), new THREE.MeshBasicMaterial({ map: tex(T.backdropTexture()), fog: true }));
@@ -120,8 +134,20 @@ export function buildWorld(mobile: boolean): World {
   floor.rotation.x = -Math.PI / 2; floor.position.y = -76; floor.receiveShadow = true;
   scene.add(floor);
 
-  const deskMat = new THREE.MeshStandardMaterial({ map: tex(T.deskTexture()), roughness: 0.72, metalness: 0.05 });
-  const desk = new THREE.Mesh(rbox(210, 4, 104, 1), deskMat);
+  // legno scuro: colore, rilievo e ruvidità dalla stessa venatura (telefono: metà risoluzione). Si disegna a fette dopo
+  // il primo fotogramma; intanto mappe da un pixel con gli stessi canali (lo shader non si ricompila allo scambio)
+  const deskMat = new THREE.MeshStandardMaterial({
+    map: tex(T.solid('#281f19')), bumpMap: tex(T.solid('#969696'), false), bumpScale: mobile ? 0.6 : 0.9,
+    roughnessMap: tex(T.solid('#00a500'), false), roughness: 1, metalness: 0,
+  });
+  const woodReady = new Promise<void>((res) => setTimeout(res, 120))
+    .then(() => (mobile ? T.woodMaps(1024, 512) : T.woodMaps(2048, 1024)))
+    .then((w) => {
+      const swap = (k: 'map' | 'bumpMap' | 'roughnessMap', c: HTMLCanvasElement, srgb: boolean) => { deskMat[k]?.dispose(); deskMat[k] = tex(c, srgb); };
+      swap('map', w.color, true); swap('bumpMap', w.bump, false); swap('roughnessMap', w.rough, false);
+    });
+  // spigoli appena smussati
+  const desk = new THREE.Mesh(new RoundedBoxGeometry(210, 4, 104, 4, 1.4), deskMat);
   desk.position.set(0, -2, 0);
   desk.receiveShadow = true;
   scene.add(desk);
@@ -387,6 +413,21 @@ export function buildWorld(mobile: boolean): World {
     return { id: p.id, mesh: g, contact };
   });
 
+  /* ---- ombre di contatto degli oggetti principali: il punto in cui toccano il piano resta più scuro ---- */
+  const ground = (w: number, d: number, x: number, z: number, ry: number, opacity: number) => {
+    const geo = new THREE.PlaneGeometry(w * 1.36 + 2, d * 1.36 + 2);
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, contactMat.clone());
+    (m.material as THREE.MeshBasicMaterial).opacity = opacity;
+    m.position.set(x, 0.02, z); m.rotation.y = ry; m.renderOrder = -1;
+    scene.add(m);
+  };
+  ground(44, 30, -62, -24, 0, 0.6); // videoregistratore (sotto la TV)
+  ground(26, 22, 58, -26, -0.22, 0.65); // base del monitor
+  ground(46, 16, 56, 0, -0.12, 0.5); // tastiera
+  ground(46, 31.4, -36, 30, 0.08, 0.42); // fascicolo
+  ground(22, 29.6, 26, 32, -0.1, 0.42); // quaderno chiuso
+
   /* ---- parete a retino davanti alla camera della prima schermata: copre tutta la vista ---- */
   const cols = mobile ? 40 : 64, rows = mobile ? 36 : 40;
   const W = 200, H = 130, bw = W / cols, bh = H / rows;
@@ -518,5 +559,6 @@ export function buildWorld(mobile: boolean): World {
     wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
     board: { group: board, surface, spot: boardSpot, size: [BW, BH] },
     anchors,
+    woodReady,
   };
 }
