@@ -88,8 +88,9 @@ export function Stage({ children }: { children: ReactNode }) {
           scrollTrigger: { start: () => stage.segs[i].end, end: () => stage.segs[i + 1].start, scrub: 0.4, invalidateOnRefresh: true },
         });
         // dalla prima schermata: muro e custodia sono già esplosi, restano i frammenti; la camera entra nel buco
-        if (i === 0) tl.to(A.querySelector('.scene__inner'), { opacity: 0, duration: 0.14, ease: 'power1.in' }, 0);
-        else tl.to(A.querySelector('.scene__inner'), { yPercent: -4, opacity: 0, duration: 0.4, ease: 'power1.in' }, 0);
+        // (autoAlpha: svanita, la scena che esce non resta cliccabile fino a metà transizione)
+        if (i === 0) tl.to(A.querySelector('.scene__inner'), { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, 0);
+        else tl.to(A.querySelector('.scene__inner'), { yPercent: -4, autoAlpha: 0, duration: 0.4, ease: 'power1.in' }, 0);
         tl
           .fromTo(wipe, { '--d': '0px' }, { '--d': '13px', duration: 0.5, ease: 'power2.in' }, 0)
           .fromTo(wipe.querySelector('.wipe__label'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.25 }, 0.2)
@@ -159,7 +160,8 @@ export function Stage({ children }: { children: ReactNode }) {
       // l'apertura sparisce mentre la camera entra nel buco del muro
       const hero = scenes()[0].querySelector('.scene__inner');
       gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { start: () => stage.segs[0].end, end: () => stage.segs[1].start, scrub: 0.4, invalidateOnRefresh: true } })
-        .to(hero, { autoAlpha: 0, duration: 0.14, ease: 'power1.in' }, 0)
+        // (quasi trasparente non intercetta più i clic)
+        .to(hero, { autoAlpha: 0, duration: 0.14, ease: 'power1.in', onUpdate() { (hero as HTMLElement).style.pointerEvents = this.progress() > 0.6 ? 'none' : ''; } }, 0)
         .to({}, { duration: 0.86 });
       // i testi entrano alla fine del movimento della camera (il video: dopo la cassetta, a TV accesa sull'anteprima).
       // Variabile CSS sulla scena: vale anche per i contenuti che React monta dopo (versione 3D, player…)
@@ -171,6 +173,8 @@ export function Stage({ children }: { children: ReactNode }) {
           const s = document.getElementById(sc.id);
           if (!s) return;
           s.style.setProperty('--enter', p.toFixed(3)); s.classList.toggle('is-pre', p <= 0.001);
+          // testi ancora quasi trasparenti: niente clic (nessun livello invisibile sopra la scena)
+          s.classList.toggle('is-entering', p < 0.5);
         };
         ScrollTrigger.create({
           start: () => stage.segs[i].start - stage.vh * k, end: () => stage.segs[i].start,
@@ -190,7 +194,7 @@ export function Stage({ children }: { children: ReactNode }) {
       return () => {
         ro.disconnect(); mo.disconnect(); clearTimeout(t); active = -1;
         delete document.documentElement.dataset.band;
-        scenes().forEach((s) => { s.style.removeProperty('--clip'); s.style.removeProperty('--enter'); s.classList.remove('is-pre'); });
+        scenes().forEach((s) => { s.style.removeProperty('--clip'); s.style.removeProperty('--enter'); s.classList.remove('is-pre', 'is-entering'); });
       };
     });
 

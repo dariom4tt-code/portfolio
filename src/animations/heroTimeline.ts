@@ -1,6 +1,6 @@
 import { HERO_T } from './heroTiming';
 import { gsap, ScrollTrigger, MQ } from '../lib/gsap';
-import { seg } from '../scenes/layout';
+import { seg, HEAD } from '../scenes/layout';
 
 export interface HeroRefs {
   section: HTMLElement;
@@ -142,8 +142,10 @@ export function createHeroTimeline(r: HeroRefs): { playToOpen: () => void } {
       const top = r.dvd.getBoundingClientRect().top;
       let any = false;
       for (const el of lines) {
-        const gap = top - el.getBoundingClientRect().bottom;
-        const o = Math.max(0, Math.min(1, (gap - 14) / 70));
+        const b = el.getBoundingClientRect();
+        // si spegne prima che la custodia la raggiunga da sotto e prima di passare sotto l'intestazione
+        const gap = top - b.bottom, head = b.top - HEAD;
+        const o = Math.max(0, Math.min(1, (gap - 14) / 70, (head + 8) / 56));
         el.style.opacity = o.toFixed(3);
         el.style.visibility = o < 0.01 ? 'hidden' : '';
         if (o > 0.35) any = true;

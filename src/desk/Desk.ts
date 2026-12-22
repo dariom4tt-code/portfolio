@@ -331,6 +331,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     leaves: () => W.notebook.leaves.map((l) => [+l.angle.toFixed(3), +(l.curl ?? 0).toFixed(3)]),
     setLight: (i: number, v: number) => { let k = 0; W.scene.traverse((l) => { if ((l as THREE.Light).isLight && k++ === i) (l as THREE.Light).intensity = v; }); dirty = true; },
     lights: () => { const o: unknown[] = []; W.scene.traverse((l) => { if ((l as THREE.Light).isLight) o.push([l.type, (l as THREE.Light).color.getHexString(), +(l as THREE.Light).intensity.toFixed(2), l.getWorldPosition(new THREE.Vector3()).toArray().map(Math.round)]); }); return o; },
+    info: () => ({ calls: renderer.info.render.calls, tri: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, programs: renderer.info.programs?.length, dpr: renderer.getPixelRatio(), size: renderer.getSize(new THREE.Vector2()).toArray() }),
     cam: () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, view: camera.view, zoom: camera.zoom }),
     /** angoli della custodia k sullo schermo (pixel CSS) */
     screen: (k: number) => {

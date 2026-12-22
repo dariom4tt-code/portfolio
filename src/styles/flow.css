@@ -43,6 +43,7 @@
   /* i testi della scena entrano alla fine del movimento della camera (--enter dalla regia) */
   .scene:not(.scene--top) [data-enter]{opacity:var(--enter,1);transform:translateY(calc((1 - var(--enter,1)) * 30px))}
   .scene.is-pre [data-enter]{visibility:hidden}
+  .scene.is-entering [data-enter]{pointer-events:none}
   /* testo tenue: almeno 4,5:1 anche con la parte più chiara della stanza dietro al pannello */
   .scene__content,.nbr,.vdlg,.zdlg{--faint:rgba(242,245,243,.62)}
   .has-3d .scene::before{display:none!important}
@@ -78,7 +79,7 @@
   /* indice HTML della custodia aperta: voci grandi, raggiungibili anche se il lettering del DVD è piccolo */
   .hero__index{display:block;position:absolute;left:var(--pad);right:var(--pad);bottom:calc(66px + env(safe-area-inset-bottom));z-index:4}
   .hero__index ol{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s}
-  .hero__pin[data-open] .hero__index ol{visibility:visible;opacity:1;transform:none}
+  .hero__pin[data-open] .hero__index ol{visibility:inherit;opacity:1;transform:none}
   .hero__index a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:rgba(10,13,14,.78);
     font:700 19px/1 var(--fh);text-transform:uppercase;letter-spacing:.05em;text-decoration:none}
   .hero__index a span{font:500 11px var(--fm);color:var(--accent);letter-spacing:.1em}
