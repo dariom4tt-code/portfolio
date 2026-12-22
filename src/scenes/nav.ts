@@ -21,15 +21,22 @@ const requestProject = (id: string | null) => listeners.forEach((fn) => fn(id));
  */
 let overlay: (() => void) | null = null;
 let skipPop = 0;
+/*
+ * Lo scroll intorno a una finestra lo gestisce la pagina: tornando alla voce di prima il browser non deve rimettere
+ * la posizione salvata all'apertura (arriverebbe dopo chi l'ha già sistemata). La modalità vale per voce della
+ * cronologia: si imposta prima di aggiungere quella della finestra e torna automatica dopo la chiusura.
+ */
+const restoreAuto = () => setTimeout(() => { if (!overlay) history.scrollRestoration = 'auto'; }, 150);
 export function openOverlay(close: () => void) {
   overlay = close;
+  history.scrollRestoration = 'manual';
   history.pushState({ ov: 1 }, '', location.href);
 }
 /** la finestra si è chiusa da sola (pulsante, Escape): si toglie la sua voce dalla cronologia */
 export function closeOverlay() {
   if (!overlay) return;
   overlay = null;
-  if (history.state?.ov) { skipPop++; history.back(); }
+  if (history.state?.ov) { skipPop++; history.back(); } else restoreAuto();
 }
 
 let travel: gsap.core.Tween | null = null;
@@ -128,9 +135,9 @@ export function installLinkHandling() {
     navigate(href, { push: true, focus: true });
   };
   const onPop = () => {
-    if (skipPop) { skipPop--; return; }
+    if (skipPop) { skipPop--; restoreAuto(); return; }
     // Indietro con una finestra aperta: si chiude solo la finestra
-    if (overlay) { const close = overlay; overlay = null; close(); return; }
+    if (overlay) { const close = overlay; overlay = null; close(); restoreAuto(); return; }
     // Avanti verso la voce di una finestra già chiusa: niente da fare
     if (history.state?.ov) return;
     navigate(location.hash, { focus: false });

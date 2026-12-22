@@ -172,7 +172,19 @@
 .nbr__client{font:500 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:#4A5A53}
 .nbr h2{font:700 clamp(40px,12vw,64px)/.9 var(--fh);text-transform:uppercase;margin:6px 0 4px;color:#14201B}
 .nbr h3{font:600 20px/1.1 var(--fh);text-transform:uppercase;letter-spacing:.05em;color:#2f7a3a;margin-bottom:14px}
-.nbr__img{display:block;width:100%;height:auto;max-height:58svh;object-fit:contain;background:#fff;margin:0 auto 14px}
+.nbr__img{display:block;width:100%;height:auto;max-height:58svh;object-fit:contain;background:#fff;margin:0 auto}
+/* immagine della pagina: un tocco la apre ingrandibile */
+.nbr__imgbtn{position:relative;display:block;width:100%;padding:0;margin:0 0 14px;border:0;background:none;cursor:zoom-in}
+.nbr__imgbtn:focus-visible{outline:3px solid #2f7a3a;outline-offset:3px}
+.nbr__zoomhint{position:absolute;right:8px;bottom:8px;padding:5px 9px;font:500 12px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:#F2F5F3;background:rgba(10,13,14,.78)}
+.nbr__zoom{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#0c1112}
+.nbr__zimg{display:block;width:100%;height:auto;background:#fff}
+/* desktop: il foglio non si allarga oltre una pagina di quaderno */
+@media (min-width:821px){
+  .nbr__works,.nbr__nav{width:min(1000px,calc(100% - 2 * var(--pad)));margin-inline:auto;padding-inline:0}
+  .nbr__paper{width:min(1000px,calc(100% - 2 * var(--pad)));margin:18px auto 0;padding:34px 40px 34px 64px}
+  .nbr__rings{left:20px}
+}
 .nbr__page p{font-size:17px;line-height:1.5;max-width:60ch}
 .nbr__mine{margin-top:10px}
 .nbr__mine b{display:block;font:500 12px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:#2f7a3a}

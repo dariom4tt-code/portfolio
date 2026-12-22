@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { stage, bandPx, HEAD, NB_CTRL, GAP } from '../scenes/layout';
-import { buildWorld, bendLeaf, type World } from './world';
+import { buildWorld, bendLeaf, type World, LEAF } from './world';
 import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
 import { tools as TOOLS } from '../data/site';
@@ -605,6 +605,27 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     el.style.width = `${Math.abs(xs[1] - xs[0])}px`; el.style.height = `${Math.abs(ys2[1] - ys2[0])}px`;
   };
 
+  /* ---- quaderno aperto sullo schermo (desktop): la zona cliccabile che apre il lettore ---- */
+  const nbEl = () => document.querySelector<HTMLElement>('.nbhit');
+  const nbC = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const placeNb = (visible: boolean, open: number) => {
+    const el = nbEl();
+    if (!el) return;
+    if (!visible) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
+    // la doppia pagina: dalla spirale a destra il foglio fermo, a sinistra quelli girati (quanto è aperta la copertina)
+    const h = W.notebook.hinge, x0 = h.x - LEAF.w * open, x1 = h.x + LEAF.w;
+    nbC[0].set(x0, h.y, -LEAF.d / 2); nbC[1].set(x1, h.y, -LEAF.d / 2); nbC[2].set(x0, h.y, LEAF.d / 2); nbC[3].set(x1, h.y, LEAF.d / 2);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const c of nbC) {
+      pt.copy(c).applyMatrix4(W.notebook.group.matrixWorld).project(camera);
+      const x = (pt.x + 1) / 2 * vw, y = (1 - pt.y) / 2 * vh;
+      l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+    }
+    el.style.visibility = 'visible';
+    el.style.left = `${Math.round(l)}px`; el.style.top = `${Math.round(Math.max(HEAD, t))}px`;
+    el.style.width = `${Math.round(r - l)}px`; el.style.height = `${Math.round(b - Math.max(HEAD, t))}px`;
+  };
+
   /* ---- percorso nella galleria del muro (si ricalcola se cambia lo schermo) ---- */
   let tunnel: THREE.CatmullRomCurve3 | null = null, tunnelKey = '';
 
@@ -734,6 +755,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       pq = w.a === iq || w.a > iq ? nb.v : w.b === iq ? NB_OPEN[0] + (nb.v - NB_OPEN[0]) * smooth(range(w.t, 0.45, 1)) : 0;
     }
     const open = notebookAt(pq, close, now, w.a === iq && w.b === iq);
+    placeNb(!flow && w.a === iq && w.b === iq && open > 0.6, open);
     if (!flow && (w.a === iq || w.b === iq) && vw / vh >= 1.05 && open > 0) {
       // aperto, il centro si sposta sulla spirale: la doppia pagina intera resta inquadrata (anche mentre si richiude)
       const k = -10.6 * open;

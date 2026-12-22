@@ -121,9 +121,20 @@
   .has-3d .contact__mail{font-size:clamp(20px,2.3vw,44px)}
 }
 .boardhit{position:absolute;visibility:hidden;z-index:2}
+.boardhit__open{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.boardhit__open:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.boardhit__hint{position:absolute;right:10px;bottom:10px;padding:6px 10px;font:500 13px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+  background:rgba(10,13,14,.82);border:1px solid rgba(167,232,161,.5);transition:background-color .2s,color .2s}
+.boardhit__open:hover .boardhit__hint,.boardhit__open:focus-visible .boardhit__hint{background:var(--accent);color:#0A0D0E}
 .boardhit__spot,.bflat .boardhit__spot{position:absolute;display:block;border-radius:6px;transition:box-shadow .2s,background-color .2s}
 .boardhit__spot:hover{box-shadow:0 0 0 2px var(--accent),0 0 24px rgba(167,232,161,.35);background:rgba(167,232,161,.07)}
 .bflat{position:relative;margin-top:36px;max-width:980px;aspect-ratio:2048/1366;border:8px solid #1A2123;box-shadow:0 30px 60px rgba(0,0,0,.5)}
 .bflat img{display:block;width:100%;height:100%}
 .bflat__ph{width:100%;height:100%;background:#121A1B}
 .flat .contact__foot{position:static;margin-top:24px}
+
+/* quaderno 3D (desktop): zona cliccabile sopra la doppia pagina, posizionata dalla regia 3D */
+.nbhit{position:absolute;visibility:hidden;z-index:2;padding:0;border:0;background:none;cursor:zoom-in}
+.nbhit__hint{position:absolute;right:8px;top:8px;padding:5px 9px;font:500 12px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+  background:rgba(10,13,14,.78);border:1px solid rgba(167,232,161,.45);opacity:0;transition:opacity .2s}
+.nbhit:hover .nbhit__hint{opacity:1}
