@@ -454,7 +454,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     W.monitor.painter.compact = stage.flow;
     W.monitor.painter.draw(st);
     W.monitor.screenTex.needsUpdate = true;
-    W.monitor.glow.intensity = 46 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 3 : 0);
+    // accensione: un lampo verde morbido; acceso, lo schermo tinge appena di verde tastiera e piano
+    W.monitor.glow.intensity = 130 * Math.sin(Math.PI * st.power) + (st.power > 0 ? 40 : 0);
+    W.monitor.led.emissiveIntensity = st.power > 0 ? 1.6 : 0;
     // didascalia della categoria sotto il monitor (HTML), solo con i programmi sullo schermo
     const cap = capEl();
     if (cap) {

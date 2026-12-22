@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { projects, notebook as NOTEBOOK } from '../data/site';
 import * as T from './textures';
 import * as B from './board';
@@ -77,7 +78,7 @@ export interface World {
   vcr: { group: THREE.Group; led: THREE.MeshStandardMaterial; display: THREE.MeshBasicMaterial; flap: THREE.Mesh; slot: THREE.Vector3 };
   cassette: THREE.Mesh;
   cassetteRest: { pos: THREE.Vector3; rot: THREE.Euler };
-  monitor: { group: THREE.Group; screen: THREE.Mesh; painter: T.MonitorScreen; screenTex: THREE.CanvasTexture; glow: THREE.PointLight };
+  monitor: { group: THREE.Group; screen: THREE.Mesh; painter: T.MonitorScreen; screenTex: THREE.CanvasTexture; glow: THREE.PointLight; led: THREE.MeshStandardMaterial };
   folder: THREE.Mesh;
   notebook: { group: THREE.Group; leaves: Leaf[]; hinge: THREE.Vector3 };
   dvds: { id: string; mesh: THREE.Group; contact: THREE.Mesh }[];
@@ -137,7 +138,7 @@ export function buildWorld(mobile: boolean): World {
   // legno scuro: colore, rilievo e ruvidità dalla stessa venatura (telefono: metà risoluzione). Si disegna a fette dopo
   // il primo fotogramma; intanto mappe da un pixel con gli stessi canali (lo shader non si ricompila allo scambio)
   const deskMat = new THREE.MeshStandardMaterial({
-    map: tex(T.solid('#281f19')), bumpMap: tex(T.solid('#969696'), false), bumpScale: mobile ? 0.6 : 0.9,
+    map: tex(T.solid('#281f19')), bumpMap: tex(T.solid('#969696'), false), bumpScale: mobile ? 0.5 : 0.6,
     roughnessMap: tex(T.solid('#00a500'), false), roughness: 1, metalness: 0,
   });
   const woodReady = new Promise<void>((res) => setTimeout(res, 120))
@@ -287,14 +288,23 @@ export function buildWorld(mobile: boolean): World {
   const monitor = new THREE.Group();
   monitor.position.set(58, 0, -26);
   monitor.rotation.y = -0.22;
-  const mFront = shadow(new THREE.Mesh(rbox(42, 36, 14, 2), std('#C9CFCC', 0.62)));
+  // plastica beige appena ingiallita dal tempo: fronte, retro e base in tre toni vicini
+  const beige = std('#C6BFAB', 0.6), beigeBack = std('#B8B09B', 0.66), beigeBase = std('#B2AA95', 0.66);
+  const mFront = shadow(new THREE.Mesh(rbox(42, 36, 14, 2), beige));
   mFront.position.set(0, 21, 5);
-  const mBack = shadow(new THREE.Mesh(rbox(32, 28, 22, 4), std('#B4BBB8', 0.65)));
+  const mBack = shadow(new THREE.Mesh(rbox(32, 28, 22, 4), beigeBack));
   mBack.position.set(0, 21, -12);
-  const mBase = shadow(new THREE.Mesh(rbox(26, 3, 22, 1), std('#B4BBB8', 0.65)));
+  const mBase = shadow(new THREE.Mesh(rbox(26, 3, 22, 1), beigeBase));
   mBase.position.set(0, 1.5, 0);
-  const mBezel = new THREE.Mesh(rbox(34, 26.5, 1, 1.4), std('#0B0F10', 0.4));
-  mBezel.position.set(0, 22.5, 12.2);
+  // cornice interna scura e profonda intorno al tubo (come la TV), il vetro resta incassato
+  const mRing = ring(33.4, 26.2, 2.6);
+  mRing.holes.push(ring(31.7, 24.2, 2.4) as unknown as THREE.Path);
+  const mBezel = shadow(new THREE.Mesh(new THREE.ExtrudeGeometry(mRing, {
+    depth: 1.1, bevelEnabled: true, bevelThickness: 0.45, bevelSize: 0.5, bevelSegments: mobile ? 1 : 3, curveSegments: mobile ? 4 : 8,
+  }), std('#2a2c29', 0.55)), false, true);
+  mBezel.position.set(0, 22.5, 11.7);
+  const mMask = new THREE.Mesh(new THREE.PlaneGeometry(31.8, 24.4), new THREE.MeshStandardMaterial({ color: '#030505', roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  mMask.position.set(0, 22.5, 12.05);
   const mPainter = new T.MonitorScreen();
   const OFF = T.MONITOR_OFF;
   mPainter.draw(OFF);
@@ -302,30 +312,92 @@ export function buildWorld(mobile: boolean): World {
   const mScreen = new THREE.Mesh(crtGlass(30.5, 23, 0.9), new THREE.MeshBasicMaterial({ map: mTex, toneMapped: false }));
   mScreen.position.set(0, 22.5, 12.6);
   void T.loadFonts().then(() => { mPainter.draw(OFF); mTex.needsUpdate = true; });
-  // bagliore verde dell'accensione
+  const mGlass = new THREE.Mesh(crtGlass(30.5, 23, 0.9), new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  mGlass.position.set(0, 22.5, 12.68);
+  // interruttore, LED di accensione e una rotella della luminosità sotto lo schermo, a destra
+  const mSwitch = shadow(new THREE.Mesh(rbox(3.2, 1.5, 0.9, 0.3), beigeBack), false, false);
+  mSwitch.position.set(13.5, 6, 12.1);
+  const mLed = new THREE.MeshStandardMaterial({ color: '#1c2a1e', emissive: '#7BE08A', emissiveIntensity: 0, roughness: 0.3 });
+  const mLedDot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.4, 12), mLed);
+  mLedDot.rotation.x = Math.PI / 2;
+  mLedDot.position.set(17, 6, 12.05);
+  const mWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.7, 20), std('#8e8775', 0.6));
+  mWheel.rotation.x = Math.PI / 2;
+  mWheel.position.set(9.6, 6, 12.05);
+  // feritoie di aerazione sul dorso
+  const vents = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(18, 0.25, 0.7), std('#3d3a33', 0.8));
+    v.position.set(0, 35.02, -19 + i * 2.2);
+    vents.add(v);
+  }
+  // bagliore verde dello schermo acceso
   const mGlow = new THREE.PointLight('#7BE08A', 0, 70, 2);
   mGlow.position.set(0, 22, 26);
-  monitor.add(mFront, mBack, mBase, mBezel, mScreen, mGlow);
+  monitor.add(mFront, mBack, mBase, mBezel, mMask, mScreen, mGlass, mSwitch, mLedDot, mWheel, vents, mGlow);
   scene.add(monitor);
 
+  const m4 = new THREE.Matrix4();
+  /* ---- tastiera: disposizione vera (Backspace, Tab, Invio, Maiusc, barra spaziatrice), tasti scolpiti ---- */
   const kb = new THREE.Group();
   kb.position.set(56, 0, 0);
   kb.rotation.y = -0.12;
-  const kbBase = shadow(new THREE.Mesh(rbox(46, 2.4, 16, 0.8), std('#BFC6C3', 0.65)));
+  const TILT = 0.05;
+  const kbBase = shadow(new THREE.Mesh(rbox(46, 2.4, 16, 0.8), std('#BAB29E', 0.68)));
   kbBase.position.y = 1.2;
-  kbBase.rotation.x = 0.05;
+  kbBase.rotation.x = TILT;
   kb.add(kbBase);
-  const keyGeo = new RoundedBoxGeometry(2.5, 1.1, 2.5, 2, 0.35);
-  const keys = new THREE.InstancedMesh(keyGeo, std('#E3E7E4', 0.55), 15 * 5);
-  const m4 = new THREE.Matrix4();
-  let k = 0;
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 15; c++) {
-    m4.makeTranslation(-19.6 + c * 2.8 + (r % 2) * 0.6, 2.9 + r * 0.14, -5.4 + r * 2.8);
-    keys.setMatrixAt(k++, m4);
-  }
-  keys.castShadow = true;
+  // un tasto: tronco di piramide (il cappuccio si stringe verso l'alto), larghezza in unità
+  const U = 2.75, GAP = 0.36, KH = 1.05, INSET = 0.3;
+  const keycap = (wu: number) => {
+    const g = new THREE.BoxGeometry(wu * U - GAP, KH, U - GAP);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) {
+      p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * INSET);
+      p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * INSET);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const ROWS: number[][] = [
+    [...Array(13).fill(1), 2],
+    [1.5, ...Array(12).fill(1), 1.5],
+    [1.75, ...Array(11).fill(1), 2.25],
+    [2.25, ...Array(10).fill(1), 2.75],
+    [1.5, 1, 1.5, 7, 1.5, 1, 1.5],
+  ];
+  const alpha = new THREE.Color('#D5CEBD'), mod = new THREE.Color('#A39C8A');
+  const parts: THREE.BufferGeometry[] = [];
+  ROWS.forEach((row, r) => {
+    const z = -5.5 + r * U;
+    let x = -(15 * U) / 2;
+    row.forEach((wu, i) => {
+      const g = keycap(wu);
+      const isMod = wu !== 1 || r === 4 ? !(r === 4 && wu === 7) : false;
+      const col = isMod ? mod : alpha;
+      const cols = new Float32Array(g.attributes.position.count * 3);
+      for (let k = 0; k < cols.length; k += 3) { cols[k] = col.r; cols[k + 1] = col.g; cols[k + 2] = col.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      // il tasto segue l'inclinazione della base: affonda di un terzo, sporge il resto
+      const top = 2.4 - z * TILT;
+      g.applyMatrix4(new THREE.Matrix4().makeRotationX(TILT).setPosition(x + (wu * U) / 2, top + KH / 2 - 0.35, z));
+      parts.push(g);
+      x += wu * U;
+      void i;
+    });
+  });
+  const keys = shadow(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })));
+  parts.forEach((g) => g.dispose());
   kb.add(keys);
   scene.add(kb);
+  // cavo della tastiera: dal retro, steso sul piano con una curva morbida, verso il retro del monitor
+  kb.updateMatrixWorld(true);
+  const kbOut = kb.localToWorld(new THREE.Vector3(-3, 1.4, -8.3));
+  const kbCable = new THREE.CatmullRomCurve3([
+    kbOut, kbOut.clone().add(new THREE.Vector3(-0.6, -1.0, -2.4)), new THREE.Vector3(kbOut.x - 3, 0.24, kbOut.z - 6),
+    new THREE.Vector3(kbOut.x - 8, 0.24, kbOut.z - 11), new THREE.Vector3(kbOut.x - 9, 0.24, -26), new THREE.Vector3(kbOut.x - 5, 0.24, -38),
+  ]);
+  scene.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(kbCable, 60, 0.24, 8), std('#968f7e', 0.7)), true, false));
 
   /* ---- mouse con tappetino, a destra della tastiera ---- */
   const pad = shadow(new THREE.Mesh(rbox(18, 0.4, 15, 0.2), std('#111719', 0.9)), false, true);
@@ -333,7 +405,7 @@ export function buildWorld(mobile: boolean): World {
   pad.rotation.y = -0.1;
   scene.add(pad);
   const mouse = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), std('#C9CFCC', 0.5));
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), std('#C6BFAB', 0.5));
   shell.scale.set(3.1, 1.7, 5.2);
   shell.position.y = 0.4;
   const split = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 2.6), std('#8f9895', 0.6));
@@ -349,7 +421,7 @@ export function buildWorld(mobile: boolean): World {
   const cable = new THREE.CatmullRomCurve3([
     new THREE.Vector3(90.2, 0.9, 0), new THREE.Vector3(89, 0.4, -6), new THREE.Vector3(84, 0.4, -12), new THREE.Vector3(74, 0.4, -16), new THREE.Vector3(66, 0.6, -24),
   ]);
-  scene.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(cable, 40, 0.22, 6), std('#C9CFCC', 0.6)), true, false));
+  scene.add(shadow(new THREE.Mesh(new THREE.TubeGeometry(cable, 40, 0.22, 8), std('#968f7e', 0.7)), true, false));
 
   /* ---- fascicolo aperto con foto e dati ---- */
   const folderTop = new THREE.MeshStandardMaterial({ color: '#B9C4BF', roughness: 0.85 });
@@ -477,6 +549,7 @@ export function buildWorld(mobile: boolean): World {
   ground(46, 16, 56, 0, -0.12, 0.5); // tastiera
   ground(46, 31.4, -36, 30, 0.08, 0.42); // fascicolo
   ground(22, 29.6, 26, 32, -0.1, 0.42); // quaderno chiuso
+  ground(18, 15, 91, 4, -0.1, 0.3); // tappetino del mouse
 
   /* ---- parete a retino davanti alla camera della prima schermata: copre tutta la vista ---- */
   const cols = mobile ? 40 : 64, rows = mobile ? 36 : 40;
@@ -602,7 +675,7 @@ export function buildWorld(mobile: boolean): World {
     tv: { group: tv, screen, screenTex, painter, glow, led: tvLed },
     vcr: { group: vcr, led: ledMat, display: displayMat, flap, slot: new THREE.Vector3(-68, 6, -8.5) },
     cassette, cassetteRest,
-    monitor: { group: monitor, screen: mScreen, painter: mPainter, screenTex: mTex, glow: mGlow },
+    monitor: { group: monitor, screen: mScreen, painter: mPainter, screenTex: mTex, glow: mGlow, led: mLed },
     folder,
     notebook: { group: notebook, leaves, hinge },
     dvds, dvdArea, pile,

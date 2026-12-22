@@ -656,7 +656,7 @@ export async function woodMaps(W: number, H: number, budget = 10) {
         cd.data[i + c] = base * tone * (seam < 1.5 ? 0.55 : 1);
       }
       cd.data[i + 3] = 255;
-      const h = 150 - 55 * late - 18 * fiber - (seam < 2 ? 90 : 0);
+      const h = 150 - 30 * late - 16 * fiber - (seam < 2 ? 90 : 0);
       bd.data[i] = bd.data[i + 1] = bd.data[i + 2] = h; bd.data[i + 3] = 255;
       // ruvidità: i pori della venatura un poco più opachi
       const r = 165 + 30 * late + 10 * fiber;
