@@ -73,7 +73,7 @@ export interface Debris { mesh: THREE.InstancedMesh; pos: THREE.Vector3[]; vel: 
 export interface World {
   scene: THREE.Scene;
   key: THREE.DirectionalLight;
-  tv: { group: THREE.Group; screen: THREE.Mesh; screenTex: THREE.CanvasTexture; painter: T.TvScreen; glow: THREE.PointLight };
+  tv: { group: THREE.Group; screen: THREE.Mesh; screenTex: THREE.CanvasTexture; painter: T.TvScreen; glow: THREE.PointLight; led: THREE.MeshStandardMaterial };
   vcr: { group: THREE.Group; led: THREE.MeshStandardMaterial; display: THREE.MeshBasicMaterial; flap: THREE.Mesh; slot: THREE.Vector3 };
   cassette: THREE.Mesh;
   cassetteRest: { pos: THREE.Vector3; rot: THREE.Euler };
@@ -195,26 +195,76 @@ export function buildWorld(mobile: boolean): World {
   const tvBack = shadow(new THREE.Mesh(rbox(38, 31, 26, 4), plasticDark));
   tvBack.position.set(0, 21, -16);
   tv.add(tvFront, tvBack);
-  const bezel = new THREE.Mesh(rbox(40, 31.5, 1, 1.6), std('#0B0F10', 0.35));
-  bezel.position.set(-3.5, 22, 13);
+  // cornice profonda: un anello in rilievo intorno al tubo, con le pareti interne che scendono verso il vetro
+  const ring = (w: number, h: number, r: number) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-w / 2 + r, -h / 2); sh.lineTo(w / 2 - r, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+    sh.lineTo(w / 2, h / 2 - r); sh.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); sh.lineTo(-w / 2 + r, h / 2);
+    sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); sh.lineTo(-w / 2, -h / 2 + r); sh.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+    return sh;
+  };
+  // (lo smusso allarga il bordo esterno e stringe il foro di 0,6: il foro finito resta appena più grande del vetro)
+  const bezelShape = ring(40.6, 32, 3);
+  bezelShape.holes.push(ring(37.6, 28.6, 2.8) as unknown as THREE.Path);
+  const bezel = shadow(new THREE.Mesh(new THREE.ExtrudeGeometry(bezelShape, {
+    depth: 2.2, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.6, bevelSegments: mobile ? 1 : 3, curveSegments: mobile ? 4 : 8,
+  }), std('#14191b', 0.48)), false, true);
+  bezel.position.set(-3.5, 22, 12.4);
   tv.add(bezel);
+  // fondo nero opaco dietro il vetro (la maschera del tubo)
+  const mask = new THREE.Mesh(new THREE.PlaneGeometry(37, 28), new THREE.MeshStandardMaterial({ color: '#030505', roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  mask.position.set(-3.5, 22, 13.05);
+  tv.add(mask);
   const painter = new T.TvScreen();
   painter.draw(0, 0, false, 0);
   const screenTex = tex(painter.canvas);
   const screen = new THREE.Mesh(crtGlass(36, 27, 1.1), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
   screen.position.set(-3.5, 22, 13.4);
   tv.add(screen);
-  // pannello comandi
-  for (const [y, r] of [[30, 2], [23, 1.5]] as const) {
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.6, 24), std('#2a3236', 0.35, 0.4));
+  // vetro bombato: un riflesso morbido della stanza, appena percettibile (sopra lo schermo, sotto il player HTML)
+  const glassTex = tex(T.crtReflection(), true);
+  const glassMat = new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const glass = new THREE.Mesh(crtGlass(36, 27, 1.1), glassMat);
+  glass.position.set(-3.5, 22, 13.48);
+  tv.add(glass);
+  // pannello comandi a destra: due manopole, tasti a pressione, LED di accensione, griglia dell'altoparlante, prese
+  const knobMat = std('#252c2f', 0.38, 0.35);
+  for (const [y, r] of [[31, 2], [25.4, 1.5]] as const) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.06, 1.8, mobile ? 16 : 28), knobMat);
     knob.rotation.x = Math.PI / 2;
-    knob.position.set(20, y, 13.6);
-    tv.add(knob);
+    knob.position.set(21, y, 13.9);
+    // tacca di riferimento
+    const notch = new THREE.Mesh(new THREE.BoxGeometry(0.3, r * 0.8, 0.2), std('#9aa3a0', 0.5));
+    notch.position.set(21, y + r * 0.45, 14.85);
+    tv.add(knob, notch);
   }
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.4), std('#06090a', 0.8));
-    g.position.set(20, 12 + i * 1.3, 13.3);
-    tv.add(g);
+  const btnMat = std('#1d2326', 0.45);
+  for (let i = 0; i < 4; i++) {
+    const btn = shadow(new THREE.Mesh(rbox(1.5, 1, 0.9, 0.25), btnMat), false, false);
+    btn.position.set(18.9 + i * 1.4, 21, 13.3);
+    tv.add(btn);
+  }
+  // tasto di accensione e LED
+  const power = shadow(new THREE.Mesh(rbox(3.6, 1.6, 1, 0.35), btnMat), false, false);
+  power.position.set(20, 4.4, 13.3);
+  const tvLed = new THREE.MeshStandardMaterial({ color: '#1c2a1e', emissive: '#7BE08A', emissiveIntensity: 0, roughness: 0.3 });
+  const ledDot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.4, 12), tvLed);
+  ledDot.rotation.x = Math.PI / 2;
+  ledDot.position.set(23.2, 4.4, 13.2);
+  tv.add(power, ledDot);
+  // griglia dell'altoparlante: lamiera forata (texture con i fori, in rilievo)
+  const grille = T.speakerGrille();
+  const grilleMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: tex(grille), bumpMap: tex(grille, false), bumpScale: 0.4, roughness: 0.7,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const grillePlate = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 10.5), grilleMat);
+  grillePlate.position.set(21, 12.6, 13.02);
+  tv.add(grillePlate);
+  // due prese (cuffia e antenna) sotto il bordo del tubo
+  for (const x of [-20, -17.4]) {
+    const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 14), std('#05080a', 0.6, 0.3));
+    jack.rotation.x = Math.PI / 2;
+    jack.position.set(x, 3.4, 13.05);
+    tv.add(jack);
   }
   const glow = new THREE.PointLight('#A7E8A1', 0, 120, 1.6);
   glow.position.set(-3.5, 22, 30);
@@ -549,7 +599,7 @@ export function buildWorld(mobile: boolean): World {
 
   return {
     scene, key,
-    tv: { group: tv, screen, screenTex, painter, glow },
+    tv: { group: tv, screen, screenTex, painter, glow, led: tvLed },
     vcr: { group: vcr, led: ledMat, display: displayMat, flap, slot: new THREE.Vector3(-68, 6, -8.5) },
     cassette, cassetteRest,
     monitor: { group: monitor, screen: mScreen, painter: mPainter, screenTex: mTex, glow: mGlow },

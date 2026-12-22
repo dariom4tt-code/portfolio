@@ -727,12 +727,21 @@ export class TvScreen {
   readonly canvas: HTMLCanvasElement;
   private g: CanvasRenderingContext2D;
   private noise: HTMLCanvasElement;
-  private poster: HTMLImageElement | null = null;
+  /** fotogramma del video già composto (16:9 nel 4:3) con il bagliore dei fosfori: calcolato una volta sola */
+  private poster: HTMLCanvasElement | null = null;
   constructor() {
     [this.canvas, this.g] = canvas(512, 384);
     const [n] = canvas(128, 96);
     this.noise = n;
-    void loadImage(videos[0].poster.src).then((i) => { this.poster = i; });
+    void loadImage(videos[0].poster.src).then((i) => {
+      if (!i) return;
+      const [pc, pg] = canvas(512, 384);
+      cover(pg, i, 0, 384 * 0.125, 512, 384 * 0.75);
+      pg.globalCompositeOperation = 'lighter'; pg.globalAlpha = 0.14; pg.filter = 'blur(5px)';
+      pg.drawImage(pc, 0, 0);
+      pg.filter = 'none'; pg.globalAlpha = 1; pg.globalCompositeOperation = 'source-over';
+      this.poster = pc;
+    });
     void loadFonts();
   }
   /** on: 0 spento → 1 acceso; static: intensità del disturbo; playing: player sopra, schermo scuro; card: segnale interrotto */
@@ -749,7 +758,7 @@ export class TvScreen {
       else if (this.poster && on > 0.5) {
         g.globalAlpha = Math.min(1, (on - 0.5) * 3);
         // 16:9 a larghezza piena, centrato nel 4:3: il 12,5 % sopra e sotto resta nero
-        cover(g, this.poster, 0, H * 0.125, W, H * 0.75);
+        g.drawImage(this.poster, 0, 0);
         g.globalAlpha = 1;
       }
       if (stat > 0.01) {
@@ -761,7 +770,19 @@ export class TvScreen {
         g.drawImage(this.noise, 0, 0, W, H);
         g.globalAlpha = 1;
       }
-      for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, W, 1); }
+      if (stat > 0.15) {
+        // banda di tracking del VHS: una fascia chiara e sfrangiata che scorre in verticale
+        const by = ((t * 0.9) % 1) * (H + 60) - 30;
+        g.globalAlpha = Math.min(1, stat) * 0.5; g.fillStyle = 'rgba(235,240,236,.55)';
+        for (let k = 0; k < 14; k++) g.fillRect(Math.random() * W * 0.3, by + k * 2, W * (0.5 + Math.random() * 0.5), 1.5);
+        g.globalAlpha = 1;
+      }
+      // scanline appena accennate, bordi più scuri (il bagliore dei fosfori è già nel fotogramma)
+      g.fillStyle = 'rgba(0,0,0,.11)';
+      for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+      const vg = g.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.66);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)');
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
       if (on > 0.9 && !card && stat < 0.9) {
         g.font = `500 18px ${F.m}`; g.fillStyle = C.acc; g.shadowColor = C.acc; g.shadowBlur = 6;
         g.fillText('CH 03 · VHS', 22, 36);
@@ -771,8 +792,6 @@ export class TvScreen {
       g.restore();
       if (open < 1) { g.fillStyle = 'rgba(230,255,235,.9)'; g.fillRect(0, H / 2 - 1, W, 2); }
     }
-    // riflesso sul vetro
-    this.glass();
   }
   /** cartello d'interruzione, come quelli della TV di una volta: bianco su nero, un po' sfocato, che trema appena */
   private card(t: number) {
@@ -786,12 +805,38 @@ export class TvScreen {
     ['LA TRASMISSIONE', 'SARÀ RIPRESA', 'IL PIÙ PRESTO POSSIBILE'].forEach((line, i) => g.fillText(line, W / 2 + jx, H / 2 - 50 + i * 50 + jy));
     g.restore();
   }
-  private glass() {
-    const { g } = this, W = 512, H = 384;
-    const r = g.createLinearGradient(0, 0, W, H);
-    r.addColorStop(0, 'rgba(191,216,230,.10)'); r.addColorStop(0.4, 'rgba(191,216,230,0)');
-    g.fillStyle = r; g.fillRect(0, 0, W, H);
+}
+
+/**
+ * Riflesso del vetro bombato (si somma allo schermo): la stanza in penombra, una finestra di luce morbida in alto a
+ * sinistra e un filo di luce lungo il bordo superiore. Appena percettibile: non disturba la lettura.
+ */
+export function crtReflection() {
+  const W = 512, H = 384;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const r = g.createRadialGradient(W * 0.22, H * 0.18, 4, W * 0.22, H * 0.18, W * 0.46);
+  r.addColorStop(0, 'rgba(205,222,232,.16)'); r.addColorStop(0.5, 'rgba(205,222,232,.05)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, W, H);
+  const d = g.createLinearGradient(0, 0, W, H);
+  d.addColorStop(0.18, 'rgba(0,0,0,0)'); d.addColorStop(0.24, 'rgba(220,232,240,.07)'); d.addColorStop(0.3, 'rgba(0,0,0,0)');
+  g.fillStyle = d; g.fillRect(0, 0, W, H);
+  const top = g.createLinearGradient(0, 0, 0, 22);
+  top.addColorStop(0, 'rgba(230,238,242,.14)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = top; g.fillRect(W * 0.08, 0, W * 0.84, 22);
+  return c;
+}
+
+/** lamiera forata dell'altoparlante: fori in file sfalsate su plastica scura (serve anche da rilievo) */
+export function speakerGrille() {
+  const W = 124, H = 210;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#2a3134'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#030405';
+  for (let row = 0, y = 8; y < H - 4; row++, y += 8.6) {
+    for (let x = 8 + (row % 2) * 5; x < W - 4; x += 10) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
   }
+  return c;
 }
 
 export function vcrDisplay(text: string, on: boolean) {

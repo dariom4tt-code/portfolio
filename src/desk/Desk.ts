@@ -532,12 +532,14 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     // poi il cartello "La trasmissione sarà ripresa il più presto possibile", che resta
     const on = range(v, 0.5, 0.62);
     const cut = v >= TV_CUT[0], card = v >= TV_CUT[1];
-    const stat = on <= 0 ? 0 : on < 1 ? 0.9 : card ? 0.1 : cut ? 0.95 : 0.06 + 0.5 * (1 - range(v, 0.62, 0.72));
+    // all'accensione un disturbo VHS brevissimo, poi un filo di grana
+    const stat = on <= 0 ? 0 : on < 1 ? 0.7 : card ? 0.1 : cut ? 0.95 : 0.04 + 0.45 * (1 - range(v, 0.62, 0.67));
     const el = tvEl();
     const playing = !cut && !!el?.classList.contains('is-playing');
     W.tv.painter.draw(on, stat, playing, (now - t0) / 1000, card);
     W.tv.screenTex.needsUpdate = true;
-    W.tv.glow.intensity = playing ? 6 : card ? 5 : on * 14;
+    W.tv.glow.intensity = playing ? 16 : card ? 12 : on * 30;
+    W.tv.led.emissiveIntensity = on > 0 ? 1.6 : 0;
     const power = on > 0.95 && !cut;
     if (power !== tvOn) {
       tvOn = power;
