@@ -329,11 +329,21 @@ export const cv = {
   languages: 'Inglese e spagnolo: buono.',
 };
 
+/**
+ * Logo dell'intestazione. Per sostituire le iniziali con il logo definitivo: copiare il file SVG in
+ * public/brand/logo.svg e scrivere qui logo: '/brand/logo.svg' (logoSize: larghezza e altezza del disegno).
+ */
+export const brand: { initials: string; logo: string | null; logoSize: [number, number] } = {
+  initials: 'DM',
+  logo: null,
+  logoSize: [48, 28],
+};
+
 export const nav = [
   { href: '#profilo', label: 'Chi sono' },
   { href: '#quaderno', label: 'Lavori grafici' },
   { href: '#video', label: 'Video' },
   { href: '#progetti', label: 'Progetti' },
-  { href: '#cv', label: 'CV' },
+  { href: '#cv', label: 'Curriculum' },
   { href: '#contatti', label: 'Contatti' },
 ];

@@ -1,66 +1,75 @@
 import { useEffect, useRef, useState } from 'react';
-import { nav } from '../data/site';
-import { variantB } from '../lib/variant';
+import { nav, brand } from '../data/site';
 
-/** variante di anteprima: su desktop "Lavori" raccoglie Lavori grafici e Video */
-const GROUP = new Set(['#quaderno', '#video']);
-
+/**
+ * Intestazione: logo a sinistra; a destra Contatti e il menu (anche su desktop).
+ * Il menu copre lo schermo con il retino del sito e le voci numerate entrano una dopo l'altra.
+ * Escape chiude e riporta il focus al pulsante; il Tab resta dentro il menu finché è aperto.
+ */
 export function Header() {
   const [open, setOpen] = useState(false);
-  const [works, setWorks] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
-  const group = useRef<HTMLLIElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); burger.current?.focus(); } };
-    const onResize = () => { if (innerWidth > 820) setOpen(false); };
+    const focusables = () => [burger.current!, ...Array.from(panel.current!.querySelectorAll<HTMLElement>('a[href]'))];
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); burger.current?.focus(); return; }
+      if (e.key === 'Tab') {
+        const f = focusables(), i = f.indexOf(document.activeElement as HTMLElement);
+        const next = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === -1 || i === f.length - 1 ? 0 : i + 1);
+        e.preventDefault(); f[next].focus();
+        return;
+      }
+      // la pagina sotto non scorre con i tasti mentre il menu è aperto
+      if ([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) e.preventDefault();
+    };
+    // niente overflow sul body: toglierebbe la barra di scorrimento e farebbe rimisurare la regia
+    const stop = (e: Event) => {
+      const m = panel.current!;
+      if (m.contains(e.target as Node) && m.scrollHeight > m.clientHeight + 1) return; // menu più alto dello schermo: scorre lui
+      e.preventDefault();
+    };
     document.addEventListener('keydown', onKey);
-    addEventListener('resize', onResize);
-    document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); removeEventListener('resize', onResize); document.body.style.overflow = ''; };
+    addEventListener('wheel', stop, { passive: false });
+    addEventListener('touchmove', stop, { passive: false });
+    document.documentElement.classList.add('menu-open');
+    const t = window.setTimeout(() => panel.current?.querySelector<HTMLElement>('[aria-current]')?.focus() ?? panel.current?.querySelector<HTMLElement>('a')?.focus(), 60);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+      removeEventListener('wheel', stop); removeEventListener('touchmove', stop);
+      document.documentElement.classList.remove('menu-open');
+    };
   }, [open]);
 
-  // menu "Lavori" (variante): si chiude con Escape, con un clic fuori o quando il focus esce
-  useEffect(() => {
-    if (!works) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setWorks(false); group.current?.querySelector('button')?.focus(); } };
-    const onDown = (e: PointerEvent) => { if (!group.current?.contains(e.target as Node)) setWorks(false); };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onDown);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); };
-  }, [works]);
-
-  const close = () => { setOpen(false); setWorks(false); };
+  const close = () => setOpen(false);
   return (
     <header className="head">
-      <a className="head__logo" href="#top" aria-label="Dario Matteucci, inizio pagina">DM</a>
-      <nav className={`head__nav${open ? ' is-open' : ''}`} id="menu" aria-label="Sezioni">
-        <ul>
-          {variantB && (
-            <li className="head__group" ref={group} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setWorks(false); }}>
-              <button type="button" className="head__groupbtn" aria-expanded={works} aria-controls="menu-lavori" onClick={() => setWorks((w) => !w)}>
-                Lavori <span aria-hidden="true">▾</span>
-              </button>
-              <ul id="menu-lavori" className="head__sub" hidden={!works}>
-                {nav.filter((n) => GROUP.has(n.href)).map((n) => <li key={n.href}><a href={n.href} onClick={close}>{n.label}</a></li>)}
-              </ul>
-            </li>
-          )}
-          {nav.map((n) => (
-            <li key={n.href} data-group={variantB && GROUP.has(n.href) ? '' : undefined} data-contact={n.href === '#contatti' ? '' : undefined}>
-              <a href={n.href} data-navlink onClick={close}>{n.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {!variantB && <a className="btn btn--fill head__work" href="#progetti">Vedi i lavori</a>}
-      {/* telefono: le due azioni sui lavori sono nella prima schermata; in testata resta il contatto */}
-      <a className="btn btn--fill head__work head__work--m" href="#contatti">Contatti</a>
+      <a className="head__logo" href="#top" aria-label="Dario Matteucci, inizio pagina">
+        {brand.logo ? <img src={brand.logo} alt="" width={brand.logoSize[0]} height={brand.logoSize[1]} /> : brand.initials}
+      </a>
+      <a className="btn btn--fill head__work" href="#contatti" onClick={close}>Contatti</a>
       <button ref={burger} className="head__burger" type="button" aria-controls="menu" aria-expanded={open}
         aria-label={open ? 'Chiudi il menu' : 'Apri il menu'} onClick={() => setOpen((o) => !o)}>
         <i /><i /><i />
       </button>
+      <div className={`menu${open ? ' is-open' : ''}`} ref={panel} id="menu" aria-hidden={!open} inert={!open}
+        onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+        <nav className="menu__nav" aria-label="Sezioni">
+          <ol>
+            {nav.map((n, i) => (
+              <li key={n.href} style={{ ['--i' as string]: i }}>
+                <a href={n.href} data-navlink onClick={close}>
+                  <b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b><span>{n.label}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <p className="menu__foot" aria-hidden="true"><span>Napoli · Portfolio</span><span>Esc per chiudere</span></p>
+      </div>
     </header>
   );
 }

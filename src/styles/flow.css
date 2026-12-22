@@ -6,15 +6,11 @@
  * Livelli: canvas (0) < finestra e pannelli (1) < apertura (3) < intestazione (60).
  */
 .scene__win,.scene__after{display:none}
-.hero__index,.head__work--m{display:none}
+.hero__index{display:none}
 
 @media (max-width:820px){
   /* comandi tattili da almeno 44 × 44 px */
-  .head__logo{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
-  .head .head__work--m{min-height:44px}
   .contact__mail{display:inline-flex;align-items:center;min-height:44px;padding:4px 0}
-  .head__work{display:none}
-  .head__work.head__work--m{display:inline-flex}
   /* curriculum: data sopra il titolo nelle righe lunghe */
   .cv dl>div{display:block}
   .cv dt{margin-bottom:2px}
