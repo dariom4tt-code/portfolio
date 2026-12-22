@@ -400,7 +400,7 @@ export function buildWorld(mobile: boolean): World {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     // il bordo del buco è irregolare: la distanza dal centro ha un po' di rumore
     const x = -W / 2 + (c + 0.5) * bw, y = H / 2 - (r + 0.5) * bh;
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(center.x + x, center.y + y, center.z - DEPTH / 2), new THREE.Quaternion(), new THREE.Vector3(bw * 0.97, bh * 0.97, DEPTH));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(center.x + x, center.y + y, center.z - DEPTH / 2), new THREE.Quaternion(), new THREE.Vector3(bw * 0.998, bh * 0.998, DEPTH)); // a muro intero i mattoni combaciano: niente giunture
     base.push(m);
     mesh.setMatrixAt(n, m);
     iuv.set([(x - bw / 2) / TW + 0.5, (y - bh / 2) / TH + 0.5, bw / TW, bh / TH], n * 4);

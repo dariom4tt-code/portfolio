@@ -13,11 +13,15 @@
   -webkit-mask:linear-gradient(90deg,transparent 30%,#000);mask:linear-gradient(90deg,transparent 30%,#000)}
 
 .hero__copy{position:absolute;left:var(--pad);top:calc(var(--head) + 7svh);max-width:min(60vw,820px);z-index:2}
+/* velo morbido dietro alle parole: il retino della parete scende a circa un quinto dietro al testo e torna pieno
+   verso la custodia; sparisce con il testo quando si scorre (niente rettangoli: i bordi vanno a zero) */
+.hero__copy::before{content:"";position:absolute;z-index:-1;inset:-16svh -7vw -14svh calc(var(--pad) * -1);pointer-events:none;
+  background:radial-gradient(farthest-side at 36% 50%,rgba(10,13,14,.86),rgba(10,13,14,.8) 46%,rgba(10,13,14,.5) 72%,rgba(10,13,14,0))}
 .hero__name{font-size:clamp(64px,min(11.4vw,19svh),220px);line-height:.84;margin:14px 0 18px;
   text-shadow:0 0 28px rgba(167,232,161,.18)}
 .hero__name span{display:block}
 .hero__role{font:700 clamp(26px,min(3.4vw,5.4svh),54px)/.98 var(--fh);text-transform:uppercase;color:var(--accent);max-width:16ch}
-.hero__line{color:var(--dim);font-size:clamp(15px,1.2vw,18px);max-width:44ch;margin:16px 0 26px}
+.hero__line{color:#C9D2CE;font-size:clamp(15px,1.2vw,18px);max-width:44ch;margin:16px 0 26px}
 .hero__cta{display:flex;flex-wrap:wrap;gap:12px}
 
 .hero__rig{position:absolute;width:var(--w);height:var(--h);right:calc(var(--pad) + 6vw);top:calc(50% - var(--h) / 2 + 3svh);

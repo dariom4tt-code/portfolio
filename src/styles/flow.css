@@ -65,8 +65,8 @@
   .hero__pin{--w:min(40vw,calc(30svh * .71),220px)}
   .hero__copy{top:calc(var(--head) + 1.5svh)}
   /* il retino della parete si attenua dietro alle parole */
-  .hero__copy::before{content:"";position:absolute;z-index:-1;inset:-30px calc(var(--pad) * -1) -40px;pointer-events:none;
-    background:linear-gradient(rgba(10,13,14,.8),rgba(10,13,14,.62) 70%,rgba(10,13,14,0))}
+  .hero__copy::before{inset:-30px calc(var(--pad) * -1) -56px;
+    background:linear-gradient(rgba(10,13,14,.86),rgba(10,13,14,.8) 62%,rgba(10,13,14,.45) 82%,rgba(10,13,14,0))}
   .hero__name{margin:8px 0 10px}
   .hero__role{max-width:none;font-size:clamp(24px,7.8vw,38px)}
   .hero__line{display:block;font-size:16px;margin:12px 0 16px;max-width:40ch;color:var(--ink)}
