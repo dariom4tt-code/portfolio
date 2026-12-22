@@ -284,15 +284,20 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return P.rest(i, j === k ? P.slideAt(j, t) : 0, out);
   });
   let dvdKey = '';
-  const poseDvds = () => {
-    const key = prog.map((p) => p.t.toFixed(4)).join() + stage.flow;
+  /**
+   * show: 1 nella scena dei progetti, 0 fuori. Uscendo la custodia scelta rientra nella pila (sulla stessa strada),
+   * tornando ne esce di nuovo: non resta sospesa davanti alle altre scene.
+   */
+  const poseDvds = (show: number) => {
+    const key = prog.map((p) => p.t.toFixed(4)).join() + stage.flow + show.toFixed(3);
     if (key === dvdKey) return false;
     dvdKey = key;
     presentFor();
+    const tOf = (k: number) => prog[k].t * show;
     W.dvds.forEach((d, k) => {
-      const t = prog[k].t;
+      const t = tOf(k);
       if (t > 0) P.path(k, t, present, pose);
-      else { const j = P.support(k); P.rest(k, j === undefined ? 0 : P.slideAt(j, prog[j].t), pose); }
+      else { const j = P.support(k); P.rest(k, j === undefined ? 0 : P.slideAt(j, tOf(j)), pose); }
       d.mesh.position.copy(pose.pos); d.mesh.quaternion.copy(pose.quat);
       d.contact.position.x = pose.pos.x; d.contact.position.z = pose.pos.z;
       (d.contact.material as THREE.MeshBasicMaterial).opacity = 0.55 * clamp01(1 - (pose.pos.y - restY[k]) / 5);
@@ -738,7 +743,10 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
-    const dvdMoved = poseDvds();
+    // custodie: fuori dalla pila solo nella scena dei progetti (escono a camera arrivata, rientrano prima di partire)
+    const ipj = ids.indexOf('progetti');
+    const dvdShow = w.a === ipj && w.b === ipj ? 1 : w.b === ipj ? smooth(range(w.t, 0.55, 1)) : w.a === ipj ? 1 - smooth(range(w.t, 0, 0.45)) : 0;
+    const dvdMoved = poseDvds(dvdShow);
     const boardMoved = boardAt(w.a === ik ? 1 : w.b === ik && w.a !== w.b ? range(w.t, 0.3, 1) : 0);
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
