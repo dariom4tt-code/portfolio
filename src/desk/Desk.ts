@@ -14,6 +14,8 @@ import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
 import { tools as TOOLS } from '../data/site';
 import * as B from './board';
 import { HERO_T, heroP } from '../animations/heroTiming';
+import { PRESENT, DVD } from './dvdPile';
+import { previewHost } from '../lib/variant';
 
 type V3 = [number, number, number];
 /** fit: l'oggetto (larghezza, altezza) deve stare nello schermo: la distanza si calcola dalle proporzioni */
@@ -27,7 +29,7 @@ const SHOTS: Record<string, Shot> = {
   // quaderno: dall'alto, quasi in pianta, per leggere le pagine
   quaderno: { pos: [26, 68, 66], look: [26, 0, 33], sx: 0, sy: -0.09, mobileK: 1.95 },
   video: { pos: [-46, 44, 108], look: [-62, 27, -16], sx: 0.2 },
-  progetti: { pos: [58, 58, 100], look: [76, 6, 30], sx: 0.3 },
+  progetti: { pos: [50.8, 64.4, 111.6], look: [72, 4, 30], sx: 0.17 },
   // curriculum: davanti al monitor, abbastanza vicino da leggere lo schermo
   cv: { pos: [36, 38, 62], look: [57, 21, -12], sx: 0.2, mobileK: 1.3 },
   // curriculum, dopo la lettura: il PC al centro, di fronte; sotto la didascalia della categoria
@@ -49,7 +51,7 @@ const FLOW: Record<string, FlowShot> = {
   profilo: { look: [-36, 0.3, 30], dir: [0.06, 1, 0.86], fit: [46, 26] },
   quaderno: { look: [26.1, 1.4, 32], dir: [0, 1, 0.49], fit: [21.4, 26.5] },
   video: { look: [-65.5, 30, -14.6], dir: [0.13, 0.16, 1], fit: [50, 41] },
-  progetti: { look: [75, 11, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
+  progetti: { look: [75, 12.5, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
   // PC: inquadrato sul vetro (la scocca può uscire ai lati), il testo del terminale si legge sul telefono
   cv: { look: [55.3, 22.4, -13.7], dir: [-0.22, 0.14, 1], fit: [33, 28] },
   contatti: { look: [0, 78, -88], dir: [0, 0.01, 1], fit: [84, 54.6] },
@@ -239,21 +241,77 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     pointer.y = (e.clientY / innerHeight - 0.5) * 2;
   };
 
-  /* ---- DVD scelto sullo scaffale: esce dalla pila e si gira verso la camera ---- */
-  let selected = document.querySelector('.pindex__row.is-sel')?.getAttribute('href')?.slice(1) ?? W.dvds[0].id;
-  const placeDvds = (instant = false) => {
-    W.dvds.forEach((d, i) => {
-      const on = d.id === selected;
-      const pos = on ? W.dvdArea.clone().add(new THREE.Vector3(1, 11, 9)) : d.rest.pos;
-      const rot = on ? new THREE.Euler(0.78, -0.16, 0.05) : d.rest.rot;
-      const dur = instant ? 0 : 0.7;
-      gsap.to(d.mesh.position, { x: pos.x, y: pos.y, z: pos.z, duration: dur, ease: 'power3.out', delay: on ? 0.05 : 0, onUpdate: () => { dirty = true; } });
-      gsap.to(d.mesh.rotation, { x: rot.x, y: rot.y, z: rot.z, duration: dur, ease: 'power3.out', delay: on ? 0.05 : 0 });
-      void i;
-    });
+  /* ---- DVD scelto: si sfila se ne ha uno sopra, sale oltre le altre custodie e vola verso la camera ----
+   * Percorsi deterministici (dvdPile): all'andata e al ritorno la custodia ripassa sulla stessa strada.
+   * Una sola custodia alla volta è fuori posto: prima rientra la precedente, poi esce la nuova. */
+  const P = W.pile;
+  const prog = W.dvds.map(() => ({ t: 0 }));
+  const restY = W.dvds.map((_, k) => P.rest(k).pos.y);
+  const dvdIndex = (id: string | null | undefined) => Math.max(0, W.dvds.findIndex((d) => d.id === id));
+  const present = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const presentDir = new THREE.Vector3();
+  const pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const presentFor = () => {
+    if (stage.flow) presentDir.set(...FLOW.progetti.dir);
+    else presentDir.set(...SHOTS.progetti.pos).sub(P.area).sub(PRESENT);
+    P.presentPose(presentDir, present);
+    // desktop: la custodia scelta viene incontro al visitatore (sul telefono la camera la inquadra già da vicino)
+    if (!stage.flow) present.pos.addScaledVector(presentDir.normalize(), 16);
+    return present;
   };
-  const onDvd = (e: Event) => { selected = (e as CustomEvent<string>).detail; placeDvds(); };
-  placeDvds(true);
+  /** posa di ogni custodia con la custodia k a t (le altre ferme): usata anche dai test */
+  const poseAll = (k: number, t: number) => W.dvds.map((_, i) => {
+    const out = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+    if (i === k && t > 0) return P.path(i, t, presentFor(), out);
+    const j = P.support(i);
+    return P.rest(i, j === k ? P.slideAt(j, t) : 0, out);
+  });
+  let dvdKey = '';
+  const poseDvds = () => {
+    const key = prog.map((p) => p.t.toFixed(4)).join() + stage.flow;
+    if (key === dvdKey) return false;
+    dvdKey = key;
+    presentFor();
+    W.dvds.forEach((d, k) => {
+      const t = prog[k].t;
+      if (t > 0) P.path(k, t, present, pose);
+      else { const j = P.support(k); P.rest(k, j === undefined ? 0 : P.slideAt(j, prog[j].t), pose); }
+      d.mesh.position.copy(pose.pos); d.mesh.quaternion.copy(pose.quat);
+      d.contact.position.x = pose.pos.x; d.contact.position.z = pose.pos.z;
+      (d.contact.material as THREE.MeshBasicMaterial).opacity = 0.55 * clamp01(1 - (pose.pos.y - restY[k]) / 5);
+    });
+    return true;
+  };
+  let dvdTl: gsap.core.Timeline | null = null;
+  let selected = dvdIndex(document.querySelector('.pindex__row.is-sel')?.getAttribute('href')?.slice(1) ?? W.dvds[0].id);
+  const select = (k: number, instant = false) => {
+    selected = k;
+    dvdTl?.kill();
+    if (instant) { prog.forEach((p, i) => { p.t = i === k ? 1 : 0; }); return; }
+    const tl = gsap.timeline();
+    prog.forEach((p, i) => { if (i !== k && p.t > 0) tl.to(p, { t: 0, duration: 0.05 + 0.55 * p.t, ease: 'none' }, 0); });
+    if (prog[k].t < 1) tl.to(prog[k], { t: 1, duration: 0.05 + 0.85 * (1 - prog[k].t), ease: 'none' }, '>');
+    dvdTl = tl;
+  };
+  const onDvd = (e: Event) => { const k = dvdIndex((e as CustomEvent<string>).detail); if (k !== selected || prog[k].t < 1) select(k); };
+  select(selected, true);
+  if (previewHost) (window as unknown as Record<string, unknown>).__dvd = {
+    n: W.dvds.length, ids: W.dvds.map((d) => d.id), half: [DVD.w / 2, DVD.t / 2, DVD.l / 2],
+    poses: (k: number, t: number) => poseAll(k, t).map((p) => [p.pos.x, p.pos.y, p.pos.z, p.quat.x, p.quat.y, p.quat.z, p.quat.w]),
+    live: () => W.dvds.map((d) => [d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.mesh.quaternion.x, d.mesh.quaternion.y, d.mesh.quaternion.z, d.mesh.quaternion.w]),
+    prog: () => prog.map((p) => p.t),
+    cam: () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, view: camera.view, zoom: camera.zoom }),
+    /** angoli della custodia k sullo schermo (pixel CSS) */
+    screen: (k: number) => {
+      const d = W.dvds[k].mesh, out: number[][] = [];
+      camera.updateMatrixWorld();
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        const v = new THREE.Vector3(sx * DVD.w / 2, sy * DVD.t / 2, sz * DVD.l / 2).applyQuaternion(d.quaternion).add(d.position).project(camera);
+        out.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]);
+      }
+      return out;
+    },
+  };
 
   /* ---- parete: trema mentre il DVD si apre, poi al centro si apre un buco e i pezzi volano verso la camera ---- */
   const tmp = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler() };
@@ -656,11 +714,12 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
     // bacheca: il faretto nel passaggio verso il finale e nel finale
     const ik = ids.indexOf('contatti');
+    const dvdMoved = poseDvds();
     const boardMoved = boardAt(w.a === ik ? 1 : w.b === ik && w.a !== w.b ? range(w.t, 0.3, 1) : 0);
 
     const moved = Math.abs(camera.position.x - last.x) + Math.abs(camera.position.y - last.y) + Math.abs(camera.position.z - last.z)
       + Math.abs(cam.look.x - last.lx) + Math.abs(cam.sx - last.sx) * 100 + Math.abs(cam.sy - last.sy) * 100;
-    if (moved > 1e-3 || dirty || nbMoved || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || gsap.isTweening(W.dvds.map((d) => d.mesh.position))) {
+    if (moved > 1e-3 || dirty || nbMoved || animating || monitorChanged || gsap.isTweening(tvZoom) || wallMoved || boardMoved || jolt > 0 || dvdMoved) {
       Object.assign(last, { x: camera.position.x, y: camera.position.y, z: camera.position.z, lx: cam.look.x, sx: cam.sx, sy: cam.sy });
       dirty = false;
       renderer.render(W.scene, camera);

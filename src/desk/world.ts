@@ -13,6 +13,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { projects, notebook as NOTEBOOK } from '../data/site';
 import * as T from './textures';
 import * as B from './board';
+import { DvdPile, DVD } from './dvdPile';
 
 export const ORDER = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)];
 
@@ -79,8 +80,9 @@ export interface World {
   monitor: { group: THREE.Group; screen: THREE.Mesh; painter: T.MonitorScreen; screenTex: THREE.CanvasTexture; glow: THREE.PointLight };
   folder: THREE.Mesh;
   notebook: { group: THREE.Group; leaves: Leaf[]; hinge: THREE.Vector3 };
-  dvds: { id: string; mesh: THREE.Group; rest: { pos: THREE.Vector3; rot: THREE.Euler } }[];
+  dvds: { id: string; mesh: THREE.Group; contact: THREE.Mesh }[];
   dvdArea: THREE.Vector3;
+  pile: DvdPile;
   wall: {
     mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; vel: THREE.Vector3[]; spin: THREE.Vector3[]; start: number[]; near: number[]; center: THREE.Vector3;
     depth: number; glow: THREE.PointLight;
@@ -343,29 +345,46 @@ export function buildWorld(mobile: boolean): World {
   notebook.add(rings);
   scene.add(notebook);
 
-  /* ---- DVD sparsi ---- */
+  /* ---- DVD sulla scrivania: custodie rigide, indipendenti, appoggiate secondo il loro spessore ---- */
   const dvdArea = new THREE.Vector3(74, 0, 32);
-  const layout: [number, number, number, number][] = [ // x, z, rotazione, piano della pila
-    [-9, -8, 0.18, 0], [6, -11, -0.32, 0], [-3, 6, 0.42, 0], [12, 7, -0.08, 0],
-    [-9, -8, 0.05, 1], [6, -11, -0.5, 1], [-3, 6, 0.6, 1],
-  ];
-  const caseMat = std('#0C1113', 0.4);
+  const pile = new DvdPile(ORDER.map((p) => p.id), dvdArea);
+  // plastica nera semilucida; sul telefono senza vernice trasparente
+  const caseMat = mobile
+    ? new THREE.MeshStandardMaterial({ color: '#0d1214', roughness: 0.4, metalness: 0 })
+    : new THREE.MeshPhysicalMaterial({ color: '#0b1012', roughness: 0.45, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.32 });
+  const caseGeo = new RoundedBoxGeometry(DVD.w, DVD.t, DVD.l, 3, 0.34);
+  const coverGeo = new THREE.PlaneGeometry(DVD.w - 0.5, DVD.l - 0.5);
+  const filmGeo = new THREE.PlaneGeometry(DVD.w - 0.22, DVD.l - 0.22);
+  // pellicola della custodia: un riflesso appena percettibile sopra la copertina
+  const filmMat = new THREE.MeshPhysicalMaterial({ color: '#e8f2f6', roughness: 0.12, metalness: 0, transparent: true, opacity: 0.07, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const contactTex = tex(T.contactShadow(), false);
+  const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, color: '#000000', transparent: true, opacity: 0.55, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const contactGeo = new THREE.PlaneGeometry(DVD.w + 5, DVD.l + 5);
+  contactGeo.rotateX(-Math.PI / 2);
   const dvds = ORDER.map((p, i) => {
-    const [x, z, ry, level] = layout[i];
-    const coverMat = new THREE.MeshStandardMaterial({ color: '#1a2224', roughness: 0.42 });
+    const coverMat = new THREE.MeshStandardMaterial({ color: '#1a2224', roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const spineMat = new THREE.MeshStandardMaterial({ color: '#121a1c', roughness: 0.5 });
     void T.projectCover(p).then((c) => { coverMat.map = tex(c); coverMat.color.set('#ffffff'); coverMat.needsUpdate = true; });
     void T.projectSpine(p).then((c) => { spineMat.map = tex(c); spineMat.color.set('#ffffff'); spineMat.needsUpdate = true; });
     const g = new THREE.Group();
-    const body = shadow(new THREE.Mesh(new THREE.BoxGeometry(13.5, 1.4, 19), [caseMat, spineMat, coverMat, caseMat, caseMat, caseMat]));
-    // pellicola trasparente sopra la copertina: dà il riflesso della plastica
-    const film = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 19), new THREE.MeshStandardMaterial({ color: '#dfeef7', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.1 }));
-    film.rotation.x = -Math.PI / 2; film.position.y = 0.72;
-    g.add(body, film);
-    const rest = { pos: new THREE.Vector3(dvdArea.x + x, 0.7 + level * 1.45, dvdArea.z + z), rot: new THREE.Euler(0, ry, 0) };
-    g.position.copy(rest.pos); g.rotation.copy(rest.rot);
+    // dorso sul lato lungo sinistro (-x); copertina inserita sotto la pellicola, un filo sopra la plastica
+    const body = shadow(new THREE.Mesh(caseGeo, [caseMat, spineMat, caseMat, caseMat, caseMat, caseMat]));
+    const cover = new THREE.Mesh(coverGeo, coverMat);
+    cover.rotation.x = -Math.PI / 2; cover.position.y = DVD.t / 2 + 0.012; cover.receiveShadow = true;
+    const film = new THREE.Mesh(filmGeo, filmMat);
+    film.rotation.x = -Math.PI / 2; film.position.y = DVD.t / 2 + 0.03;
+    g.add(body, cover, film);
+    const rest = pile.rest(i);
+    g.position.copy(rest.pos); g.quaternion.copy(rest.quat);
     scene.add(g);
-    return { id: p.id, mesh: g, rest };
+    // ombra di contatto sul piano: segue la custodia e sparisce mentre sale
+    const contact = new THREE.Mesh(contactGeo, contactMat.clone());
+    contact.position.set(rest.pos.x, 0.03, rest.pos.z); contact.rotation.y = new THREE.Euler().setFromQuaternion(rest.quat, 'YXZ').y;
+    contact.renderOrder = -1;
+    scene.add(contact);
+    return { id: p.id, mesh: g, contact };
   });
 
   /* ---- parete a retino davanti alla camera della prima schermata: copre tutta la vista ---- */
@@ -495,7 +514,7 @@ export function buildWorld(mobile: boolean): World {
     monitor: { group: monitor, screen: mScreen, painter: mPainter, screenTex: mTex, glow: mGlow },
     folder,
     notebook: { group: notebook, leaves, hinge },
-    dvds, dvdArea,
+    dvds, dvdArea, pile,
     wall: { mesh, base, vel, spin, start, near, center, depth: DEPTH, glow: tunnelGlow, shards, sparks: { points: sparks, base: sBase, vel: sVel, start: sStart, mat: sparkMat } },
     board: { group: board, surface, spot: boardSpot, size: [BW, BH] },
     anchors,

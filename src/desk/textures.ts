@@ -605,6 +605,18 @@ export function deskTexture() {
   return c;
 }
 
+/** ombra di contatto di una custodia: rettangolo morbido (alfa), più scuro sotto il centro */
+export function contactShadow() {
+  const W = 148, H = 192;
+  const [c, g] = canvas(W, H);
+  // l'ombra sfocata di un rettangolo disegnato fuori dalla tela: resta solo la sfumatura
+  g.shadowColor = 'rgba(0,0,0,0.9)'; g.shadowBlur = 16; g.shadowOffsetX = W * 2;
+  g.fillStyle = '#000';
+  const mx = W * (2.5 / 18.5), my = H * (2.5 / 24);
+  g.fillRect(mx - W * 2, my, W - mx * 2, H - my * 2);
+  return c;
+}
+
 /** muro a retino: punti verdi più fitti a destra (dietro la custodia), appena accennati dietro il testo */
 export function wallTexture() {
   const W = 1024, H = 640;
