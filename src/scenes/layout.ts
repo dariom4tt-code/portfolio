@@ -195,6 +195,21 @@ export function computeLayout() {
 computeLayout();
 
 export const seg = (id: string) => stage.byId[id];
+
+/*
+ * Rotazione o nuova dimensione dello schermo: la pellicola si rimisura e la pagina torna nella stessa scena, allo
+ * stesso punto (Stage). Finché non è sistemata (busy) lo scroll salta: chi reagisce all'uscita da una scena aspetta
+ * con whenSettled e poi guarda dov'è davvero (il video non si ferma ruotando il telefono).
+ */
+export const settle = { busy: false };
+let waiting: (() => void)[] = [];
+export function whenSettled(fn: () => void) { if (settle.busy) waiting.push(fn); else fn(); }
+export function settled() {
+  settle.busy = false;
+  const w = waiting;
+  waiting = [];
+  w.forEach((f) => f());
+}
 /** scena attiva per una posizione di scroll: il cambio avviene a metà transizione, quando il retino copre tutto */
 export function sceneAt(y: number): number {
   const s = stage.segs;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap';
-import { stage, computeLayout, sceneAt, SCENES, GAP, CV_DESK } from './layout';
+import { stage, computeLayout, sceneAt, SCENES, GAP, CV_DESK, settle, settled } from './layout';
 import { installLinkHandling, navigate, resolve, targetOf } from './nav';
 import { DeskCanvas } from '../desk/DeskCanvas';
 import { installNbLinks } from '../lib/nbStore';
@@ -29,15 +29,19 @@ export function Stage({ children }: { children: ReactNode }) {
     ScrollTrigger.addEventListener('refreshInit', setHeight);
 
     let active = -1;
-    const apply = (y: number) => {
+    /** refresh: si riapplicano gli stati anche con la stessa scena (una sezione rimontata, per esempio ruotando
+     *  lo schermo tra telefono e desktop, nasce senza: resterebbe invisibile) */
+    const apply = (y: number, refresh = false) => {
       const i = sceneAt(y);
-      if (i === active) return;
+      if (i === active && !refresh) return;
+      const changed = i !== active;
       active = i;
       const list = scenes();
       // le scene inattive sono trasparenti e inerti: fuori dal tab e dai lettori di schermo
       // (in flusso, sul telefono, tutte le scene sono nella pagina e restano raggiungibili)
       if (stage.flow) list.forEach((s) => { s.classList.add('is-active'); s.removeAttribute('inert'); });
       else list.forEach((s, k) => { s.classList.toggle('is-active', k === i); s.toggleAttribute('inert', k !== i); });
+      if (!changed) return;
       const id = SCENES[i].id;
       navLinks().forEach((a) => {
         const on = a.getAttribute('href') === `#${id}`;
@@ -58,7 +62,7 @@ export function Stage({ children }: { children: ReactNode }) {
       ScrollTrigger.create({
         start: 0, end: () => stage.total,
         onUpdate: (self) => { apply(self.scroll()); rail?.style.setProperty('--p', self.progress.toFixed(4)); },
-        onRefresh: (self) => apply(self.scroll()),
+        onRefresh: (self) => apply(self.scroll(), true),
         snap: {
           // posizione reale, non quella proiettata dalla velocità: un salto lungo non deve agganciarsi a caso
           snapTo: (v: number, self?: ScrollTrigger) => {
@@ -146,11 +150,11 @@ export function Stage({ children }: { children: ReactNode }) {
         document.documentElement.dataset.band = id;
         window.dispatchEvent(new CustomEvent('bandchange', { detail: id }));
       };
-      const update = (y: number) => { apply(y); clip(y); bandAt(y); };
+      const update = (y: number, refresh = false) => { apply(y, refresh); clip(y); bandAt(y); };
       ScrollTrigger.create({
         start: 0, end: () => stage.total,
         onUpdate: (self) => update(self.scroll()),
-        onRefresh: (self) => update(self.scroll()),
+        onRefresh: (self) => update(self.scroll(), true),
       });
       // l'apertura sparisce mentre la camera entra nel buco del muro
       const hero = scenes()[0].querySelector('.scene__inner');
@@ -190,7 +194,15 @@ export function Stage({ children }: { children: ReactNode }) {
       };
     });
 
-    return () => ScrollTrigger.removeEventListener('refreshInit', setHeight);
+    // una scena rimontata (es. ruotando tra telefono e desktop cambia versione) nasce senza stato: si rimisura tutto
+    let rt = 0;
+    const so = new MutationObserver((list) => {
+      const added = list.some((m) => Array.from(m.addedNodes).some((n) => n instanceof HTMLElement && n.classList.contains('scene')));
+      if (added) { clearTimeout(rt); rt = window.setTimeout(() => ScrollTrigger.refresh(), 60); }
+    });
+    so.observe(root.current!, { childList: true, subtree: true });
+
+    return () => { so.disconnect(); clearTimeout(rt); ScrollTrigger.removeEventListener('refreshInit', setHeight); };
   }, { scope: root });
 
   // link interni, Indietro/Avanti, link diretto all'apertura
@@ -204,17 +216,43 @@ export function Stage({ children }: { children: ReactNode }) {
     // Arrivando da un link diretto la pagina resta agganciata alla destinazione finché non si scorre.
     let anchor: string | null = location.hash || null;
     const release = () => { anchor = null; };
+    // rotazione o nuova dimensione: la stessa scena, allo stesso punto del suo tratto (non lo stesso numero di px).
+    // La posizione si annota scorrendo; al cambio di dimensione si congela, e a ogni rimisura della pellicola si rimette.
+    let pos: { i: number; f: number } | null = null;
+    const track = () => {
+      if (settle.busy || !stage.segs.length) return;
+      const i = sceneAt(scrollY), s = stage.segs[i];
+      pos = { i, f: (scrollY - s.start) / Math.max(1, s.end - s.start) };
+    };
+    let w0 = innerWidth, h0 = innerHeight, settleT = 0;
+    const done = () => { clearTimeout(settleT); settled(); track(); };
+    const onResize = () => {
+      // (la barra degli indirizzi del telefono cambia solo un po' l'altezza: non conta)
+      if (innerWidth === w0 && Math.abs(innerHeight - h0) < 150) return;
+      w0 = innerWidth; h0 = innerHeight;
+      if (!pos) return;
+      settle.busy = true;
+      clearTimeout(settleT); settleT = window.setTimeout(done, 1500); // in ogni caso, anche senza rimisura
+    };
     const keep = () => {
       const r = anchor && stage.flow ? resolve(anchor) : null;
+      const s = pos && stage.segs[pos.i];
       if (r) window.scrollTo({ top: targetOf(r), behavior: 'instant' as ScrollBehavior });
+      else if (settle.busy && pos && s) window.scrollTo({ top: Math.round(s.start + pos.f * Math.max(1, s.end - s.start)), behavior: 'instant' as ScrollBehavior });
+      // finita l'ultima rimisura (i contenuti cambiano altezza a ondate), la pagina è sistemata
+      if (settle.busy) { clearTimeout(settleT); settleT = window.setTimeout(done, 350); }
     };
+    track();
+    addEventListener('scroll', track, { passive: true });
+    addEventListener('resize', onResize);
     ScrollTrigger.addEventListener('refresh', keep);
     addEventListener('wheel', release, { passive: true });
     addEventListener('touchmove', release, { passive: true });
     addEventListener('hashchange', release);
     const t = window.setTimeout(release, 10000);
     return () => {
-      off(); offNb(); clearTimeout(t);
+      off(); offNb(); clearTimeout(t); clearTimeout(settleT);
+      removeEventListener('scroll', track); removeEventListener('resize', onResize);
       ScrollTrigger.removeEventListener('refresh', keep);
       removeEventListener('wheel', release); removeEventListener('touchmove', release); removeEventListener('hashchange', release);
     };

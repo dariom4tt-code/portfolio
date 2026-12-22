@@ -553,9 +553,11 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     W.tv.glow.intensity = playing ? 16 : card ? 12 : on * 30;
     W.tv.led.emissiveIntensity = on > 0 ? 1.6 : 0;
     const power = on > 0.95 && !cut;
+    // (la TV della scena si può rimontare, per esempio ruotando lo schermo: lo stato resta anche nella pagina)
+    if (el && el.classList.contains('is-on') !== power) el.classList.toggle('is-on', power);
     if (power !== tvOn) {
       tvOn = power;
-      el?.classList.toggle('is-on', power);
+      document.documentElement.dataset.tv = power ? 'on' : '';
       window.dispatchEvent(new CustomEvent('desk:tv', { detail: power }));
     }
     return on > 0 && on < 1 || stat > 0.01 && !playing; // il disturbo anima
