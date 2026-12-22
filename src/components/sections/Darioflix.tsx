@@ -179,9 +179,15 @@ function DfLive({ flow }: { flow: boolean }) {
   const prev = useRef(st.n);
 
   // arrivati: il focus sul titolo del progetto (per chi usa la tastiera); il catalogo sul suo titolo
+  // (sul desktop il testo del progetto compare ed entra un istante dopo l'arrivo: si riprova per qualche fotogramma)
   const focusOn = (n: number) => () => {
-    const el = n ? document.getElementById(`df-${items[n - 1].id}`) : screen.current?.querySelector<HTMLElement>('.dfscreen__title');
-    el?.focus({ preventScroll: true });
+    let tries = 40;
+    const go = () => {
+      const el = n ? document.querySelector<HTMLElement>(`.dfx__side #df-${items[n - 1].id}, .dfx__item #df-${items[n - 1].id}`) : screen.current?.querySelector<HTMLElement>('.dfscreen__title');
+      el?.focus({ preventScroll: true });
+      if (document.activeElement !== el && tries-- > 0) requestAnimationFrame(go);
+    };
+    go();
   };
   const go = (n: number) => goTo(n, focusOn(n));
 
