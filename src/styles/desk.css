@@ -14,6 +14,8 @@
 @media (min-width:821px){
   .has-3d :is(.scene--profilo,.scene--video,.scene--progetti,.scene--cv) .scene__content{max-width:min(45vw,700px)}
   .has-3d .prof__grid{grid-template-columns:1fr}
+  /* Chi sono: prima il fascicolo libero, poi il testo sale dal fondo e, finita l'ultima frase, esce in alto */
+  .has-3d .scene--profilo .scene__content{padding-top:112svh;padding-bottom:100svh}
   .has-3d .cvs__grid{grid-template-columns:1fr}
   .has-3d .cv{grid-template-columns:1fr}
 }
@@ -121,6 +123,8 @@
   .has-3d .contact__mail{font-size:clamp(20px,2.3vw,44px)}
 }
 .boardhit{position:absolute;visibility:hidden;z-index:2}
+.dossierhit{position:fixed;visibility:hidden;z-index:5}
+.dossierhit .boardhit__hint{top:10px;bottom:auto}
 .boardhit__open{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
 .boardhit__open:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .boardhit__hint{position:absolute;right:10px;bottom:10px;padding:6px 10px;font:500 13px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);

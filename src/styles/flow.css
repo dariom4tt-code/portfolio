@@ -38,7 +38,7 @@
     -webkit-mask-image:linear-gradient(transparent var(--clip,-4000px),#000 calc(var(--clip,-4000px) + 28px));mask-image:linear-gradient(transparent var(--clip,-4000px),#000 calc(var(--clip,-4000px) + 28px))}
   /* comandi sull'oggetto: restano sopra la fascia finché la scena è quella corrente */
   .scene__win>.winhit{position:fixed;left:0;right:0;top:var(--head);height:calc(var(--band,50svh) - var(--head));z-index:2;visibility:hidden}
-  html[data-band=quaderno] .scene--quaderno .winhit,html[data-band=contatti] .scene--contatti .winhit{visibility:visible}
+  html[data-band=quaderno] .scene--quaderno .winhit,html[data-band=contatti] .scene--contatti .winhit,html[data-band=profilo] .scene--profilo .winhit{visibility:visible}
   .scene__after{display:block;height:var(--track,0)}
   /* i testi della scena entrano alla fine del movimento della camera (--enter dalla regia) */
   .scene:not(.scene--top) [data-enter]{opacity:var(--enter,1);transform:translateY(calc((1 - var(--enter,1)) * 30px))}
@@ -160,6 +160,11 @@
 .zv{position:relative;flex:1;overflow:hidden;touch-action:none;background:#0c1112}
 .zv__in{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}
 .zv__in .boardhit__spot{position:absolute}
+/* fascicolo esteso: due pagine affiancate, o una sotto l'altra in verticale */
+.dzv{display:flex}
+.dzv img{display:block;width:50%;height:auto;user-select:none;-webkit-user-drag:none}
+.dzv--tall{flex-direction:column}
+.dzv--tall img{width:100%}
 .zv__ctl{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .zv__ctl .btn{min-height:48px;font-size:16px}
 

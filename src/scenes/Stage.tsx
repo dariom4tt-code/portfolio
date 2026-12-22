@@ -205,8 +205,19 @@ export function Stage({ children }: { children: ReactNode }) {
       if (added) { clearTimeout(rt); rt = window.setTimeout(() => ScrollTrigger.refresh(), 60); }
     });
     so.observe(root.current!, { childList: true, subtree: true });
+    // arriva (o si perde) la scrivania 3D: il tratto di Chi sono dipende dal testo nella versione 3D. Stessa scena, stesso punto
+    const html = document.documentElement;
+    let had3d = html.classList.contains('has-3d');
+    const mo3 = new MutationObserver(() => {
+      const m = html.classList.contains('has-3d');
+      if (m === had3d) return;
+      had3d = m;
+      dispatchEvent(new Event('stage:hold'));
+      clearTimeout(rt); rt = window.setTimeout(() => ScrollTrigger.refresh(), 60);
+    });
+    mo3.observe(html, { attributes: true, attributeFilter: ['class'] });
 
-    return () => { so.disconnect(); clearTimeout(rt); ScrollTrigger.removeEventListener('refreshInit', setHeight); };
+    return () => { so.disconnect(); mo3.disconnect(); clearTimeout(rt); ScrollTrigger.removeEventListener('refreshInit', setHeight); };
   }, { scope: root });
 
   // link interni, Indietro/Avanti, link diretto all'apertura
@@ -242,7 +253,8 @@ export function Stage({ children }: { children: ReactNode }) {
       hold();
     };
     const keep = () => {
-      const r = anchor && stage.flow ? resolve(anchor) : null;
+      // (anche su desktop: il tratto di Chi sono dipende dal testo e cambia quando arrivano caratteri e 3D)
+      const r = anchor ? resolve(anchor) : null;
       const s = pos && stage.segs[pos.i];
       if (r) window.scrollTo({ top: targetOf(r), behavior: 'instant' as ScrollBehavior });
       else if (settle.busy && pos && s) window.scrollTo({ top: Math.round(s.start + pos.f * Math.max(1, s.end - s.start)), behavior: 'instant' as ScrollBehavior });

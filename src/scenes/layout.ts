@@ -162,6 +162,17 @@ function computeFlow(vw: number, vh: number): boolean {
   stage.band = R;
   return true;
 }
+/**
+ * desktop con la scrivania: tratto di una scena il cui testo scorre (Chi sono), dal contenuto vero in altezze di
+ * schermo; si rimisura a ogni refresh (caratteri caricati, nuova dimensione). Lo scorrimento è 1:1 con il testo.
+ */
+function readLen(id: string, vh: number) {
+  const el = document.getElementById(id);
+  const c = el?.querySelector<HTMLElement>('.scene__content');
+  if (!el || !c || !document.documentElement.classList.contains('has-3d')) return 0;
+  const over = c.scrollHeight - el.clientHeight;
+  return over > 0 ? over / vh + 0.1 : 0;
+}
 export function computeLayout() {
   const vh = window.innerHeight, vw = window.innerWidth;
   stage.flow = isFlow();
@@ -173,7 +184,7 @@ export function computeLayout() {
     const prev = Math.round(pos);
     if (i > 0) pos += (s.tIn ?? T) * vh;
     const start = Math.round(pos);
-    pos += (mobile ? s.body.m : s.body.d) * vh;
+    pos += (mobile ? s.body.m : (s.id === 'profilo' && readLen(s.id, vh)) || s.body.d) * vh;
     const end = Math.round(pos);
     let marks: Record<string, number> | undefined;
     if (s.id === 'cv') {

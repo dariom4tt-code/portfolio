@@ -3,7 +3,7 @@
  * Copertine DVD della "collana", etichetta della cassetta scritta a mano, fascicolo, quaderno, schermi.
  * Le copertine servono anche all'HTML (scaffale senza 3D).
  */
-import { person, profile, projects, videos, notebook, tools, type Project } from '../data/site';
+import { person, projects, videos, notebook, tools, dossier, type Project } from '../data/site';
 import * as Board from './board';
 
 const C = { base: '#0A0D0E', ink: '#F2F5F3', acc: '#A7E8A1', dim: 'rgba(242,245,243,.62)', cold: '#BFD8E6' };
@@ -215,52 +215,155 @@ export async function cassetteSpine() {
 /* ------------------------------------------------------------------ fascicolo */
 
 /** fascicolo aperto visto dall'alto: foto con graffetta a sinistra, scheda dati a destra */
-export async function folderTexture() {
-  await loadFonts();
-  const W = 1200, H = 820;
-  const [c, g] = canvas(W, H);
-  const photo = await loadImage(person.portrait.src);
-  // cartellina
+/* ------------------------------------------------------------------ fascicolo (Chi sono) */
+
+/** pagina del fascicolo in unità logiche: il disegno si scala per la texture 3D e per la vista ingrandita */
+export const DPAGE = { w: 600, h: 820 };
+const TYPE = '"Courier Prime", "Courier New", ui-monospace, monospace';
+const TINK = '#1c1f22', PEN = '#1d2a4a', RED = '#B3262B';
+
+/** graffetta metallica vista dall'alto, centrata in (0, 0) */
+function paperclip(g: CanvasRenderingContext2D) {
+  g.save(); g.lineCap = 'round';
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 6;
+  g.beginPath(); g.roundRect(-18, -54, 40, 108, 20); g.stroke();
+  g.strokeStyle = '#A8B2B6'; g.lineWidth = 5;
+  g.beginPath(); g.roundRect(-20, -56, 40, 108, 20); g.stroke();
+  g.beginPath(); g.roundRect(-11, -40, 22, 78, 11); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5;
+  g.beginPath(); g.roundRect(-21, -57, 40, 108, 20); g.stroke();
+  g.restore();
+}
+
+/** stampa fotografica con bordo bianco e ombra (immagine intera, proporzioni conservate) */
+function print(g: CanvasRenderingContext2D, img: HTMLImageElement | null, w: number, h: number, border: number, bottom = border) {
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 8;
+  g.fillStyle = '#F3F1EA'; g.fillRect(-w / 2, -h / 2, w, h);
+  g.shadowColor = 'transparent';
+  const iw = w - border * 2, ih = h - border - bottom;
+  if (img) { g.filter = 'grayscale(1) contrast(1.06)'; cover(g, img, -w / 2 + border, -h / 2 + border, iw, ih, 0.5, 0.32); g.filter = 'none'; }
+  else { g.fillStyle = '#2a2f31'; g.fillRect(-w / 2 + border, -h / 2 + border, iw, ih); }
+}
+
+/** timbro a inchiostro rosso, un po' consumato */
+function stamp(g: CanvasRenderingContext2D, text: string, x: number, y: number, rot: number) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  g.globalAlpha = 0.82; g.strokeStyle = RED; g.fillStyle = RED;
+  g.lineWidth = 5; g.strokeRect(-118, -34, 236, 68);
+  g.lineWidth = 2; g.strokeRect(-110, -26, 220, 52);
+  g.font = `700 38px ${TYPE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 3);
+  // inchiostro irregolare: piccoli vuoti
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 160; i++) { g.globalAlpha = Math.random() * 0.5; g.fillRect(-120 + Math.random() * 240, -36 + Math.random() * 72, 2 + Math.random() * 3, 1 + Math.random() * 2); }
+  g.restore();
+}
+
+/** pagina sinistra: ritratto con graffetta, foto al bar sovrapposta, appunti a penna, timbro */
+async function dossierLeft(g: CanvasRenderingContext2D) {
+  const [photo, bar] = await Promise.all([loadImage(person.portrait.src), loadImage(dossier.bar.src)]);
+  const { w: W, h: H } = DPAGE;
   g.fillStyle = '#B9C4BF'; g.fillRect(0, 0, W, H);
-  grain(g, W, H, 0.04);
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(W / 2 - 3, 0, 6, H);
-  // foglio dati a destra
-  const sx = W / 2 + 40, sy = 46, sw = W / 2 - 90, sh = H - 90;
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(sx + 8, sy + 10, sw, sh);
-  g.fillStyle = '#F1F3EF'; g.fillRect(sx, sy, sw, sh);
-  g.fillStyle = '#14201B';
-  g.font = `500 16px ${F.m}`; g.fillText('IDENTIKIT · FOGLIO PERSONALE', sx + 34, sy + 52);
-  g.fillStyle = '#2f7a3a'; g.fillRect(sx + 34, sy + 66, 60, 4);
-  g.fillStyle = '#14201B'; g.font = `700 72px ${F.h}`;
-  g.fillText(person.first.toUpperCase(), sx + 34, sy + 150); g.fillText(person.last.toUpperCase(), sx + 34, sy + 214);
-  g.font = `600 22px ${F.b}`; g.fillStyle = '#2f5a3f';
-  wrap(g, person.role, sx + 34, sy + 262, sw - 68, 28);
-  g.font = `500 15px ${F.m}`; g.fillStyle = '#4A5A53';
-  g.fillText('CITTÀ ........ ' + person.city.toUpperCase(), sx + 34, sy + 340);
-  // il testo del foglio si legge nella pagina: qui solo le righe scritte, non leggibili, e la firma
-  g.fillStyle = 'rgba(20,32,27,.22)';
-  const rows = [0.94, 0.88, 0.97, 0.62, 0, 0.91, 0.84, 0.7, 0, 0.95, 0.9, 0.78];
-  rows.forEach((w, i) => { if (w) g.fillRect(sx + 34, sy + 384 + i * 22, (sw - 68) * w, 7); });
-  g.save(); g.translate(sx + 40, sy + sh - 46); g.rotate(-0.06);
-  g.font = `400 40px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(profile.signature, 0, 0);
+  // ritratto principale (quello della 1.4), fissato con la graffetta
+  g.save(); g.translate(250, 318); g.rotate(-0.045);
+  print(g, photo, 300, 392, 16, 64);
+  g.font = `400 24px ${F.hand}`; g.fillStyle = PEN; g.fillText(person.name, -132, 176);
+  g.translate(10, -196); paperclip(g);
   g.restore();
-  // timbro
-  g.save(); g.translate(sx + sw - 150, sy + sh - 90); g.rotate(-0.16);
-  g.strokeStyle = 'rgba(47,122,58,.75)'; g.lineWidth = 4; g.strokeRect(-90, -30, 180, 60);
-  g.font = `500 18px ${F.m}`; g.fillStyle = 'rgba(47,122,58,.85)'; g.textAlign = 'center'; g.fillText('CHI SONO', 0, 7);
+  // foto al bar: in bianco e nero, inclinata, sovrapposta in basso a destra (viso e tazzina visibili)
+  const bw = 330, bh = Math.round((bw - 24) * dossier.bar.h / dossier.bar.w) + 24;
+  g.save(); g.translate(416, 622); g.rotate(0.075);
+  print(g, bar, bw, bh, 12);
   g.restore();
-  // foto a sinistra, leggermente ruotata, con graffetta
-  g.save(); g.translate(W / 4 + 10, H / 2 + 6); g.rotate(-0.05);
-  const pw = 400, ph = 520;
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-pw / 2 + 10, -ph / 2 + 12, pw, ph);
-  g.fillStyle = '#F4F5F1'; g.fillRect(-pw / 2, -ph / 2, pw, ph);
-  if (photo) { g.filter = 'grayscale(1) contrast(1.08)'; cover(g, photo, -pw / 2 + 18, -ph / 2 + 18, pw - 36, ph - 90, 0.5, 0.3); g.filter = 'none'; }
-  g.font = `400 30px ${F.hand}`; g.fillStyle = '#1c2430'; g.fillText(person.name, -pw / 2 + 26, ph / 2 - 26);
-  // graffetta
-  g.strokeStyle = '#9AA6AB'; g.lineWidth = 6; g.lineCap = 'round';
-  g.beginPath(); g.roundRect(-40, -ph / 2 - 30, 44, 110, 22); g.stroke();
-  g.beginPath(); g.roundRect(-30, -ph / 2 - 14, 26, 80, 13); g.stroke();
+  // appunti a penna
+  g.fillStyle = PEN; g.font = `400 30px ${F.hand}`;
+  g.save(); g.translate(400, 86); g.rotate(-0.06); g.fillText(dossier.left.caseLabel.replace('CASO N.', 'Caso n.'), 0, 0); g.restore();
+  g.save(); g.translate(46, 776); g.rotate(-0.035); g.font = `400 27px ${F.hand}`; g.fillText(dossier.left.note, 0, 0);
+  // freccia verso la foto al bar
+  g.strokeStyle = PEN; g.lineWidth = 2.5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(300, -14); g.quadraticCurveTo(330, -40, 318, -78); g.stroke();
+  g.beginPath(); g.moveTo(308, -66); g.lineTo(318, -80); g.lineTo(326, -66); g.stroke();
   g.restore();
+  // timbro: sul cartoncino, lontano dai volti
+  stamp(g, dossier.left.stamp, 128, 596, -0.16);
+}
+
+/** pagina destra: il dossier dattiloscritto su carta chiara */
+function dossierRight(g: CanvasRenderingContext2D) {
+  const { w: W, h: H } = DPAGE;
+  g.fillStyle = '#B9C4BF'; g.fillRect(0, 0, W, H);
+  const sx = 28, sy = 30, sw = W - 56, sh = H - 58;
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx + 6, sy + 9, sw, sh);
+  g.fillStyle = '#F3EFE4'; g.fillRect(sx, sy, sw, sh);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(120,100,70,${Math.random() * 0.05})`; g.fillRect(sx + Math.random() * sw, sy + Math.random() * sh, 2, 2); }
+  const x = sx + 30, max = sw - 60;
+  // il testo deve stare nel foglio: se non entra, il corpo scende un poco
+  for (let fs = 17; fs >= 12; fs -= 0.5) {
+    const lh = fs * 1.32;
+    const layout = (draw: boolean) => {
+      let y = sy + 52;
+      g.fillStyle = TINK; g.textBaseline = 'alphabetic';
+      g.font = `700 ${fs + 7}px ${TYPE}`; if (draw) g.fillText(dossier.title, x, y);
+      y += 12; if (draw) { g.fillStyle = TINK; g.fillRect(x, y, max, 2); g.fillRect(x, y + 5, max, 1); }
+      y += 14 + lh;
+      for (const [k, v] of dossier.fields) {
+        g.font = `400 ${fs - 1}px ${TYPE}`;
+        const label = k.toUpperCase();
+        const lw = g.measureText(label).width;
+        g.font = `700 ${fs}px ${TYPE}`;
+        const vw = g.measureText(v).width;
+        if (draw) {
+          g.font = `400 ${fs - 1}px ${TYPE}`; g.fillStyle = '#4a4640'; g.fillText(label, x, y);
+          g.fillStyle = 'rgba(28,31,34,.45)';
+          for (let d = x + lw + 8; d < x + max - vw - 8; d += 7) g.fillRect(d, y - 2, 2, 2);
+          g.font = `700 ${fs}px ${TYPE}`; g.fillStyle = TINK; g.fillText(v, x + max - vw, y);
+        }
+        y += lh * 1.12;
+      }
+      const block = (title: string, body: () => void) => { y += lh * 0.55; g.font = `700 ${fs}px ${TYPE}`; g.fillStyle = TINK; if (draw) g.fillText(title, x, y); y += lh; body(); };
+      const para = (t: string) => {
+        g.font = `400 ${fs}px ${TYPE}`; g.fillStyle = '#2a2a28';
+        let line = '';
+        for (const w of t.split(' ')) {
+          const tt = line ? line + ' ' + w : w;
+          if (g.measureText(tt).width > max && line) { if (draw) g.fillText(line, x, y); y += lh; line = w; } else line = tt;
+        }
+        if (line) { if (draw) g.fillText(line, x, y); y += lh; }
+      };
+      block(dossier.marks.title, () => para(dossier.marks.text));
+      block(dossier.skills.title, () => {
+        g.font = `400 ${fs}px ${TYPE}`; g.fillStyle = '#2a2a28';
+        const items = dossier.skills.items, half = Math.ceil(items.length / 2);
+        items.forEach((it, i) => { if (draw) g.fillText('— ' + it, x + (i < half ? 0 : max / 2), y + (i % half) * lh); });
+        y += half * lh;
+      });
+      block(dossier.notes.title, () => para(dossier.notes.text));
+      block(dossier.quote.title, () => para(dossier.quote.text));
+      return y;
+    };
+    if (layout(false) <= sy + sh - 18 || fs <= 12) { layout(true); break; }
+  }
+}
+
+/** le due pagine del fascicolo, ciascuna a scala s (unità logiche DPAGE) */
+export async function dossierPages(s: number) {
+  await loadFonts();
+  await Promise.all([document.fonts.load(`400 20px ${TYPE}`), document.fonts.load(`700 20px ${TYPE}`)]).catch(() => undefined);
+  const mk = () => { const [c, g] = canvas(Math.round(DPAGE.w * s), Math.round(DPAGE.h * s)); g.scale(s, s); return [c, g] as const; };
+  const [l, lg] = mk(), [r, rg] = mk();
+  await dossierLeft(lg); dossierRight(rg);
+  return { left: l, right: r };
+}
+
+/** il fascicolo aperto sulla scrivania: le due pagine affiancate, con la piega al centro */
+export async function folderTexture() {
+  const s = 1.7;
+  const { left, right } = await dossierPages(s);
+  const [c, g] = canvas(left.width * 2, left.height);
+  g.drawImage(left, 0, 0); g.drawImage(right, left.width, 0);
+  const mid = left.width;
+  const fold = g.createLinearGradient(mid - 40, 0, mid + 40, 0);
+  fold.addColorStop(0, 'rgba(0,0,0,0)'); fold.addColorStop(0.5, 'rgba(0,0,0,.28)'); fold.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = fold; g.fillRect(mid - 40, 0, 80, left.height);
   return c;
 }
 

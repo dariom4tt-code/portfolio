@@ -10,6 +10,14 @@
 .prof__grid{display:grid;grid-template-columns:1fr minmax(200px,26vw);gap:clamp(24px,5vw,80px);align-items:end}
 .prof__text{display:grid;gap:14px;max-width:62ch;color:var(--dim);font-size:clamp(16px,1.2vw,19px);line-height:1.55}
 .prof__text p:first-child{color:var(--fg)}
+.prof__text strong{color:var(--fg);font-weight:600}
+/* chiusura: in verde, nel carattere dei titoli */
+.prof__motto{margin:28px 0 0;font:700 clamp(34px,3.6vw,64px)/.95 var(--fh);text-transform:uppercase;color:var(--accent);text-wrap:balance}
+/* senza 3D: il fascicolo come immagine che si ingrandisce */
+.prof__dossier{position:relative;display:block;width:100%;max-width:640px;padding:0;border:0;background:none;cursor:zoom-in;justify-self:end}
+.prof__dossier img{display:block;width:100%;height:auto;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.prof__dossier .bflat__ph{display:block;aspect-ratio:1200/820}
+.prof__dossier:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .prof__sign{font-family:"Permanent Marker",cursive;font-size:1.35em;line-height:1;color:var(--fg);opacity:.72;transform:rotate(-3deg);transform-origin:left;margin-top:2px}
 .prof__photo{position:relative;margin:0;max-height:44svh;aspect-ratio:780/1020}
 .prof__photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05)}
