@@ -35,8 +35,8 @@ export const CV_DESK = { on0: 0.03, on1: 0.08, type: 0.24, out: 0.28, read: 0.4,
  */
 export const DF = { intro: 0.6, cat: 0.7, item: 1, reel: 2, tail: 0.1, next: 0.65 };
 const DF_N = darioflix.items.length;
-/** durata di ogni progetto (in altezze di schermo): la prova virtuale di Reflecto ne ha di più, una sosta per abito */
-const DF_LEN = darioflix.items.map((it) => (it.reel ? DF.reel : DF.item));
+/** durata di ogni progetto (in altezze di schermo): il trailer di Reflecto (sei scene) ne ha di più */
+const DF_LEN = darioflix.items.map((it) => (it.drawn === 'reflecto' ? DF.reel : DF.item));
 const DF_AT = DF_LEN.map((_, k) => DF_LEN.slice(0, k).reduce((a, b) => a + b, 0));
 const DF_SUM = DF_LEN.reduce((a, b) => a + b, 0);
 

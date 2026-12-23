@@ -311,29 +311,15 @@ export const projectById = (id: string) => projects.find((p) => p.id === id);
  * e non ha approfondimento né collegamenti.
  * still: il fotogramma mostrato nella TV (16:9 con bande nere). trailer: quando arriverà il trailer, il video si
  * scorre con lo scroll (nessuna riproduzione a tempo); finché manca si mostra still.
- * reel: una sequenza di fotogrammi a scatti legata allo scroll del progetto (vedi lib/reel.ts).
- * drawn: un trailer disegnato su canvas, legato allo scroll del progetto (PUOK, vedi lib/puok.ts).
+ * drawn: un trailer disegnato su canvas, legato allo scroll del progetto (PUOK e Reflecto, vedi lib/puok.ts e lib/reflecto.ts).
  */
-/**
- * Sequenza a scatti: steps = [inizio nel progresso 0–1 del progetto, strato, nome]. 'cover' è la locandina (still);
- * base è la foto intera; i look coprono base solo nella zona di abiti, scarpe e miniature (clip, vertici in %).
- */
-export interface DfReel {
-  label: string;
-  base: string;
-  looks: { id: string; src: string }[];
-  clip: string;
-  steps: [number, string, string][];
-}
 export interface DfItem {
   id: string; title: string; sub: string;
   idea: string; roleLabel: string; role: string;
   poster: string; posterSet: string; still: string;
   trailer?: { src: string };
-  /** prova virtuale a scatti (Reflecto): sostituisce still nella TV, guidata dal progresso del progetto */
-  reel?: DfReel;
-  /** trailer disegnato su canvas 2D (PUOK, lib/puok.ts): sostituisce still nella TV, guidato dal progresso */
-  drawn?: 'puok';
+  /** trailer disegnato su canvas 2D (lib/puok.ts, lib/reflecto.ts): sostituisce still nella TV, guidato dal progresso */
+  drawn?: 'puok' | 'reflecto';
   project: Project | null;
   links: { label: string; url: string }[];
 }
@@ -360,14 +346,8 @@ export const darioflix = {
       idea: 'Uno specchio che suggerisce cosa indossare in base al meteo, agli impegni e ai gusti personali.',
       roleLabel: 'Il mio contributo', role: 'Con Miriam Tarantino ho progettato il percorso dalla scelta dei capi alla prova virtuale.',
       ...dfPoster('reflecto'), still: '/img/darioflix/reflecto-1280.webp', project: null, links: [],
-      // prova virtuale: la stessa persona, tre abbinamenti nel riflesso (la copertina è la locandina del catalogo)
-      reel: {
-        label: 'Reflecto mostra tre abbinamenti nel riflesso della stessa persona',
-        base: '/img/darioflix/reflecto/base.webp',
-        looks: ['ufficio', 'sport', 'sera'].map((id) => ({ id, src: `/img/darioflix/reflecto/${id}.webp` })),
-        clip: 'polygon(68.8% 32%,73.8% 32%,74.2% 31%,76.5% 31%,77% 32%,79.7% 32%,79.7% 16%,86.4% 16%,86.4% 45.5%,81.5% 45.5%,81.5% 85.5%,68.8% 85.5%)',
-        steps: [[0, 'cover', 'Reflecto'], [0.12, 'base', 'Originale'], [0.3, 'ufficio', 'Ufficio'], [0.49, 'sport', 'Sport'], [0.68, 'sera', 'Sera'], [0.88, 'cover', 'Chiusura']],
-      },
+      // trailer 04 (Reflecto v3): logo, look iniziale, sport, ufficio, sera, locandina; sei intervalli uguali
+      drawn: 'reflecto',
     },
   ] as DfItem[],
 };

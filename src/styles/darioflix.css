@@ -27,14 +27,6 @@
 .dfscreen__grid button:hover,.dfscreen__grid button:focus-visible{transform:scale(1.035)}
 .dfscreen__still{position:absolute;inset:12.5% 0;z-index:2;background:#000}
 .dfscreen__still img,.dfscreen__still video{display:block;width:100%;height:100%;object-fit:contain}
-/*
- * prova virtuale (Reflecto): strati 16:9 sovrapposti e fermi; si cambia solo quale è visibile (a scatti).
- * I look sono ritagliati su abiti, scarpe e miniature (clip-path dai dati); sotto resta sempre la foto intera.
- */
-.dfreel{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#030408}
-.dfscreen__still--reel .dfreel{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
-.dfreel img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
-.dfreel img[data-layer=cover]{opacity:1}
 .dfscreen__osd{position:absolute;top:4%;right:5%;z-index:4;margin:0;font-size:max(9px,2.8cqw);letter-spacing:.06em;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
 /* "Prossimo progetto": dentro il vetro, in basso a destra; antracite quasi opaco, angoli appena arrotondati */
 .dfscreen__next{position:absolute;right:5%;bottom:5%;z-index:5;display:flex;align-items:center;gap:2.5cqw;padding:1.55cqw 2cqw;
@@ -47,7 +39,8 @@
  * trailer di PUOK (canvas 16:9): la banda inferiore è più alta (20 % del vetro) e accoglie il countdown verso
  * Reflecto, che così non copre testi né prodotti; il numero del progetto sta nella banda superiore
  */
-.dfpuok{display:block;width:100%;height:100%}
+/* trailer disegnati (PUOK, Reflecto): il canvas 16:9 intero nel riquadro, senza ritaglio */
+.dfdrawn{display:block;width:100%;height:100%;object-fit:contain}
 .dfscreen[data-item=puok] .dfscreen__still{inset:5% 0 20%}
 .dfscreen[data-item=puok] .dfscreen__osd{top:.9%}
 .dfscreen[data-item=puok] .dfscreen__next{bottom:2.4%}
@@ -79,7 +72,7 @@
 .dfflat__still img{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
 /* versione semplice: la prova virtuale con i comandi sotto l'immagine */
 .dfflat__reel{min-width:0}
-.dfflat__reel .dfflat__still .dfreel{width:100%}
+.dfflat__reel .dfflat__still .dfdrawn{width:100%;height:auto;aspect-ratio:16/9}
 .dfflat__steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dfflat__steps .btn{min-height:44px;padding:8px 14px;font-size:16px}
 .dfflat__steps .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0A0D0E}
