@@ -822,7 +822,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // (verso il PC la camera arriva a metà strada: poi il monitor si accende e la sequenza si legge da ferma)
       const bid = stage.segs[w.b]?.id;
       const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.6) : w.t);
-      const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
+      // (si parte da dove il carrello lento ha lasciato la camera; Darioflix non ha carrello: la TV resta ferma
+      // fino al bordo della scena, senza lo scatto del 6 % uscendo o rientrando)
+      const from = w.a === idf ? A.pos.clone() : A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
       cam.look.lerpVectors(A.look, B.look, t);
