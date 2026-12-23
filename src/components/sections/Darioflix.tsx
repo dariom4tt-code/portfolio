@@ -7,6 +7,7 @@ import { useMedia } from '../../lib/useMedia';
 import { FLOW_MQ, dfAt, dfCount, dfTarget, seg, stage, type DfPhase, type DfState } from '../../scenes/layout';
 import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
 import { preloadReel, renderReel } from '../../lib/reel';
+import { drawPuok, loadPuok, type PuokAssets } from '../../lib/puok';
 
 /**
  * Darioflix (scena 02): i progetti in evidenza nel televisore della stanza, subito dopo Chi sono.
@@ -20,6 +21,7 @@ import { preloadReel, renderReel } from '../../lib/reel';
  * Lo schermo è HTML appoggiato sul vetro della TV 3D (lo posiziona la scrivania): 4:3, il contenuto 16:9 con le
  * bande nere. Per i trailer: DfItem.trailer, scorso con lo scroll (currentTime), mai riprodotto a tempo.
  * Reflecto: DfItem.reel, la prova virtuale a scatti guidata dal progresso del progetto (lib/reel.ts).
+ * PUOK: DfItem.drawn, il trailer disegnato su canvas con lo stesso progresso (lib/puok.ts).
  */
 const items = darioflix.items;
 const N = items.length;
@@ -68,8 +70,9 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
   const [st, setSt] = useState<Disc>({ phase: 'pre', n: 0, count: 0 });
   const [near, setNear] = useState(false);
   const [reels, setReels] = useState<Record<number, boolean>>({});
+  const [puok, setPuok] = useState<PuokAssets | null>(null);
   useEffect(() => {
-    let raf = 0, last = '', f = -1, reelAsked = false;
+    let raf = 0, last = '', f = -1, reelAsked = false, puokAsked = false, alive = true;
     const askReels = () => items.forEach((it, i) => it.reel && preloadReel(it.reel).then((ok) => ok && setReels((r) => ({ ...r, [i]: true }))));
     const tick = () => {
       raf = 0;
@@ -79,12 +82,19 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
       if (key !== last) { last = key; setSt({ phase: s.phase, n: s.n, count: c }); }
       // le immagini del catalogo si caricano mentre si legge Chi sono, non con la prima schermata
       const p = seg('profilo');
-      if (p && scrollY > p.start - innerHeight) setNear(true);
+      if (p && scrollY > p.start - innerHeight) {
+        setNear(true);
+        // trailer di PUOK: materiali e font mentre ci si avvicina (prima resta la copertina)
+        if (!puokAsked && items.some((x) => x.drawn)) { puokAsked = true; void loadPuok().then((a) => { if (alive && a) setPuok(a); }); }
+      }
       // prova virtuale (Reflecto): immagini pronte prima del progetto; gli scatti seguono il progresso del progetto
       if (s.phase !== 'pre' && !reelAsked) { reelAsked = true; askReels(); }
       const reel = s.phase === 'item' ? items[s.n - 1].reel : undefined;
       const rr = reel && screen.current?.querySelector<HTMLElement>('.dfreel');
-      if (reel && rr) renderReel(rr, reel, s.f);
+      if (reel && rr) renderReel(rr, reel, s.f, stage.flow);
+      // trailer disegnato (PUOK): si ridisegna solo quando cambia il progresso
+      const cv = s.phase === 'item' && items[s.n - 1].drawn ? screen.current?.querySelector<HTMLCanvasElement>('.dfpuok') : null;
+      if (cv) paintPuok(cv, s.f);
       // trailer (quando ci sarà): il fotogramma segue lo scroll del progetto
       if (s.phase === 'item' && s.f !== f) {
         f = s.f;
@@ -97,16 +107,16 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
     addEventListener('resize', on);
     ScrollTrigger.addEventListener('refresh', on);
     tick();
-    return () => { cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); ScrollTrigger.removeEventListener('refresh', on); };
+    return () => { alive = false; cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); ScrollTrigger.removeEventListener('refresh', on); };
   }, [screen]);
-  return { st, near, reels };
+  return { st, near, reels, puok };
 }
 
-function DfScreen({ st, near, reels, screen, onPick, desk }: { st: Disc; near: boolean; reels: Record<number, boolean>; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
+function DfScreen({ st, near, reels, puok, screen, onPick, desk }: { st: Disc; near: boolean; reels: Record<number, boolean>; puok: PuokAssets | null; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
   const it = st.phase === 'item' ? items[st.n - 1] : null;
   const up = st.count ? items[st.n] : null;
   return (
-    <div className="dfscreen" ref={screen} data-phase={st.phase}>
+    <div className="dfscreen" ref={screen} data-phase={st.phase} data-item={it?.id}>
       <div className="dfscreen__bg" aria-hidden="true" />
       <span className="dfscreen__hdmi" aria-hidden="true">HDMI</span>
       <b className="dfscreen__enter" aria-hidden="true">↓ Scorri per continuare</b>
@@ -123,7 +133,7 @@ function DfScreen({ st, near, reels, screen, onPick, desk }: { st: Disc; near: b
           ))}
         </ul>
       </div>
-      {it && <DfStill item={it} reel={!!reels[st.n - 1]} />}
+      {it && <DfStill item={it} reel={!!reels[st.n - 1]} puok={puok} />}
       {it && <p className="dfscreen__osd" aria-hidden="true">{pad(st.n)} / {pad(N)}</p>}
       {up && (
         <button type="button" className="dfscreen__next" onClick={() => onPick(st.n + 1)} aria-label={`Prossimo progetto: ${up.title}`}>
@@ -136,7 +146,14 @@ function DfScreen({ st, near, reels, screen, onPick, desk }: { st: Disc; near: b
 }
 
 /** contenuto del progetto nella TV: fotogramma (o trailer, o prova virtuale) 16:9 intero, con le bande nere */
-function DfStill({ item, reel }: { item: DfItem; reel: boolean }) {
+function DfStill({ item, reel, puok }: { item: DfItem; reel: boolean; puok: PuokAssets | null }) {
+  if (item.drawn === 'puok' && puok) {
+    return (
+      <div className="dfscreen__still dfscreen__still--drawn" aria-hidden="true">
+        <PuokCanvas assets={puok} />
+      </div>
+    );
+  }
   if (item.reel && reel) {
     return (
       <div className="dfscreen__still dfscreen__still--reel" aria-hidden="true">
@@ -151,6 +168,28 @@ function DfStill({ item, reel }: { item: DfItem; reel: boolean }) {
         : <img src={item.still} alt="" decoding="async" />}
     </div>
   );
+}
+
+/** fotogramma del trailer di PUOK per un progresso (lo stesso progresso, nessun disegno) */
+const puokDone = new WeakMap<HTMLCanvasElement, number>();
+let puokArt: PuokAssets | null = null;
+function paintPuok(cv: HTMLCanvasElement, p: number) {
+  const ctx = puokArt && cv.width ? cv.getContext('2d') : null;
+  if (!ctx || puokDone.get(cv) === p) return;
+  puokDone.set(cv, p);
+  drawPuok(ctx, puokArt!, p);
+}
+/** trailer di PUOK nel vetro: canvas 1280 × 720 (16:9), disegnato subito alla posizione corrente; smontato, si libera */
+function PuokCanvas({ assets }: { assets: PuokAssets }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const el = cv.current;
+    if (!el) return;
+    puokArt = assets;
+    paintPuok(el, dfAt(scrollY).f);
+    return () => { puokDone.delete(el); el.width = 0; el.height = 0; };
+  }, [assets]);
+  return <canvas className="dfpuok" ref={cv} width={1280} height={720} />;
 }
 
 /**
@@ -228,7 +267,7 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
 /** con la scrivania 3D: lo schermo sulla TV e i testi (a destra sul desktop, sotto la fascia sul telefono) */
 function DfLive({ flow }: { flow: boolean }) {
   const screen = useRef<HTMLDivElement>(null);
-  const { st, near, reels } = useDf(screen);
+  const { st, near, reels, puok } = useDf(screen);
   const side = useRef<HTMLDivElement>(null);
   const prev = useRef(st.n);
 
@@ -255,12 +294,32 @@ function DfLive({ flow }: { flow: boolean }) {
     }
   }, [st.n, flow]);
 
-  const over = <DfScreen st={st} near={near} reels={reels} screen={screen} onPick={go} desk={!flow} />;
+  // telefono: i tratti dei progetti (e la prova di Reflecto) si misurano sul testo; se un blocco cambia altezza
+  // (testo modificato, caratteri, rotazione) si rimisura la pagina, una volta per gruppo di modifiche
+  const flowRoot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sc = flowRoot.current?.closest('.scene');
+    if (!flow || !sc) return;
+    let t = 0, first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) { first = false; return; }
+      later();
+    });
+    const blocks = sc.querySelectorAll('.dfx__item, .dfx__lead');
+    blocks.forEach((el) => ro.observe(el));
+    // testo cambiato senza che il blocco cambi altezza (le schede hanno un'altezza minima): i comandi si spostano
+    const later = () => { clearTimeout(t); t = window.setTimeout(() => requestAnimationFrame(() => ScrollTrigger.refresh()), 80); };
+    const mo = new MutationObserver(later);
+    blocks.forEach((el) => mo.observe(el, { childList: true, characterData: true, subtree: true }));
+    return () => { clearTimeout(t); ro.disconnect(); mo.disconnect(); };
+  }, [flow]);
+
+  const over = <DfScreen st={st} near={near} reels={reels} puok={puok} screen={screen} onPick={go} desk={!flow} />;
 
   if (flow) {
     return (
       <Scene id="darioflix" label="Progetti in evidenza" className="dfx" over={over}>
-        <div className="dfx__lead">
+        <div className="dfx__lead" ref={flowRoot}>
           <SectionHead n="02" label="Progetti in evidenza" title="Darioflix" sub="Quattro progetti, uno alla volta nel televisore" />
         </div>
         {items.map((it, i) => (

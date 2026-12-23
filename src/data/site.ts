@@ -312,6 +312,7 @@ export const projectById = (id: string) => projects.find((p) => p.id === id);
  * still: il fotogramma mostrato nella TV (16:9 con bande nere). trailer: quando arriverà il trailer, il video si
  * scorre con lo scroll (nessuna riproduzione a tempo); finché manca si mostra still.
  * reel: una sequenza di fotogrammi a scatti legata allo scroll del progetto (vedi lib/reel.ts).
+ * drawn: un trailer disegnato su canvas, legato allo scroll del progetto (PUOK, vedi lib/puok.ts).
  */
 /**
  * Sequenza a scatti: steps = [inizio nel progresso 0–1 del progetto, strato, nome]. 'cover' è la locandina (still);
@@ -331,6 +332,8 @@ export interface DfItem {
   trailer?: { src: string };
   /** prova virtuale a scatti (Reflecto): sostituisce still nella TV, guidata dal progresso del progetto */
   reel?: DfReel;
+  /** trailer disegnato su canvas 2D (PUOK, lib/puok.ts): sostituisce still nella TV, guidato dal progresso */
+  drawn?: 'puok';
   project: Project | null;
   links: { label: string; url: string }[];
 }
@@ -350,7 +353,8 @@ export const darioflix = {
   items: [
     fromProject('viva', '/img/darioflix/viva-still.webp'),
     fromProject('casa-vico'),
-    fromProject('puok'),
+    // trailer 03: il viaggio da Napoli a Madrid disegnato nella TV, scorso con lo scroll (la locandina resta)
+    { ...fromProject('puok'), drawn: 'puok' },
     {
       id: 'reflecto', title: 'Reflecto', sub: 'Smart mirror · Concept di prodotto',
       idea: 'Uno specchio che suggerisce cosa indossare in base al meteo, agli impegni e ai gusti personali.',
