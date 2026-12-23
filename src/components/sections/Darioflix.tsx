@@ -140,7 +140,7 @@ function DfStill({ item, reel }: { item: DfItem; reel: boolean }) {
   if (item.reel && reel) {
     return (
       <div className="dfscreen__still dfscreen__still--reel" aria-hidden="true">
-        <Reel item={item} at={() => dfAt(scrollY).f} />
+        <Reel item={item} at={() => dfAt(scrollY).f} even={stage.flow} />
       </div>
     );
   }
@@ -158,10 +158,10 @@ function DfStill({ item, reel }: { item: DfItem; reel: boolean }) {
  * i look sopra, ritagliati su abiti, scarpe e miniature (persona, viso riflesso e stanza restano quelli di base).
  * at(): il progresso da mostrare appena montata (poi lo aggiorna la scena, o i comandi nella versione semplice).
  */
-function Reel({ item, at, label }: { item: DfItem; at: () => number; label?: boolean }) {
+function Reel({ item, at, label, even }: { item: DfItem; at: () => number; label?: boolean; even?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const reel = item.reel!;
-  useLayoutEffect(() => { if (root.current) renderReel(root.current, reel, at()); });
+  useLayoutEffect(() => { if (root.current) renderReel(root.current, reel, at(), even); });
   return (
     <div className="dfreel" ref={root} data-look="cover" role={label ? 'img' : undefined} aria-label={label ? reel.label : undefined}>
       <img data-layer="cover" src={item.still} alt="" decoding="async" />
@@ -264,7 +264,7 @@ function DfLive({ flow }: { flow: boolean }) {
           <SectionHead n="02" label="Progetti in evidenza" title="Darioflix" sub="Quattro progetti, uno alla volta nel televisore" />
         </div>
         {items.map((it, i) => (
-          <article key={it.id} className={`dfx__item${st.phase === 'item' && st.n === i + 1 ? ' is-on' : ''}`} aria-labelledby={`df-${it.id}`}>
+          <article key={it.id} className={`dfx__item${i === N - 1 ? ' dfx__item--last' : ''}${st.phase === 'item' && st.n === i + 1 ? ' is-on' : ''}`} aria-labelledby={`df-${it.id}`}>
             <DfCopy it={it} n={i + 1} onGo={go} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />
           </article>
         ))}
