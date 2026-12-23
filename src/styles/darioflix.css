@@ -91,15 +91,6 @@
   .dfx__lead{min-height:calc((100svh - 64px) * .9)}
   .dfx__item{min-height:calc((100svh - 64px) * .58);padding:20px 0 28px;border-top:1px solid var(--line)}
   .dfx__item .dfx__title{font-size:clamp(34px,10vw,52px);margin:10px 0 4px}
-  /* Reflecto: il progetto dura di più (una sosta per abito); il testo resta appena sotto la TV mentre si prova */
-  .dfx__item--reel{min-height:calc((100svh - 64px) * 1.6)}
-  .dfx__item--reel .dfx__stick{position:sticky;top:calc(var(--band,50svh) + 8px)}
-  /*
-   * telefono: durante la prova (non sulla copertina con il logo) il gruppo già composto riempie il vetro 4:3 e si
-   * ritaglia ai lati, sempre con ragazza e specchio interi: si vede dal 22 % al 97 % della foto, in altezza tutta
-   */
-  .dfscreen__still--reel:has(>.dfreel[data-look=look]){inset:0}
-  .dfscreen__still--reel .dfreel[data-look=look]{left:-29.33%;width:133.33%}
   .dfx__item .dfx__sub{font-size:19px;margin-bottom:18px}
   .dfx__item .dfx__text{font-size:16px;margin-bottom:16px}
   .dfx__links .btn,.dfx__nav .btn{font-size:17px}

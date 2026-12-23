@@ -72,6 +72,30 @@ const textScale = () => (typeof document === 'undefined' ? 1 : parseFloat(getCom
  * Fascia dell'oggetto di una scena in flusso: px dall'alto dello schermo (intestazione compresa).
  * Circa il 40–48 % dell'altezza utile sotto l'intestazione; meno sui telefoni bassi e con il testo ingrandito.
  */
+/*
+ * Altezza stabile dello schermo (telefono): quella con le barre del browser aperte (100svh). Non cambia quando le
+ * barre di Android compaiono o spariscono durante lo scroll, cambia ruotando. La usa solo Darioflix: fascia della TV,
+ * camera, schermo sul vetro e punti di scroll restano gli stessi in discesa e in salita.
+ */
+let svhProbe: HTMLElement | null = null, svh = 0;
+// (misura letta una volta per dimensione: si rilegge al resize, che con le sole barre restituisce lo stesso valore)
+if (typeof window !== 'undefined') addEventListener('resize', () => { svh = 0; });
+export function stableVh() {
+  if (typeof document === 'undefined') return 800;
+  if (svh) return svh;
+  if (!svhProbe) {
+    svhProbe = document.createElement('div');
+    svhProbe.setAttribute('aria-hidden', 'true');
+    svhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(svhProbe);
+  }
+  const h = svhProbe.getBoundingClientRect().height;
+  svh = h > 0 ? Math.round(h) : window.innerHeight;
+  return svh;
+}
+/** fascia di una scena sul telefono; Darioflix con l'altezza stabile */
+export const bandOf = (id: string, vw: number, vh: number) => bandPx(id, vw, id === 'darioflix' ? stableVh() : vh);
+
 export function bandPx(id: string, vw: number, vh: number) {
   if (id === 'top') return vh;
   if (vw > vh) return Math.round(vh * 0.58);
@@ -119,7 +143,7 @@ function computeFlow(vw: number, vh: number): boolean {
   if (els.some((e) => !e)) return false;
   const root = document.documentElement;
   const flat = root.classList.contains('flat');
-  const R = SCENES.map((s) => (flat && s.id !== 'top' ? HEAD : bandPx(s.id, vw, vh)));
+  const R = SCENES.map((s) => (flat && s.id !== 'top' ? HEAD : bandOf(s.id, vw, vh)));
   // la prima scena resta ferma (sticky) per l'apertura e il volo nel muro; poi arriva la finestra di "Chi sono"
   const h0 = Math.round((SCENES[0].body.f + (SCENES[1].tIn ?? T)) * vh + HEAD);
   els[0]!.style.setProperty('--h0', `${h0}px`);

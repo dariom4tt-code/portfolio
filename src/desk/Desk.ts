@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { stage, bandPx, HEAD, NB_CTRL, GAP, dfAt, type DfState } from '../scenes/layout';
+import { stage, bandOf, HEAD, NB_CTRL, GAP, dfAt, type DfState } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World, LEAF } from './world';
 import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
@@ -138,6 +138,21 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
   };
   /*
+   * Darioflix sul telefono: la TV con la sua cornice. Si dimensiona sul bordo esterno (cornice 41,8 × 33,2 attorno
+   * al vetro 36 × 27, più un filo di scocca: 44 × 35), con margine sotto l'intestazione e sopra testo e pulsanti;
+   * il vetro resta centrato. R è la fascia di Darioflix, misurata sull'altezza stabile (non segue le barre).
+   */
+  const dfFramed = (R: number) => {
+    W.tv.screen.updateWorldMatrix(true, false);
+    W.tv.screen.getWorldPosition(tvC);
+    tvN.set(0, 0, 1).applyQuaternion(W.tv.screen.getWorldQuaternion(tvQ)).normalize();
+    const fov = fovFor(R), aspect = vw / R;
+    const top = HEAD + 14, bottom = R + GAP - 16;
+    const k = Math.min((vw - 16) / 44, (bottom - top) / 35);
+    const d = 36 / (((36 * k) / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
+    return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: 0, sy: (R / 2 - (top + bottom) / 2) / R };
+  };
+  /*
    * Darioflix (desktop): la TV di fronte, il vetro grande. mix 0: catalogo, TV al centro (con il videoregistratore
    * sotto); mix 1: progetto, TV a sinistra e il testo a destra. Sul telefono la stessa inquadratura del video (tvClose).
    */
@@ -228,9 +243,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   const flowShot = (id: string) => {
-    const R = bandPx(id, vw, vh);
+    const R = bandOf(id, vw, vh);
     if (id === 'quaderno') return nbFrame(R, true);
-    if (id === 'darioflix') return tvClose(R);
+    if (id === 'darioflix') return dfFramed(R);
     const f = FLOW[id];
     const look = new THREE.Vector3(...f.look), dir = new THREE.Vector3(...f.dir).normalize();
     const tan = Math.tan((fovFor(R) * Math.PI) / 360), aspect = vw / R, usable = (R - HEAD) / R;
@@ -734,7 +749,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     // telefono: altezza della fascia visiva (px dall'alto); dall'apertura a tutto schermo si restringe uscendo dal muro
     let R = vh;
     if (flow) {
-      const bA = bandPx(ids[w.a], vw, vh), bB = bandPx(ids[w.b], vw, vh);
+      const bA = bandOf(ids[w.a], vw, vh), bB = bandOf(ids[w.b], vw, vh);
       R = Math.round(w.a === w.b ? bA : bA + (bB - bA) * (w.a === 0 ? smooth(range(w.t, 0.55, 0.95)) : ease(w.t)));
     }
     if (R !== lastR) {
@@ -907,6 +922,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
   resize();
   addEventListener('resize', resize);
+  // rotazione: durante il cambio l'evento può arrivare con misure intermedie; si rimisura quando la tela cambia davvero
+  const ro = new ResizeObserver(() => { if (canvas.clientWidth !== vw || canvas.clientHeight !== vh) resize(); });
+  ro.observe(canvas);
   // i caratteri caricati cambiano l'altezza del titolo: si rimisura lo spazio del quaderno
   void document.fonts?.ready.then(() => { nbKey = ''; dirty = true; });
   void W.woodReady.then(() => { dirty = true; });
@@ -923,6 +941,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   return () => {
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
+    ro.disconnect();
     removeEventListener('pointermove', onPointer);
     removeEventListener('desk:dvd', onDvd);
     removeEventListener('desk:nbgo', onNbGo);
