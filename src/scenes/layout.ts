@@ -200,6 +200,15 @@ function computeFlow(vw: number, vh: number): boolean {
         const c0 = Math.round(start + (a[0] - start) * DF.intro / (DF.intro + DF.cat));
         marks = { i0: start, c0, end: Math.max(a[DF_N - 1] + 1, end) };
         a.forEach((v, k) => { marks![`a${k + 1}`] = v; });
+        // ultimo progetto (Reflecto): il progresso segue il testo, dal titolo che arriva sotto la TV agli ultimi
+        // comandi che hanno attraversato la stessa linea; senza il fondo della sezione né il passaggio al quaderno
+        const last = items[DF_N - 1], at = (el: Element | null) => el ? el.getBoundingClientRect() : null;
+        const t = at(last.querySelector('.dfx__title')), c = at(last.querySelector('.dfx__nav') ?? last);
+        if (t && c) {
+          const r0 = Math.max(a[DF_N - 1], Math.round(t.top + scrollY - edge));
+          marks.r0 = r0;
+          marks.r1 = Math.max(r0 + 1, Math.min(marks.end, Math.round(c.bottom + scrollY - edge)));
+        }
       }
     }
     if (i === SCENES.length - 1) end = Math.min(end, Math.max(start + 1, docMax));
@@ -307,7 +316,7 @@ const dfMarks = () => {
   const m = seg('darioflix')?.marks;
   if (!m || m.a1 === undefined) return null;
   const a = Array.from({ length: DF_N }, (_, k) => m[`a${k + 1}`]);
-  return { i0: m.i0, c0: m.c0, a, end: m.end };
+  return { i0: m.i0, c0: m.c0, a, end: m.end, r0: m.r0, r1: m.r1 };
 };
 export function dfAt(y: number): DfState {
   const m = dfMarks();
@@ -316,7 +325,10 @@ export function dfAt(y: number): DfState {
   if (y < m.a[0]) return { phase: 'cat', k: clamp01((y - m.c0) / Math.max(1, m.a[0] - m.c0)), n: 0, f: 0 };
   const b = [...m.a, m.end];
   for (let k = DF_N - 1; k >= 0; k--) {
-    if (y >= b[k]) return { phase: 'item', k: 1, n: k + 1, f: clamp01((y - b[k]) / Math.max(1, b[k + 1] - b[k])) };
+    if (y < b[k]) continue;
+    // telefono, ultimo progetto: tra il titolo sotto la TV e gli ultimi comandi (r0–r1, misurati sul testo)
+    if (k === DF_N - 1 && m.r0 !== undefined && m.r1 !== undefined) return { phase: 'item', k: 1, n: k + 1, f: clamp01((y - m.r0) / Math.max(1, m.r1 - m.r0)) };
+    return { phase: 'item', k: 1, n: k + 1, f: clamp01((y - b[k]) / Math.max(1, b[k + 1] - b[k])) };
   }
   return { phase: 'cat', k: 1, n: 0, f: 0 };
 }

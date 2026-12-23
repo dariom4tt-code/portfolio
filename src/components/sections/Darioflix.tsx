@@ -268,11 +268,8 @@ function DfLive({ flow }: { flow: boolean }) {
           <SectionHead n="02" label="Progetti in evidenza" title="Darioflix" sub="Quattro progetti, uno alla volta nel televisore" />
         </div>
         {items.map((it, i) => (
-          <article key={it.id} className={`dfx__item${it.reel ? ' dfx__item--reel' : ''}${st.phase === 'item' && st.n === i + 1 ? ' is-on' : ''}`} aria-labelledby={`df-${it.id}`}>
-            {/* prova virtuale: il progetto dura di più (una sosta per abito); il testo resta sotto la TV mentre scorre */}
-            <div className="dfx__stick">
-              <DfCopy it={it} n={i + 1} onGo={go} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />
-            </div>
+          <article key={it.id} className={`dfx__item${st.phase === 'item' && st.n === i + 1 ? ' is-on' : ''}`} aria-labelledby={`df-${it.id}`}>
+            <DfCopy it={it} n={i + 1} onGo={go} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />
           </article>
         ))}
       </Scene>
