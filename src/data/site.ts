@@ -315,7 +315,10 @@ export const projectById = (id: string) => projects.find((p) => p.id === id);
  */
 export interface DfItem {
   id: string; title: string; sub: string;
-  idea: string; roleLabel: string; role: string;
+  /** l'idea: un paragrafo, o più paragrafi in ordine */
+  idea: string | string[]; roleLabel: string; role: string;
+  /** dicitura del pulsante di approfondimento (predefinita: "Approfondisci il caso") */
+  caseLabel?: string;
   poster: string; posterSet: string; still: string;
   trailer?: { src: string };
   /** trailer disegnato su canvas 2D (lib/puok.ts, lib/reflecto.ts): sostituisce still nella TV, guidato dal progresso */
@@ -339,8 +342,19 @@ export const darioflix = {
   items: [
     fromProject('viva', '/img/darioflix/viva-still.webp'),
     fromProject('casa-vico'),
-    // trailer 03: il viaggio da Napoli a Madrid disegnato nella TV, scorso con lo scroll (la locandina resta)
-    { ...fromProject('puok'), drawn: 'puok' },
+    // trailer 03: il viaggio da Napoli a Madrid disegnato nella TV, scorso con lo scroll (la locandina resta).
+    // Testi della scheda Darioflix (la scheda del progetto nello scaffale resta la sua); l'approfondimento resta #puok
+    {
+      ...fromProject('puok'), drawn: 'puok',
+      title: 'PUOK oltre Napoli', sub: 'Marketing internazionale · Progetto ITS',
+      idea: [
+        'Come portare il gusto di Napoli a Madrid senza perdere l\'identità di PUOK?',
+        'Una strategia di internazionalizzazione che parte da un food truck, sei settimane di test e un menù che mette in dialogo due culture gastronomiche.',
+      ],
+      roleLabel: 'Il mio contributo',
+      role: 'Ho sviluppato il piano di ingresso nel mercato spagnolo, dall\'analisi dei consumatori alla strategia di lancio, fino alla realizzazione della campagna di comunicazione.',
+      caseLabel: 'Scopri il caso',
+    },
     {
       id: 'reflecto', title: 'Reflecto', sub: 'Smart mirror · Concept di prodotto',
       idea: 'Uno specchio che suggerisce cosa indossare in base al meteo, agli impegni e ai gusti personali.',

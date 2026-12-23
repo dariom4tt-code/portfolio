@@ -230,13 +230,15 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
       <h3 className="dfx__title" id={`df-${it.id}`} tabIndex={-1}>{it.title}</h3>
       <p className="dfx__sub">{it.sub}</p>
       <p className="label acc dfx__k">L'idea</p>
-      <p className="dfx__text">{it.idea}</p>
+      {(Array.isArray(it.idea) ? it.idea : [it.idea]).map((t) => <p key={t} className="dfx__text">{t}</p>)}
       <p className="label acc dfx__k">{it.roleLabel}</p>
       <p className="dfx__text">{it.role}</p>
       {(it.project || it.links.length > 0) && (
         <p className="dfx__links">
           {it.links.map((l) => <a key={l.url} className="btn btn--fill" href={l.url} target="_blank" rel="noopener">{l.label} <span aria-hidden="true">↗</span></a>)}
-          {it.project && <a className="btn btn--ghost" href={`#${it.id}`}>Approfondisci il caso</a>}
+          {it.project && (it.caseLabel
+            ? <a className="btn btn--ghost" href={`#${it.id}`}>{it.caseLabel} <span aria-hidden="true">↗</span></a>
+            : <a className="btn btn--ghost" href={`#${it.id}`}>Approfondisci il caso</a>)}
         </p>
       )}
       {onGo && (
