@@ -52,6 +52,7 @@
   opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .dfx__side.is-on{opacity:1;visibility:visible}
 .dfx__title{margin:2.6svh 0 .8svh;font:700 min(6vw,11svh)/.95 var(--fh);text-transform:uppercase;color:var(--ink);outline:none}
+.dfx__text strong{font-weight:600;color:var(--accent)}
 .dfx__sub{margin:0 0 3.2svh;font:600 min(1.9vw,3.8svh)/1.1 var(--fh);letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
 .dfx__k{margin:0}
 .dfx__text{max-width:46ch;margin:6px 0 2.4svh;font:400 clamp(15px,1.1vw,20px)/1.5 var(--fb);color:#D3D9D6}

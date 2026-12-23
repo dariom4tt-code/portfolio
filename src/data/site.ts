@@ -315,7 +315,7 @@ export const projectById = (id: string) => projects.find((p) => p.id === id);
  */
 export interface DfItem {
   id: string; title: string; sub: string;
-  /** l'idea: un paragrafo, o più paragrafi in ordine */
+  /** l'idea: un paragrafo, o più paragrafi in ordine; nella scheda Darioflix **parole** = evidenziate */
   idea: string | string[]; roleLabel: string; role: string;
   /** dicitura del pulsante di approfondimento (predefinita: "Approfondisci il caso") */
   caseLabel?: string;
@@ -349,7 +349,7 @@ export const darioflix = {
       title: 'PUOK oltre Napoli', sub: 'Marketing internazionale · Progetto ITS',
       idea: [
         'Come portare il gusto di Napoli a Madrid senza perdere l\'identità di PUOK?',
-        'Una strategia di internazionalizzazione che parte da un food truck, sei settimane di test e un menù che mette in dialogo due culture gastronomiche.',
+        'Una strategia di internazionalizzazione che parte da un **food truck**, **sei settimane di test** e un menù che mette in dialogo due culture gastronomiche.',
       ],
       roleLabel: 'Il mio contributo',
       role: 'Ho sviluppato il piano di ingresso nel mercato spagnolo, dall\'analisi dei consumatori alla strategia di lancio, fino alla realizzazione della campagna di comunicazione.',

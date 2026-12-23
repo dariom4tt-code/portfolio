@@ -7,6 +7,7 @@ import { useMedia } from '../../lib/useMedia';
 import { FLOW_MQ, dfAt, dfCount, dfTarget, seg, stage, type DfPhase, type DfState } from '../../scenes/layout';
 import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
 import { drawPuok, loadPuok, puokPace, type PuokAssets } from '../../lib/puok';
+import { Rich } from '../../lib/rich';
 import { drawReflecto, loadReflecto, REFLECTO_LABEL, REFLECTO_SCENES, type ReflectoAssets } from '../../lib/reflecto';
 
 /**
@@ -230,7 +231,7 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
       <h3 className="dfx__title" id={`df-${it.id}`} tabIndex={-1}>{it.title}</h3>
       <p className="dfx__sub">{it.sub}</p>
       <p className="label acc dfx__k">L'idea</p>
-      {(Array.isArray(it.idea) ? it.idea : [it.idea]).map((t) => <p key={t} className="dfx__text">{t}</p>)}
+      {(Array.isArray(it.idea) ? it.idea : [it.idea]).map((t) => <p key={t} className="dfx__text"><Rich text={t} /></p>)}
       <p className="label acc dfx__k">{it.roleLabel}</p>
       <p className="dfx__text">{it.role}</p>
       {(it.project || it.links.length > 0) && (
