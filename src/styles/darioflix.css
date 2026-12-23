@@ -27,14 +27,6 @@
 .dfscreen__grid button:hover,.dfscreen__grid button:focus-visible{transform:scale(1.035)}
 .dfscreen__still{position:absolute;inset:12.5% 0;z-index:2;background:#000}
 .dfscreen__still img,.dfscreen__still video{display:block;width:100%;height:100%;object-fit:contain}
-/*
- * prova virtuale (Reflecto): strati 16:9 sovrapposti e fermi; si cambia solo quale è visibile (a scatti).
- * I look sono ritagliati su abiti, scarpe e miniature (clip-path dai dati); sotto resta sempre la foto intera.
- */
-.dfreel{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#030408}
-.dfscreen__still--reel .dfreel{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
-.dfreel img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
-.dfreel img[data-layer=cover]{opacity:1}
 .dfscreen__osd{position:absolute;top:4%;right:5%;z-index:4;margin:0;font-size:max(9px,2.8cqw);letter-spacing:.06em;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
 /* "Prossimo progetto": dentro il vetro, in basso a destra; antracite quasi opaco, angoli appena arrotondati */
 .dfscreen__next{position:absolute;right:5%;bottom:5%;z-index:5;display:flex;align-items:center;gap:2.5cqw;padding:1.55cqw 2cqw;
@@ -47,7 +39,8 @@
  * trailer di PUOK (canvas 16:9): la banda inferiore è più alta (20 % del vetro) e accoglie il countdown verso
  * Reflecto, che così non copre testi né prodotti; il numero del progetto sta nella banda superiore
  */
-.dfpuok{display:block;width:100%;height:100%}
+/* trailer disegnati (PUOK, Reflecto): il canvas 16:9 intero nel riquadro, senza ritaglio */
+.dfdrawn{display:block;width:100%;height:100%;object-fit:contain}
 .dfscreen[data-item=puok] .dfscreen__still{inset:5% 0 20%}
 .dfscreen[data-item=puok] .dfscreen__osd{top:.9%}
 .dfscreen[data-item=puok] .dfscreen__next{bottom:2.4%}
@@ -59,6 +52,7 @@
   opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .dfx__side.is-on{opacity:1;visibility:visible}
 .dfx__title{margin:2.6svh 0 .8svh;font:700 min(6vw,11svh)/.95 var(--fh);text-transform:uppercase;color:var(--ink);outline:none}
+.dfx__text strong{font-weight:600;color:var(--accent)}
 .dfx__sub{margin:0 0 3.2svh;font:600 min(1.9vw,3.8svh)/1.1 var(--fh);letter-spacing:.02em;text-transform:uppercase;color:var(--accent)}
 .dfx__k{margin:0}
 .dfx__text{max-width:46ch;margin:6px 0 2.4svh;font:400 clamp(15px,1.1vw,20px)/1.5 var(--fb);color:#D3D9D6}
@@ -79,7 +73,7 @@
 .dfflat__still img{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
 /* versione semplice: la prova virtuale con i comandi sotto l'immagine */
 .dfflat__reel{min-width:0}
-.dfflat__reel .dfflat__still .dfreel{width:100%}
+.dfflat__reel .dfflat__still .dfdrawn{width:100%;height:auto;aspect-ratio:16/9}
 .dfflat__steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dfflat__steps .btn{min-height:44px;padding:8px 14px;font-size:16px}
 .dfflat__steps .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#0A0D0E}

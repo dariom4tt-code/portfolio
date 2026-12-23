@@ -6,8 +6,9 @@ import { useHas3d } from '../../lib/useHas3d';
 import { useMedia } from '../../lib/useMedia';
 import { FLOW_MQ, dfAt, dfCount, dfTarget, seg, stage, type DfPhase, type DfState } from '../../scenes/layout';
 import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
-import { preloadReel, renderReel } from '../../lib/reel';
-import { drawPuok, loadPuok, type PuokAssets } from '../../lib/puok';
+import { drawPuok, loadPuok, puokPace, type PuokAssets } from '../../lib/puok';
+import { Rich } from '../../lib/rich';
+import { drawReflecto, loadReflecto, REFLECTO_LABEL, REFLECTO_SCENES, type ReflectoAssets } from '../../lib/reflecto';
 
 /**
  * Darioflix (scena 02): i progetti in evidenza nel televisore della stanza, subito dopo Chi sono.
@@ -20,8 +21,7 @@ import { drawPuok, loadPuok, type PuokAssets } from '../../lib/puok';
  *  - senza 3D (o con movimento ridotto): una TV disegnata con il catalogo e le quattro schede una sotto l'altra
  * Lo schermo è HTML appoggiato sul vetro della TV 3D (lo posiziona la scrivania): 4:3, il contenuto 16:9 con le
  * bande nere. Per i trailer: DfItem.trailer, scorso con lo scroll (currentTime), mai riprodotto a tempo.
- * Reflecto: DfItem.reel, la prova virtuale a scatti guidata dal progresso del progetto (lib/reel.ts).
- * PUOK: DfItem.drawn, il trailer disegnato su canvas con lo stesso progresso (lib/puok.ts).
+ * PUOK e Reflecto: DfItem.drawn, trailer disegnati su canvas con il progresso del progetto (lib/puok.ts, lib/reflecto.ts).
  */
 const items = darioflix.items;
 const N = items.length;
@@ -69,11 +69,9 @@ interface Disc { phase: DfPhase; n: number; count: number }
 function useDf(screen: React.RefObject<HTMLDivElement | null>) {
   const [st, setSt] = useState<Disc>({ phase: 'pre', n: 0, count: 0 });
   const [near, setNear] = useState(false);
-  const [reels, setReels] = useState<Record<number, boolean>>({});
-  const [puok, setPuok] = useState<PuokAssets | null>(null);
+  const [art, setArt] = useState<Art>({});
   useEffect(() => {
-    let raf = 0, last = '', f = -1, reelAsked = false, puokAsked = false, alive = true;
-    const askReels = () => items.forEach((it, i) => it.reel && preloadReel(it.reel).then((ok) => ok && setReels((r) => ({ ...r, [i]: true }))));
+    let raf = 0, last = '', f = -1, artAsked = false, alive = true;
     const tick = () => {
       raf = 0;
       const s = dfAt(scrollY), c = dfCount(s);
@@ -84,17 +82,18 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
       const p = seg('profilo');
       if (p && scrollY > p.start - innerHeight) {
         setNear(true);
-        // trailer di PUOK: materiali e font mentre ci si avvicina (prima resta la copertina)
-        if (!puokAsked && items.some((x) => x.drawn)) { puokAsked = true; void loadPuok().then((a) => { if (alive && a) setPuok(a); }); }
+        // trailer disegnati (PUOK, Reflecto): materiali e font mentre ci si avvicina (prima resta la copertina)
+        if (!artAsked) {
+          artAsked = true;
+          for (const k of new Set(items.flatMap((x) => (x.drawn ? [x.drawn] : [])))) {
+            void DRAWN[k].load().then((a) => { if (alive && a) setArt((r) => ({ ...r, [k]: a })); });
+          }
+        }
       }
-      // prova virtuale (Reflecto): immagini pronte prima del progetto; gli scatti seguono il progresso del progetto
-      if (s.phase !== 'pre' && !reelAsked) { reelAsked = true; askReels(); }
-      const reel = s.phase === 'item' ? items[s.n - 1].reel : undefined;
-      const rr = reel && screen.current?.querySelector<HTMLElement>('.dfreel');
-      if (reel && rr) renderReel(rr, reel, s.f, stage.flow);
-      // trailer disegnato (PUOK): si ridisegna solo quando cambia il progresso
-      const cv = s.phase === 'item' && items[s.n - 1].drawn ? screen.current?.querySelector<HTMLCanvasElement>('.dfpuok') : null;
-      if (cv) paintPuok(cv, s.f);
+      // trailer disegnato: si ridisegna solo quando cambia il progresso (nei due sensi, senza tempi)
+      const kind = s.phase === 'item' ? items[s.n - 1].drawn : undefined;
+      const cv = kind ? screen.current?.querySelector<HTMLCanvasElement>('.dfdrawn') : null;
+      if (kind && cv) paintDrawn(cv, kind, s.f);
       // trailer (quando ci sarà): il fotogramma segue lo scroll del progetto
       if (s.phase === 'item' && s.f !== f) {
         f = s.f;
@@ -109,10 +108,10 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
     tick();
     return () => { alive = false; cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); ScrollTrigger.removeEventListener('refresh', on); };
   }, [screen]);
-  return { st, near, reels, puok };
+  return { st, near, art };
 }
 
-function DfScreen({ st, near, reels, puok, screen, onPick, desk }: { st: Disc; near: boolean; reels: Record<number, boolean>; puok: PuokAssets | null; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
+function DfScreen({ st, near, art, screen, onPick, desk }: { st: Disc; near: boolean; art: Art; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
   const it = st.phase === 'item' ? items[st.n - 1] : null;
   const up = st.count ? items[st.n] : null;
   return (
@@ -133,7 +132,7 @@ function DfScreen({ st, near, reels, puok, screen, onPick, desk }: { st: Disc; n
           ))}
         </ul>
       </div>
-      {it && <DfStill item={it} reel={!!reels[st.n - 1]} puok={puok} />}
+      {it && <DfStill item={it} art={art} />}
       {it && <p className="dfscreen__osd" aria-hidden="true">{pad(st.n)} / {pad(N)}</p>}
       {up && (
         <button type="button" className="dfscreen__next" onClick={() => onPick(st.n + 1)} aria-label={`Prossimo progetto: ${up.title}`}>
@@ -145,19 +144,13 @@ function DfScreen({ st, near, reels, puok, screen, onPick, desk }: { st: Disc; n
   );
 }
 
-/** contenuto del progetto nella TV: fotogramma (o trailer, o prova virtuale) 16:9 intero, con le bande nere */
-function DfStill({ item, reel, puok }: { item: DfItem; reel: boolean; puok: PuokAssets | null }) {
-  if (item.drawn === 'puok' && puok) {
+/** contenuto del progetto nella TV: fotogramma (o trailer disegnato) 16:9 intero, con le bande nere */
+function DfStill({ item, art }: { item: DfItem; art: Art }) {
+  const a = item.drawn ? art[item.drawn] : undefined;
+  if (item.drawn && a) {
     return (
       <div className="dfscreen__still dfscreen__still--drawn" aria-hidden="true">
-        <PuokCanvas assets={puok} />
-      </div>
-    );
-  }
-  if (item.reel && reel) {
-    return (
-      <div className="dfscreen__still dfscreen__still--reel" aria-hidden="true">
-        <Reel item={item} at={() => dfAt(scrollY).f} even={stage.flow} />
+        <DrawnCanvas kind={item.drawn} art={a} at={() => dfAt(scrollY).f} />
       </div>
     );
   }
@@ -170,63 +163,59 @@ function DfStill({ item, reel, puok }: { item: DfItem; reel: boolean; puok: Puok
   );
 }
 
-/** fotogramma del trailer di PUOK per un progresso (lo stesso progresso, nessun disegno) */
-const puokDone = new WeakMap<HTMLCanvasElement, number>();
-let puokArt: PuokAssets | null = null;
-function paintPuok(cv: HTMLCanvasElement, p: number) {
-  const ctx = puokArt && cv.width ? cv.getContext('2d') : null;
-  if (!ctx || puokDone.get(cv) === p) return;
-  puokDone.set(cv, p);
-  drawPuok(ctx, puokArt!, p);
+/*
+ * Trailer disegnati su canvas 2D (16:9, adattato al vetro senza ritaglio): ognuno riceve solo il progresso lineare
+ * 0–1 della scheda. PUOK 1280 × 720; Reflecto 1672 × 941 (sei intervalli uguali, movimento ridotto rispettato).
+ */
+type Kind = NonNullable<DfItem['drawn']>;
+type Art = Partial<Record<Kind, unknown>>;
+const DRAWN: Record<Kind, { w: number; h: number; load: () => Promise<unknown>; draw: (c: CanvasRenderingContext2D, a: unknown, p: number) => number | void }> = {
+  puok: { w: 1280, h: 720, load: loadPuok, draw: (c, a, p) => drawPuok(c, a as PuokAssets, puokPace(p)) },
+  reflecto: { w: 1672, h: 941, load: loadReflecto, draw: (c, a, p) => drawReflecto(c, a as ReflectoAssets, p, prefersReduced()) },
+};
+/** fotogramma per un progresso (stesso trailer e stesso progresso: nessun disegno) */
+const drawnAt = new WeakMap<HTMLCanvasElement, { kind: Kind; art: unknown; p?: number }>();
+function paintDrawn(cv: HTMLCanvasElement, kind: Kind, p: number) {
+  const d = drawnAt.get(cv), ctx = d && d.kind === kind && cv.width ? cv.getContext('2d') : null;
+  if (!d || !ctx || d.p === p) return;
+  d.p = p;
+  // (la scena disegnata resta scritta sul canvas: data-scene, 0–5 per Reflecto)
+  const i = DRAWN[kind].draw(ctx, d.art, p);
+  if (typeof i === 'number' && cv.dataset.scene !== String(i)) cv.dataset.scene = String(i);
 }
-/** trailer di PUOK nel vetro: canvas 1280 × 720 (16:9), disegnato subito alla posizione corrente; smontato, si libera */
-function PuokCanvas({ assets }: { assets: PuokAssets }) {
+/** canvas del trailer nel vetro: disegnato subito alla posizione corrente; smontato, si libera */
+function DrawnCanvas({ kind, art, at, label }: { kind: Kind; art: unknown; at: () => number; label?: string }) {
   const cv = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = cv.current;
     if (!el) return;
-    puokArt = assets;
-    paintPuok(el, dfAt(scrollY).f);
-    return () => { puokDone.delete(el); el.width = 0; el.height = 0; };
-  }, [assets]);
-  return <canvas className="dfpuok" ref={cv} width={1280} height={720} />;
+    if (!el.width) { el.width = DRAWN[kind].w; el.height = DRAWN[kind].h; }
+    drawnAt.set(el, { kind, art });
+    paintDrawn(el, kind, at());
+  });
+  useLayoutEffect(() => {
+    const el = cv.current;
+    return () => { if (el) { drawnAt.delete(el); el.width = 0; el.height = 0; } };
+  }, []);
+  return <canvas className={`dfdrawn dfdrawn--${kind}`} ref={cv} width={DRAWN[kind].w} height={DRAWN[kind].h} role={label ? 'img' : undefined} aria-label={label} />;
 }
 
-/**
- * Prova virtuale: gli strati di struttura.html (pacchetto Reflecto) nello stesso ordine. Copertina; foto intera;
- * i look sopra, ritagliati su abiti, scarpe e miniature (persona, viso riflesso e stanza restano quelli di base).
- * at(): il progresso da mostrare appena montata (poi lo aggiorna la scena, o i comandi nella versione semplice).
- */
-function Reel({ item, at, label, even }: { item: DfItem; at: () => number; label?: boolean; even?: boolean }) {
-  const root = useRef<HTMLDivElement>(null);
-  const reel = item.reel!;
-  useLayoutEffect(() => { if (root.current) renderReel(root.current, reel, at(), even); });
-  return (
-    <div className="dfreel" ref={root} data-look="cover" role={label ? 'img' : undefined} aria-label={label ? reel.label : undefined}>
-      <img data-layer="cover" src={item.still} alt="" decoding="async" />
-      <img data-layer="base" src={reel.base} alt="" decoding="async" />
-      {reel.looks.map((l) => <img key={l.id} data-layer={l.id} className="dfreel__look" style={{ clipPath: reel.clip }} src={l.src} alt="" decoding="async" />)}
-    </div>
-  );
-}
-
-/** versione semplice (senza 3D o con movimento ridotto): la prova virtuale con comandi a mano e da tastiera */
-function ReelManual({ item }: { item: DfItem }) {
-  const reel = item.reel!;
-  // la chiusura è di nuovo la copertina: i comandi sono i primi cinque passi
-  const steps = reel.steps.slice(0, -1);
+/** versione semplice (senza 3D o con movimento ridotto): Reflecto con comandi a mano e da tastiera, scene ferme */
+function ReflectoManual({ item }: { item: DfItem }) {
+  // la chiusura è di nuovo la locandina: i comandi sono le prime cinque scene (al centro del loro intervallo)
+  const steps = REFLECTO_SCENES.slice(0, -1);
   const [i, setI] = useState(0);
-  const [ok, setOk] = useState(false);
-  useEffect(() => { let on = true; preloadReel(reel).then((v) => on && setOk(v)); return () => { on = false; }; }, [reel]);
+  const [a, setA] = useState<ReflectoAssets | null>(null);
+  useEffect(() => { let on = true; void loadReflecto().then((v) => on && setA(v)); return () => { on = false; }; }, []);
   return (
     <div className="dfflat__reel">
       <figure className="dfflat__still">
-        {ok ? <Reel item={item} at={() => steps[i][0]} label /> : <img src={item.still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
+        {a ? <DrawnCanvas kind="reflecto" art={a} at={() => (i + 0.5) / 6} label={`${REFLECTO_LABEL}. Scena: ${steps[i]}`} /> : <img src={item.still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
       </figure>
-      {ok && (
-        <div className="dfflat__steps" role="group" aria-label="Prova virtuale di Reflecto">
-          {steps.map(([, , name], j) => (
-            <button key={name} type="button" className="btn btn--ghost" aria-pressed={i === j} onClick={() => setI(j)}>{name}</button>
+      {a && (
+        <div className="dfflat__steps" role="group" aria-label="Trailer di Reflecto">
+          {steps.map((name, j) => (
+            <button key={j} type="button" className="btn btn--ghost" aria-pressed={i === j} onClick={() => setI(j)}>{name}</button>
           ))}
         </div>
       )}
@@ -242,13 +231,15 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
       <h3 className="dfx__title" id={`df-${it.id}`} tabIndex={-1}>{it.title}</h3>
       <p className="dfx__sub">{it.sub}</p>
       <p className="label acc dfx__k">L'idea</p>
-      <p className="dfx__text">{it.idea}</p>
+      {(Array.isArray(it.idea) ? it.idea : [it.idea]).map((t) => <p key={t} className="dfx__text"><Rich text={t} /></p>)}
       <p className="label acc dfx__k">{it.roleLabel}</p>
       <p className="dfx__text">{it.role}</p>
       {(it.project || it.links.length > 0) && (
         <p className="dfx__links">
           {it.links.map((l) => <a key={l.url} className="btn btn--fill" href={l.url} target="_blank" rel="noopener">{l.label} <span aria-hidden="true">↗</span></a>)}
-          {it.project && <a className="btn btn--ghost" href={`#${it.id}`}>Approfondisci il caso</a>}
+          {it.project && (it.caseLabel
+            ? <a className="btn btn--ghost" href={`#${it.id}`}>{it.caseLabel} <span aria-hidden="true">↗</span></a>
+            : <a className="btn btn--ghost" href={`#${it.id}`}>Approfondisci il caso</a>)}
         </p>
       )}
       {onGo && (
@@ -267,7 +258,7 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
 /** con la scrivania 3D: lo schermo sulla TV e i testi (a destra sul desktop, sotto la fascia sul telefono) */
 function DfLive({ flow }: { flow: boolean }) {
   const screen = useRef<HTMLDivElement>(null);
-  const { st, near, reels, puok } = useDf(screen);
+  const { st, near, art } = useDf(screen);
   const side = useRef<HTMLDivElement>(null);
   const prev = useRef(st.n);
 
@@ -314,7 +305,7 @@ function DfLive({ flow }: { flow: boolean }) {
     return () => { clearTimeout(t); ro.disconnect(); mo.disconnect(); };
   }, [flow]);
 
-  const over = <DfScreen st={st} near={near} reels={reels} puok={puok} screen={screen} onPick={go} desk={!flow} />;
+  const over = <DfScreen st={st} near={near} art={art} screen={screen} onPick={go} desk={!flow} />;
 
   if (flow) {
     return (
@@ -381,8 +372,8 @@ function DfFlat() {
       </figure>
       {items.map((it, i) => (
         <article key={it.id} id={`dff-${it.id}`} className="dfx__item dfx__item--flat" aria-labelledby={`df-${it.id}`}>
-          {it.reel
-            ? <ReelManual item={it} />
+          {it.drawn === 'reflecto'
+            ? <ReflectoManual item={it} />
             : <figure className="dfflat__still"><img src={it.still} alt="" width={1280} height={720} loading="lazy" decoding="async" /></figure>}
           <div>
             <DfCopy it={it} n={i + 1} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />

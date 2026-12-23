@@ -76,6 +76,27 @@ export function drawPuok(c: CanvasRenderingContext2D, a: PuokAssets, p: number) 
 }
 
 /*
+ * Ritmo del trailer lungo lo scroll: il disegno (approvato) resta identico, cambia solo quanta parte della scheda
+ * occupa ogni sequenza. q è il progresso della scheda, il risultato il progresso del montaggio v2 da passare a
+ * drawPuok. Tratti lineari, nessun tempo:
+ *   0–10 %  copertina                          (montaggio 0–0,095)
+ *  10–35 %  viaggio da Napoli a Madrid          (0,095–0,33)
+ *  35–55 %  food truck e sei settimane di test  (0,33–0,53)
+ *  55–73 %  i quattro panini, uno dopo l'altro  (0,53–0,732)
+ *  73–85 %  i quattro panini interi, fermi      (0,732–0,848): l'ultimo resta il tempo di guardarlo
+ *  85–100 % Nápoles se encuentra con España     (0,848–1)
+ */
+const PACE: [number, number][] = [[0, 0], [0.1, 0.095], [0.35, 0.33], [0.55, 0.53], [0.73, 0.732], [0.85, 0.848], [1, 1]];
+export function puokPace(q: number) {
+  const x = Math.max(0, Math.min(1, Number.isFinite(q) ? q : 0));
+  for (let i = 1; i < PACE.length; i++) {
+    const [q0, p0] = PACE[i - 1], [q1, p1] = PACE[i];
+    if (x <= q1) return p0 + ((x - q0) / (q1 - q0)) * (p1 - p0);
+  }
+  return 1;
+}
+
+/*
  * Materiali: mappa, sei immagini WebP decodificate e il font (PuokFont, peso 700). Si caricano una volta, avvicinandosi
  * alla sezione; se qualcosa manca la promessa dà null e nella TV resta la copertina.
  */
