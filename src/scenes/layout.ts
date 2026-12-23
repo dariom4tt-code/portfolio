@@ -44,11 +44,11 @@ export const SCENES: SceneDef[] = [
   { id: 'top', label: 'Apertura', body: { d: 2.5, m: 2.2, f: 2.2 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6, f: 0.1 }, tIn: 1.6 },
   // Darioflix: accensione della TV, catalogo, i quattro progetti in evidenza uno dopo l'altro
-  { id: 'darioflix', label: 'Darioflix', body: { d: DF.intro + DF.cat + DF_SUM + DF.tail, m: 3, f: 0.2 } },
+  { id: 'darioflix', label: 'Progetti in evidenza', body: { d: DF.intro + DF.cat + DF_SUM + DF.tail, m: 3, f: 0.2 } },
   // tre lavori (ClimbCity, Gelavì, Carlyno): un tratto in più per ogni giro di pagina
   { id: 'quaderno', label: 'Lavori grafici', body: { d: 2.4, m: 2.4, f: 0.3 } },
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0, f: 0.15 } },
-  { id: 'progetti', label: 'Progetti', body: { d: 1.5, m: 0.9, f: 0.1 } },
+  { id: 'progetti', label: 'Altri progetti', body: { d: 1.5, m: 0.9, f: 0.1 } },
   { id: 'cv', label: 'Curriculum', body: { d: 4.6, m: 2.6, f: 0.2 } },
   { id: 'contatti', label: 'Contatti', body: { d: 1.3, m: 1.2, f: 0.1 } },
 ];

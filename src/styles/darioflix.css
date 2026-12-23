@@ -2,7 +2,7 @@
  * DARIOFLIX (scena 02). Lo schermo .dfscreen è HTML appoggiato sul vetro 4:3 della TV 3D (posizione e misure dalla
  * scrivania). Dentro, tutte le misure sono in cqw (larghezza del vetro): il catalogo è lo stesso a ogni dimensione.
  * Variabili dalla scena (accensione): --bg fondo, --lo logo, --m logo grande (1) → nell'angolo (0), --z avvicinamento,
- * --hd HDMI, --en "Scorri per entrare", --ho catalogo.
+ * --hd HDMI, --en "Scorri per continuare" (solo con il logo grande), --ho catalogo.
  */
 .dfscreen{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;z-index:3;overflow:hidden;border-radius:3% / 4%;
   container-type:inline-size;color:var(--ink);font-family:var(--fm);pointer-events:auto;isolation:isolate}
@@ -36,8 +36,6 @@
 .dfreel img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
 .dfreel img[data-layer=cover]{opacity:1}
 .dfscreen__osd{position:absolute;top:4%;right:5%;z-index:4;margin:0;font-size:max(9px,2.8cqw);letter-spacing:.06em;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
-.dfscreen__hint{position:absolute;left:5%;right:5%;bottom:4.6%;z-index:4;margin:0;text-align:center;font-size:max(9px,2.65cqw);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
-.dfscreen[data-phase=item] .dfscreen__hint{bottom:3.2%}
 /* "Prossimo progetto": dentro il vetro, in basso a destra; antracite quasi opaco, angoli appena arrotondati */
 .dfscreen__next{position:absolute;right:5%;bottom:5%;z-index:5;display:flex;align-items:center;gap:2.5cqw;padding:1.55cqw 2cqw;
   background:rgba(9,12,12,.95);border:1px solid rgba(255,255,255,.14);border-radius:1cqw;box-shadow:0 2px 9px rgba(0,0,0,.4);

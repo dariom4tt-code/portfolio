@@ -434,10 +434,10 @@ export const brand: { initials: string; logo: string | null; logoSize: [number, 
 
 export const nav = [
   { href: '#profilo', label: 'Chi sono' },
-  { href: '#darioflix', label: 'Darioflix' },
+  { href: '#darioflix', label: 'Progetti in evidenza' },
   { href: '#quaderno', label: 'Lavori grafici' },
   { href: '#video', label: 'Video' },
-  { href: '#progetti', label: 'Progetti' },
+  { href: '#progetti', label: 'Altri progetti' },
   { href: '#cv', label: 'Curriculum' },
   { href: '#contatti', label: 'Contatti' },
 ];

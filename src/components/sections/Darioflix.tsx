@@ -102,17 +102,14 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
   return { st, near, reels };
 }
 
-const hintOf = (st: Disc) => (st.count ? '' : st.phase === 'cat' ? '↓ Scorri per esplorare' : st.phase !== 'item' ? '' : st.n < N ? '↓ Scorri per continuare' : 'Fine selezione');
-
 function DfScreen({ st, near, reels, screen, onPick, desk }: { st: Disc; near: boolean; reels: Record<number, boolean>; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
   const it = st.phase === 'item' ? items[st.n - 1] : null;
   const up = st.count ? items[st.n] : null;
-  const hint = hintOf(st);
   return (
     <div className="dfscreen" ref={screen} data-phase={st.phase}>
       <div className="dfscreen__bg" aria-hidden="true" />
       <span className="dfscreen__hdmi" aria-hidden="true">HDMI</span>
-      <b className="dfscreen__enter" aria-hidden="true">↓ Scorri per entrare</b>
+      <b className="dfscreen__enter" aria-hidden="true">↓ Scorri per continuare</b>
       <img className="dfscreen__logo" src={darioflix.logo.src} alt="Darioflix" width={darioflix.logo.w} height={darioflix.logo.h} decoding="async" />
       <div className="dfscreen__home" inert={st.phase !== 'cat'}>
         <h2 className="dfscreen__title" tabIndex={-1} data-scene-title={desk ? '' : undefined}>{darioflix.title}</h2>
@@ -134,7 +131,6 @@ function DfScreen({ st, near, reels, screen, onPick, desk }: { st: Disc; near: b
           <span className="dfscreen__digit" aria-hidden="true">{st.count}</span>
         </button>
       )}
-      {hint && <p className="dfscreen__hint" aria-hidden="true">{hint}</p>}
     </div>
   );
 }
@@ -217,7 +213,7 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
         </p>
       )}
       {onGo && (
-        <nav className="dfx__nav" aria-label={`Darioflix, progetto ${n} di ${N}`}>
+        <nav className="dfx__nav" aria-label={`Progetti in evidenza, progetto ${n} di ${N}`}>
           <button type="button" className="btn btn--ghost" onClick={() => onGo(0)}>Catalogo</button>
           {n > 1 && <button type="button" className="btn btn--ghost" onClick={() => onGo(n - 1)} aria-label="Progetto precedente">←</button>}
           {n < N
@@ -263,7 +259,7 @@ function DfLive({ flow }: { flow: boolean }) {
 
   if (flow) {
     return (
-      <Scene id="darioflix" label="Darioflix" className="dfx" over={over}>
+      <Scene id="darioflix" label="Progetti in evidenza" className="dfx" over={over}>
         <div className="dfx__lead">
           <SectionHead n="02" label="Progetti in evidenza" title="Darioflix" sub="Quattro progetti, uno alla volta nel televisore" />
         </div>
@@ -277,7 +273,7 @@ function DfLive({ flow }: { flow: boolean }) {
   }
   const it = st.phase === 'item' ? items[st.n - 1] : null;
   return (
-    <Scene id="darioflix" label="Darioflix" className="dfx" over={over}>
+    <Scene id="darioflix" label="Progetti in evidenza" className="dfx" over={over}>
       <div className={`dfx__side${it ? ' is-on' : ''}`} ref={side} inert={!it} aria-live="polite">
         {it && <DfCopy it={it} n={st.n} onGo={go} tag={<><span className="acc">02</span> / Progetti in evidenza</>} />}
       </div>
@@ -306,7 +302,7 @@ function DfFlat() {
     focus?.focus({ preventScroll: true });
   };
   return (
-    <Scene id="darioflix" label="Darioflix" className="dfx dfx--flat" ref={root}>
+    <Scene id="darioflix" label="Progetti in evidenza" className="dfx dfx--flat" ref={root}>
       <SectionHead n="02" label="Progetti in evidenza" title="Darioflix" sub="Quattro progetti in evidenza" />
       <figure className="vflat dfflat" data-enter>
         <div className="vflat__glass dfflat__glass">
