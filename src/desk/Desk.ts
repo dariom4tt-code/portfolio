@@ -138,19 +138,21 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
   };
   /*
-   * Darioflix sul telefono: la TV con la sua cornice. Si dimensiona sul bordo esterno (cornice 41,8 × 33,2 attorno
-   * al vetro 36 × 27, più un filo di scocca: 44 × 35), con margine sotto l'intestazione e sopra testo e pulsanti;
-   * il vetro resta centrato. R è la fascia di Darioflix, misurata sull'altezza stabile (non segue le barre).
+   * Darioflix sul telefono: il vetro (36 × 27) a tutta larghezza subito sotto l'intestazione, la cornice fuori
+   * campo; il contenuto 16:9 resta intero e centrato nel vetro. R è la fascia di Darioflix, alta quanto il vetro e
+   * misurata sull'altezza stabile (non segue le barre del browser). Un filo di sovrapposizione ai lati evita che
+   * la cornice affiori. Sui telefoni bassi il vetro è limitato dall'altezza e resta centrato.
    */
   const dfFramed = (R: number) => {
     W.tv.screen.updateWorldMatrix(true, false);
     W.tv.screen.getWorldPosition(tvC);
     tvN.set(0, 0, 1).applyQuaternion(W.tv.screen.getWorldQuaternion(tvQ)).normalize();
-    const fov = fovFor(R), aspect = vw / R;
-    const top = HEAD + 14, bottom = R + GAP - 16;
-    const k = Math.min((vw - 16) / 44, (bottom - top) / 35);
-    const d = 36 / (((36 * k) / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
-    return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: 0, sy: (R / 2 - (top + bottom) / 2) / R };
+    const fov = fovFor(R), aspect = vw / R, gh = R - HEAD;
+    const target = Math.min(vw, gh / 0.75) + 2;
+    const d = 36 / ((target / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
+    // (il vetro sta 0,6 davanti al centro della scocca: distanza e mira si misurano sul suo piano)
+    const g = tvC.clone().addScaledVector(tvN, 0.6);
+    return { pos: g.clone().addScaledVector(tvN, d), look: g, sx: 0, sy: (R / 2 - (HEAD + gh / 2)) / R };
   };
   /*
    * Darioflix (desktop): la TV di fronte, il vetro grande. mix 0: catalogo, TV al centro (con il videoregistratore
@@ -286,7 +288,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   /* ---- stato ---- */
-  let ys = scrollY, dirty = true, raf = 0, t0 = performance.now();
+  let ys = scrollY, lastTarget = scrollY, dirty = true, raf = 0, t0 = performance.now();
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0, sy: 0 };
   let tvOn = false, ledOn = false;
@@ -740,6 +742,11 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     raf = requestAnimationFrame(frame);
     if (document.hidden) return;
     const target = scrollY;
+    // telefono, Darioflix: un solo stato della camera per ogni posizione della sezione. Arrivando con un salto
+    // (indice, link diretto, comandi) l'inquadratura si applica subito, senza ripercorrere la stanza
+    const sdf = stage.flow ? stage.byId.darioflix : undefined;
+    if (sdf && Math.abs(target - lastTarget) > vh * 0.9 && target >= sdf.start && target <= sdf.end) ys = target;
+    lastTarget = target;
     ys += (target - ys) * 0.16;
     if (Math.abs(target - ys) < 0.4) ys = target;
 

@@ -101,6 +101,9 @@ export function bandPx(id: string, vw: number, vh: number) {
   if (vw > vh) return Math.round(vh * 0.58);
   const k = (vh < 700 ? 0.88 : 1) * (textScale() > 1.15 ? 0.85 : 1);
   const useful = vh - HEAD;
+  // Darioflix: il vetro (4:3) largo quanto lo schermo, subito sotto l'intestazione; sui telefoni bassi al massimo
+  // poco più di metà dello spazio utile (il vetro allora si stringe, sempre intero e centrato)
+  if (id === 'darioflix') return HEAD + Math.round(Math.min(vw * 0.75, useful * 0.56 * k));
   if (id === 'contatti') return HEAD + Math.round(Math.min(useful * 0.46 * k, vw * 0.74));
   const f: Record<string, number> = { profilo: 0.44, darioflix: 0.46, quaderno: 0.48, video: 0.44, progetti: 0.4, cv: 0.44 };
   if (id === 'quaderno') {
