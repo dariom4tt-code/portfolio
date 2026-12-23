@@ -33,14 +33,18 @@ export const CV_DESK = { on0: 0.03, on1: 0.08, type: 0.24, out: 0.28, read: 0.4,
  * cat: il catalogo; item: un progetto. Sul telefono i progetti durano quanto il loro testo (misurato dalla pagina).
  * next: dall'ultimo 35 % di un progetto il riquadro "Prossimo progetto" conta 3, 2, 1 (solo con lo scroll).
  */
-export const DF = { intro: 0.6, cat: 0.7, item: 1, tail: 0.1, next: 0.65 };
+export const DF = { intro: 0.6, cat: 0.7, item: 1, reel: 2, tail: 0.1, next: 0.65 };
 const DF_N = darioflix.items.length;
+/** durata di ogni progetto (in altezze di schermo): la prova virtuale di Reflecto ne ha di più, una sosta per abito */
+const DF_LEN = darioflix.items.map((it) => (it.reel ? DF.reel : DF.item));
+const DF_AT = DF_LEN.map((_, k) => DF_LEN.slice(0, k).reduce((a, b) => a + b, 0));
+const DF_SUM = DF_LEN.reduce((a, b) => a + b, 0);
 
 export const SCENES: SceneDef[] = [
   { id: 'top', label: 'Apertura', body: { d: 2.5, m: 2.2, f: 2.2 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6, f: 0.1 }, tIn: 1.6 },
   // Darioflix: accensione della TV, catalogo, i quattro progetti in evidenza uno dopo l'altro
-  { id: 'darioflix', label: 'Darioflix', body: { d: DF.intro + DF.cat + DF_N * DF.item + DF.tail, m: 3, f: 0.2 } },
+  { id: 'darioflix', label: 'Darioflix', body: { d: DF.intro + DF.cat + DF_SUM + DF.tail, m: 3, f: 0.2 } },
   // tre lavori (ClimbCity, Gelavì, Carlyno): un tratto in più per ogni giro di pagina
   { id: 'quaderno', label: 'Lavori grafici', body: { d: 2.4, m: 2.4, f: 0.3 } },
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0, f: 0.15 } },
@@ -208,8 +212,8 @@ export function computeLayout() {
     let marks: Record<string, number> | undefined;
     if (s.id === 'darioflix') {
       const u = (x: number) => Math.round(start + x * vh);
-      marks = { i0: start, c0: u(DF.intro), end: u(DF.intro + DF.cat + DF_N * DF.item) };
-      for (let k = 0; k < DF_N; k++) marks[`a${k + 1}`] = u(DF.intro + DF.cat + k * DF.item);
+      marks = { i0: start, c0: u(DF.intro), end: u(DF.intro + DF.cat + DF_SUM) };
+      for (let k = 0; k < DF_N; k++) marks[`a${k + 1}`] = u(DF.intro + DF.cat + DF_AT[k]);
     }
     if (s.id === 'cv') {
       const L = end - start, at = (f: number) => Math.round(start + L * f), D = CV_DESK;

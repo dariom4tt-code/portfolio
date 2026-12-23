@@ -6,6 +6,7 @@ import { useHas3d } from '../../lib/useHas3d';
 import { useMedia } from '../../lib/useMedia';
 import { FLOW_MQ, dfAt, dfCount, dfTarget, seg, stage, type DfPhase, type DfState } from '../../scenes/layout';
 import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
+import { preloadReel, renderReel } from '../../lib/reel';
 
 /**
  * Darioflix (scena 02): i progetti in evidenza nel televisore della stanza, subito dopo Chi sono.
@@ -18,6 +19,7 @@ import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
  *  - senza 3D (o con movimento ridotto): una TV disegnata con il catalogo e le quattro schede una sotto l'altra
  * Lo schermo è HTML appoggiato sul vetro della TV 3D (lo posiziona la scrivania): 4:3, il contenuto 16:9 con le
  * bande nere. Per i trailer: DfItem.trailer, scorso con lo scroll (currentTime), mai riprodotto a tempo.
+ * Reflecto: DfItem.reel, la prova virtuale a scatti guidata dal progresso del progetto (lib/reel.ts).
  */
 const items = darioflix.items;
 const N = items.length;
@@ -65,8 +67,10 @@ interface Disc { phase: DfPhase; n: number; count: number }
 function useDf(screen: React.RefObject<HTMLDivElement | null>) {
   const [st, setSt] = useState<Disc>({ phase: 'pre', n: 0, count: 0 });
   const [near, setNear] = useState(false);
+  const [reels, setReels] = useState<Record<number, boolean>>({});
   useEffect(() => {
-    let raf = 0, last = '', f = -1;
+    let raf = 0, last = '', f = -1, reelAsked = false;
+    const askReels = () => items.forEach((it, i) => it.reel && preloadReel(it.reel).then((ok) => ok && setReels((r) => ({ ...r, [i]: true }))));
     const tick = () => {
       raf = 0;
       const s = dfAt(scrollY), c = dfCount(s);
@@ -76,6 +80,11 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
       // le immagini del catalogo si caricano mentre si legge Chi sono, non con la prima schermata
       const p = seg('profilo');
       if (p && scrollY > p.start - innerHeight) setNear(true);
+      // prova virtuale (Reflecto): immagini pronte prima del progetto; gli scatti seguono il progresso del progetto
+      if (s.phase !== 'pre' && !reelAsked) { reelAsked = true; askReels(); }
+      const reel = s.phase === 'item' ? items[s.n - 1].reel : undefined;
+      const rr = reel && screen.current?.querySelector<HTMLElement>('.dfreel');
+      if (reel && rr) renderReel(rr, reel, s.f);
       // trailer (quando ci sarà): il fotogramma segue lo scroll del progetto
       if (s.phase === 'item' && s.f !== f) {
         f = s.f;
@@ -90,12 +99,12 @@ function useDf(screen: React.RefObject<HTMLDivElement | null>) {
     tick();
     return () => { cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); ScrollTrigger.removeEventListener('refresh', on); };
   }, [screen]);
-  return { st, near };
+  return { st, near, reels };
 }
 
 const hintOf = (st: Disc) => (st.count ? '' : st.phase === 'cat' ? '↓ Scorri per esplorare' : st.phase !== 'item' ? '' : st.n < N ? '↓ Scorri per continuare' : 'Fine selezione');
 
-function DfScreen({ st, near, screen, onPick, desk }: { st: Disc; near: boolean; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
+function DfScreen({ st, near, reels, screen, onPick, desk }: { st: Disc; near: boolean; reels: Record<number, boolean>; screen: React.RefObject<HTMLDivElement | null>; onPick: (n: number) => void; desk: boolean }) {
   const it = st.phase === 'item' ? items[st.n - 1] : null;
   const up = st.count ? items[st.n] : null;
   const hint = hintOf(st);
@@ -117,7 +126,7 @@ function DfScreen({ st, near, screen, onPick, desk }: { st: Disc; near: boolean;
           ))}
         </ul>
       </div>
-      {it && <DfStill item={it} />}
+      {it && <DfStill item={it} reel={!!reels[st.n - 1]} />}
       {it && <p className="dfscreen__osd" aria-hidden="true">{pad(st.n)} / {pad(N)}</p>}
       {up && (
         <button type="button" className="dfscreen__next" onClick={() => onPick(st.n + 1)} aria-label={`Prossimo progetto: ${up.title}`}>
@@ -130,13 +139,62 @@ function DfScreen({ st, near, screen, onPick, desk }: { st: Disc; near: boolean;
   );
 }
 
-/** contenuto del progetto nella TV: fotogramma (o trailer) 16:9 intero, con le bande nere sopra e sotto */
-function DfStill({ item }: { item: DfItem }) {
+/** contenuto del progetto nella TV: fotogramma (o trailer, o prova virtuale) 16:9 intero, con le bande nere */
+function DfStill({ item, reel }: { item: DfItem; reel: boolean }) {
+  if (item.reel && reel) {
+    return (
+      <div className="dfscreen__still dfscreen__still--reel" aria-hidden="true">
+        <Reel item={item} at={() => dfAt(scrollY).f} />
+      </div>
+    );
+  }
   return (
     <div className="dfscreen__still" aria-hidden="true">
       {item.trailer
         ? <video src={item.trailer.src} muted playsInline preload="auto" poster={item.still} />
         : <img src={item.still} alt="" decoding="async" />}
+    </div>
+  );
+}
+
+/**
+ * Prova virtuale: gli strati di struttura.html (pacchetto Reflecto) nello stesso ordine. Copertina; foto intera;
+ * i look sopra, ritagliati su abiti, scarpe e miniature (persona, viso riflesso e stanza restano quelli di base).
+ * at(): il progresso da mostrare appena montata (poi lo aggiorna la scena, o i comandi nella versione semplice).
+ */
+function Reel({ item, at, label }: { item: DfItem; at: () => number; label?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const reel = item.reel!;
+  useLayoutEffect(() => { if (root.current) renderReel(root.current, reel, at()); });
+  return (
+    <div className="dfreel" ref={root} data-look="cover" role={label ? 'img' : undefined} aria-label={label ? reel.label : undefined}>
+      <img data-layer="cover" src={item.still} alt="" decoding="async" />
+      <img data-layer="base" src={reel.base} alt="" decoding="async" />
+      {reel.looks.map((l) => <img key={l.id} data-layer={l.id} className="dfreel__look" style={{ clipPath: reel.clip }} src={l.src} alt="" decoding="async" />)}
+    </div>
+  );
+}
+
+/** versione semplice (senza 3D o con movimento ridotto): la prova virtuale con comandi a mano e da tastiera */
+function ReelManual({ item }: { item: DfItem }) {
+  const reel = item.reel!;
+  // la chiusura è di nuovo la copertina: i comandi sono i primi cinque passi
+  const steps = reel.steps.slice(0, -1);
+  const [i, setI] = useState(0);
+  const [ok, setOk] = useState(false);
+  useEffect(() => { let on = true; preloadReel(reel).then((v) => on && setOk(v)); return () => { on = false; }; }, [reel]);
+  return (
+    <div className="dfflat__reel">
+      <figure className="dfflat__still">
+        {ok ? <Reel item={item} at={() => steps[i][0]} label /> : <img src={item.still} alt="" width={1280} height={720} loading="lazy" decoding="async" />}
+      </figure>
+      {ok && (
+        <div className="dfflat__steps" role="group" aria-label="Prova virtuale di Reflecto">
+          {steps.map(([, , name], j) => (
+            <button key={name} type="button" className="btn btn--ghost" aria-pressed={i === j} onClick={() => setI(j)}>{name}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -174,7 +232,7 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
 /** con la scrivania 3D: lo schermo sulla TV e i testi (a destra sul desktop, sotto la fascia sul telefono) */
 function DfLive({ flow }: { flow: boolean }) {
   const screen = useRef<HTMLDivElement>(null);
-  const { st, near } = useDf(screen);
+  const { st, near, reels } = useDf(screen);
   const side = useRef<HTMLDivElement>(null);
   const prev = useRef(st.n);
 
@@ -201,7 +259,7 @@ function DfLive({ flow }: { flow: boolean }) {
     }
   }, [st.n, flow]);
 
-  const over = <DfScreen st={st} near={near} screen={screen} onPick={go} desk={!flow} />;
+  const over = <DfScreen st={st} near={near} reels={reels} screen={screen} onPick={go} desk={!flow} />;
 
   if (flow) {
     return (
@@ -210,8 +268,11 @@ function DfLive({ flow }: { flow: boolean }) {
           <SectionHead n="02" label="Progetti in evidenza" title="Darioflix" sub="Quattro progetti, uno alla volta nel televisore" />
         </div>
         {items.map((it, i) => (
-          <article key={it.id} className={`dfx__item${st.phase === 'item' && st.n === i + 1 ? ' is-on' : ''}`} aria-labelledby={`df-${it.id}`}>
-            <DfCopy it={it} n={i + 1} onGo={go} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />
+          <article key={it.id} className={`dfx__item${it.reel ? ' dfx__item--reel' : ''}${st.phase === 'item' && st.n === i + 1 ? ' is-on' : ''}`} aria-labelledby={`df-${it.id}`}>
+            {/* prova virtuale: il progetto dura di più (una sosta per abito); il testo resta sotto la TV mentre scorre */}
+            <div className="dfx__stick">
+              <DfCopy it={it} n={i + 1} onGo={go} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />
+            </div>
           </article>
         ))}
       </Scene>
@@ -268,7 +329,9 @@ function DfFlat() {
       </figure>
       {items.map((it, i) => (
         <article key={it.id} id={`dff-${it.id}`} className="dfx__item dfx__item--flat" aria-labelledby={`df-${it.id}`}>
-          <figure className="dfflat__still"><img src={it.still} alt="" width={1280} height={720} loading="lazy" decoding="async" /></figure>
+          {it.reel
+            ? <ReelManual item={it} />
+            : <figure className="dfflat__still"><img src={it.still} alt="" width={1280} height={720} loading="lazy" decoding="async" /></figure>}
           <div>
             <DfCopy it={it} n={i + 1} tag={<><span className="acc">{pad(i + 1)}</span> / {pad(N)} · Progetti in evidenza</>} />
           </div>
