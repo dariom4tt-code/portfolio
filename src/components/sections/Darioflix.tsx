@@ -6,7 +6,7 @@ import { useHas3d } from '../../lib/useHas3d';
 import { useMedia } from '../../lib/useMedia';
 import { FLOW_MQ, dfAt, dfCount, dfTarget, seg, stage, type DfPhase, type DfState } from '../../scenes/layout';
 import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
-import { drawPuok, loadPuok, type PuokAssets } from '../../lib/puok';
+import { drawPuok, loadPuok, puokPace, type PuokAssets } from '../../lib/puok';
 import { drawReflecto, loadReflecto, REFLECTO_LABEL, REFLECTO_SCENES, type ReflectoAssets } from '../../lib/reflecto';
 
 /**
@@ -169,7 +169,7 @@ function DfStill({ item, art }: { item: DfItem; art: Art }) {
 type Kind = NonNullable<DfItem['drawn']>;
 type Art = Partial<Record<Kind, unknown>>;
 const DRAWN: Record<Kind, { w: number; h: number; load: () => Promise<unknown>; draw: (c: CanvasRenderingContext2D, a: unknown, p: number) => number | void }> = {
-  puok: { w: 1280, h: 720, load: loadPuok, draw: (c, a, p) => drawPuok(c, a as PuokAssets, p) },
+  puok: { w: 1280, h: 720, load: loadPuok, draw: (c, a, p) => drawPuok(c, a as PuokAssets, puokPace(p)) },
   reflecto: { w: 1672, h: 941, load: loadReflecto, draw: (c, a, p) => drawReflecto(c, a as ReflectoAssets, p, prefersReduced()) },
 };
 /** fotogramma per un progresso (stesso trailer e stesso progresso: nessun disegno) */

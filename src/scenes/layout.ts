@@ -33,10 +33,10 @@ export const CV_DESK = { on0: 0.03, on1: 0.08, type: 0.24, out: 0.28, read: 0.4,
  * cat: il catalogo; item: un progetto. Sul telefono i progetti durano quanto il loro testo (misurato dalla pagina).
  * next: dall'ultimo 35 % di un progetto il riquadro "Prossimo progetto" conta 3, 2, 1 (solo con lo scroll).
  */
-export const DF = { intro: 0.6, cat: 0.7, item: 1, reel: 2, tail: 0.1, next: 0.65 };
+export const DF = { intro: 0.6, cat: 0.7, item: 1, reel: 2, puok: 1.5, tail: 0.1, next: 0.65 };
 const DF_N = darioflix.items.length;
-/** durata di ogni progetto (in altezze di schermo): il trailer di Reflecto (sei scene) ne ha di più */
-const DF_LEN = darioflix.items.map((it) => (it.drawn === 'reflecto' ? DF.reel : DF.item));
+/** durata di ogni progetto (in altezze di schermo): i trailer ne hanno di più (Reflecto sei scene, PUOK cinque sequenze) */
+const DF_LEN = darioflix.items.map((it) => (it.drawn === 'reflecto' ? DF.reel : it.drawn === 'puok' ? DF.puok : DF.item));
 const DF_AT = DF_LEN.map((_, k) => DF_LEN.slice(0, k).reduce((a, b) => a + b, 0));
 const DF_SUM = DF_LEN.reduce((a, b) => a + b, 0);
 
