@@ -44,11 +44,11 @@ export const SCENES: SceneDef[] = [
   { id: 'top', label: 'Apertura', body: { d: 2.5, m: 2.2, f: 2.2 } },
   { id: 'profilo', label: 'Chi sono', body: { d: 0.9, m: 1.6, f: 0.1 }, tIn: 1.6 },
   // Darioflix: accensione della TV, catalogo, i quattro progetti in evidenza uno dopo l'altro
-  { id: 'darioflix', label: 'Darioflix', body: { d: DF.intro + DF.cat + DF_SUM + DF.tail, m: 3, f: 0.2 } },
+  { id: 'darioflix', label: 'Progetti in evidenza', body: { d: DF.intro + DF.cat + DF_SUM + DF.tail, m: 3, f: 0.2 } },
   // tre lavori (ClimbCity, Gelavì, Carlyno): un tratto in più per ogni giro di pagina
   { id: 'quaderno', label: 'Lavori grafici', body: { d: 2.4, m: 2.4, f: 0.3 } },
   { id: 'video', label: 'Video', body: { d: 2.1, m: 2.0, f: 0.15 } },
-  { id: 'progetti', label: 'Progetti', body: { d: 1.5, m: 0.9, f: 0.1 } },
+  { id: 'progetti', label: 'Altri progetti', body: { d: 1.5, m: 0.9, f: 0.1 } },
   { id: 'cv', label: 'Curriculum', body: { d: 4.6, m: 2.6, f: 0.2 } },
   { id: 'contatti', label: 'Contatti', body: { d: 1.3, m: 1.2, f: 0.1 } },
 ];
@@ -72,11 +72,38 @@ const textScale = () => (typeof document === 'undefined' ? 1 : parseFloat(getCom
  * Fascia dell'oggetto di una scena in flusso: px dall'alto dello schermo (intestazione compresa).
  * Circa il 40–48 % dell'altezza utile sotto l'intestazione; meno sui telefoni bassi e con il testo ingrandito.
  */
+/*
+ * Altezza stabile dello schermo (telefono): quella con le barre del browser aperte (100svh). Non cambia quando le
+ * barre di Android compaiono o spariscono durante lo scroll, cambia ruotando. La usa solo Darioflix: fascia della TV,
+ * camera, schermo sul vetro e punti di scroll restano gli stessi in discesa e in salita.
+ */
+let svhProbe: HTMLElement | null = null, svh = 0;
+// (misura letta una volta per dimensione: si rilegge al resize, che con le sole barre restituisce lo stesso valore)
+if (typeof window !== 'undefined') addEventListener('resize', () => { svh = 0; });
+export function stableVh() {
+  if (typeof document === 'undefined') return 800;
+  if (svh) return svh;
+  if (!svhProbe) {
+    svhProbe = document.createElement('div');
+    svhProbe.setAttribute('aria-hidden', 'true');
+    svhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(svhProbe);
+  }
+  const h = svhProbe.getBoundingClientRect().height;
+  svh = h > 0 ? Math.round(h) : window.innerHeight;
+  return svh;
+}
+/** fascia di una scena sul telefono; Darioflix con l'altezza stabile */
+export const bandOf = (id: string, vw: number, vh: number) => bandPx(id, vw, id === 'darioflix' ? stableVh() : vh);
+
 export function bandPx(id: string, vw: number, vh: number) {
   if (id === 'top') return vh;
   if (vw > vh) return Math.round(vh * 0.58);
   const k = (vh < 700 ? 0.88 : 1) * (textScale() > 1.15 ? 0.85 : 1);
   const useful = vh - HEAD;
+  // Darioflix: il vetro (4:3) largo quanto lo schermo, subito sotto l'intestazione; sui telefoni bassi al massimo
+  // poco più di metà dello spazio utile (il vetro allora si stringe, sempre intero e centrato)
+  if (id === 'darioflix') return HEAD + Math.round(Math.min(vw * 0.75, useful * 0.56 * k));
   if (id === 'contatti') return HEAD + Math.round(Math.min(useful * 0.46 * k, vw * 0.74));
   const f: Record<string, number> = { profilo: 0.44, darioflix: 0.46, quaderno: 0.48, video: 0.44, progetti: 0.4, cv: 0.44 };
   if (id === 'quaderno') {
@@ -119,7 +146,7 @@ function computeFlow(vw: number, vh: number): boolean {
   if (els.some((e) => !e)) return false;
   const root = document.documentElement;
   const flat = root.classList.contains('flat');
-  const R = SCENES.map((s) => (flat && s.id !== 'top' ? HEAD : bandPx(s.id, vw, vh)));
+  const R = SCENES.map((s) => (flat && s.id !== 'top' ? HEAD : bandOf(s.id, vw, vh)));
   // la prima scena resta ferma (sticky) per l'apertura e il volo nel muro; poi arriva la finestra di "Chi sono"
   const h0 = Math.round((SCENES[0].body.f + (SCENES[1].tIn ?? T)) * vh + HEAD);
   els[0]!.style.setProperty('--h0', `${h0}px`);
@@ -176,6 +203,12 @@ function computeFlow(vw: number, vh: number): boolean {
         const c0 = Math.round(start + (a[0] - start) * DF.intro / (DF.intro + DF.cat));
         marks = { i0: start, c0, end: Math.max(a[DF_N - 1] + 1, end) };
         a.forEach((v, k) => { marks![`a${k + 1}`] = v; });
+        // ultimo progetto (Reflecto): comincia dove si attiva (a4, dopo PUOK) e finisce quando la lettura della
+        // scheda è finita, comandi compresi (il loro fondo al bordo della fascia). Lì finisce anche la scena e
+        // comincia l'uscita verso il quaderno: confini della scena e del trailer coincidono, senza code.
+        const last = items[DF_N - 1], nav = (last.querySelector('.dfx__nav') ?? last).getBoundingClientRect();
+        const y1 = Math.round(nav.bottom + scrollY - edge);
+        if (y1 > a[DF_N - 1]) { marks.end = y1; end = y1; }
       }
     }
     if (i === SCENES.length - 1) end = Math.min(end, Math.max(start + 1, docMax));
@@ -292,7 +325,8 @@ export function dfAt(y: number): DfState {
   if (y < m.a[0]) return { phase: 'cat', k: clamp01((y - m.c0) / Math.max(1, m.a[0] - m.c0)), n: 0, f: 0 };
   const b = [...m.a, m.end];
   for (let k = DF_N - 1; k >= 0; k--) {
-    if (y >= b[k]) return { phase: 'item', k: 1, n: k + 1, f: clamp01((y - b[k]) / Math.max(1, b[k + 1] - b[k])) };
+    if (y < b[k]) continue;
+    return { phase: 'item', k: 1, n: k + 1, f: clamp01((y - b[k]) / Math.max(1, b[k + 1] - b[k])) };
   }
   return { phase: 'cat', k: 1, n: 0, f: 0 };
 }

@@ -2,7 +2,7 @@
  * DARIOFLIX (scena 02). Lo schermo .dfscreen è HTML appoggiato sul vetro 4:3 della TV 3D (posizione e misure dalla
  * scrivania). Dentro, tutte le misure sono in cqw (larghezza del vetro): il catalogo è lo stesso a ogni dimensione.
  * Variabili dalla scena (accensione): --bg fondo, --lo logo, --m logo grande (1) → nell'angolo (0), --z avvicinamento,
- * --hd HDMI, --en "Scorri per entrare", --ho catalogo.
+ * --hd HDMI, --en "Scorri per continuare" (solo con il logo grande), --ho catalogo.
  */
 .dfscreen{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;z-index:3;overflow:hidden;border-radius:3% / 4%;
   container-type:inline-size;color:var(--ink);font-family:var(--fm);pointer-events:auto;isolation:isolate}
@@ -36,8 +36,6 @@
 .dfreel img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
 .dfreel img[data-layer=cover]{opacity:1}
 .dfscreen__osd{position:absolute;top:4%;right:5%;z-index:4;margin:0;font-size:max(9px,2.8cqw);letter-spacing:.06em;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
-.dfscreen__hint{position:absolute;left:5%;right:5%;bottom:4.6%;z-index:4;margin:0;text-align:center;font-size:max(9px,2.65cqw);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);text-shadow:0 0 6px rgba(147,250,144,.6)}
-.dfscreen[data-phase=item] .dfscreen__hint{bottom:3.2%}
 /* "Prossimo progetto": dentro il vetro, in basso a destra; antracite quasi opaco, angoli appena arrotondati */
 .dfscreen__next{position:absolute;right:5%;bottom:5%;z-index:5;display:flex;align-items:center;gap:2.5cqw;padding:1.55cqw 2cqw;
   background:rgba(9,12,12,.95);border:1px solid rgba(255,255,255,.14);border-radius:1cqw;box-shadow:0 2px 9px rgba(0,0,0,.4);
@@ -45,6 +43,14 @@
 .dfscreen__next:hover,.dfscreen__next:focus-visible{border-color:var(--accent)}
 .dfscreen__next small{display:block;font:500 2.2cqw/1.5 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .dfscreen__digit{display:grid;place-items:center;flex:none;width:7cqw;height:7cqw;border:1px solid currentColor;border-radius:50%;font:700 4.7cqw/1 var(--fh);color:var(--accent)}
+/*
+ * trailer di PUOK (canvas 16:9): la banda inferiore è più alta (20 % del vetro) e accoglie il countdown verso
+ * Reflecto, che così non copre testi né prodotti; il numero del progetto sta nella banda superiore
+ */
+.dfpuok{display:block;width:100%;height:100%}
+.dfscreen[data-item=puok] .dfscreen__still{inset:5% 0 20%}
+.dfscreen[data-item=puok] .dfscreen__osd{top:.9%}
+.dfscreen[data-item=puok] .dfscreen__next{bottom:2.4%}
 
 /* desktop: il testo del progetto a destra, su fondo scuro sfumato verso la TV */
 .scene--darioflix:not(.dfx--flat) .scene__content{height:100%;min-height:0;padding:0}
@@ -90,16 +96,9 @@
   .scene--darioflix:not(.dfx--flat) .scene__content{height:auto;min-height:100%}
   .dfx__lead{min-height:calc((100svh - 64px) * .9)}
   .dfx__item{min-height:calc((100svh - 64px) * .58);padding:20px 0 28px;border-top:1px solid var(--line)}
+  /* Reflecto: nessuna coda vuota dopo i comandi (la scena e la prova finiscono lì, poi il quaderno) */
+  .dfx__item--last{min-height:0}
   .dfx__item .dfx__title{font-size:clamp(34px,10vw,52px);margin:10px 0 4px}
-  /* Reflecto: il progetto dura di più (una sosta per abito); il testo resta appena sotto la TV mentre si prova */
-  .dfx__item--reel{min-height:calc((100svh - 64px) * 1.6)}
-  .dfx__item--reel .dfx__stick{position:sticky;top:calc(var(--band,50svh) + 8px)}
-  /*
-   * telefono: durante la prova (non sulla copertina con il logo) il gruppo già composto riempie il vetro 4:3 e si
-   * ritaglia ai lati, sempre con ragazza e specchio interi: si vede dal 22 % al 97 % della foto, in altezza tutta
-   */
-  .dfscreen__still--reel:has(>.dfreel[data-look=look]){inset:0}
-  .dfscreen__still--reel .dfreel[data-look=look]{left:-29.33%;width:133.33%}
   .dfx__item .dfx__sub{font-size:19px;margin-bottom:18px}
   .dfx__item .dfx__text{font-size:16px;margin-bottom:16px}
   .dfx__links .btn,.dfx__nav .btn{font-size:17px}

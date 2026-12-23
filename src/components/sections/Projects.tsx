@@ -143,8 +143,8 @@ export function Projects() {
   const dp = open ? projectById(open) : null;
 
   return (
-    <Scene id="progetti" label="Progetti" className="shelf" ref={root}>
-      <SectionHead n="05" label="Progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
+    <Scene id="progetti" label="Altri progetti" className="shelf" ref={root}>
+      <SectionHead n="05" label="Altri progetti" title="Lo scaffale" sub="Prototipi, proposte e casi ITS · un DVD per progetto" />
 
       <div className="shelf__grid">
         {/* una riga per progetto: nome e competenza; un clic o Invio apre il caso (il DVD scelto resta nella stanza) */}

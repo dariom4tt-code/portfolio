@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { stage, bandPx, HEAD, NB_CTRL, GAP, dfAt, type DfState } from '../scenes/layout';
+import { stage, bandOf, HEAD, NB_CTRL, GAP, dfAt, type DfState } from '../scenes/layout';
 import { buildWorld, bendLeaf, type World, LEAF } from './world';
 import { vcrDisplay, MONITOR_OFF, type MonitorState } from './textures';
 import { NB_OPEN, flipRange, pageAt, pageRest } from './nbTimeline';
@@ -138,6 +138,23 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     return { pos: tvC.clone().addScaledVector(tvN, d), look: tvC.clone(), sx: flow ? 0 : 0.2, sy: flow ? (R / 2 - (top + bottom) / 2) / R : 0 };
   };
   /*
+   * Darioflix sul telefono: il vetro (36 × 27) a tutta larghezza subito sotto l'intestazione, la cornice fuori
+   * campo; il contenuto 16:9 resta intero e centrato nel vetro. R è la fascia di Darioflix, alta quanto il vetro e
+   * misurata sull'altezza stabile (non segue le barre del browser). Un filo di sovrapposizione ai lati evita che
+   * la cornice affiori. Sui telefoni bassi il vetro è limitato dall'altezza e resta centrato.
+   */
+  const dfFramed = (R: number) => {
+    W.tv.screen.updateWorldMatrix(true, false);
+    W.tv.screen.getWorldPosition(tvC);
+    tvN.set(0, 0, 1).applyQuaternion(W.tv.screen.getWorldQuaternion(tvQ)).normalize();
+    const fov = fovFor(R), aspect = vw / R, gh = R - HEAD;
+    const target = Math.min(vw, gh / 0.75) + 2;
+    const d = 36 / ((target / vw) * 2 * Math.tan((fov * Math.PI) / 360) * aspect);
+    // (il vetro sta 0,6 davanti al centro della scocca: distanza e mira si misurano sul suo piano)
+    const g = tvC.clone().addScaledVector(tvN, 0.6);
+    return { pos: g.clone().addScaledVector(tvN, d), look: g, sx: 0, sy: (R / 2 - (HEAD + gh / 2)) / R };
+  };
+  /*
    * Darioflix (desktop): la TV di fronte, il vetro grande. mix 0: catalogo, TV al centro (con il videoregistratore
    * sotto); mix 1: progetto, TV a sinistra e il testo a destra. Sul telefono la stessa inquadratura del video (tvClose).
    */
@@ -228,9 +245,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   const flowShot = (id: string) => {
-    const R = bandPx(id, vw, vh);
+    const R = bandOf(id, vw, vh);
     if (id === 'quaderno') return nbFrame(R, true);
-    if (id === 'darioflix') return tvClose(R);
+    if (id === 'darioflix') return dfFramed(R);
     const f = FLOW[id];
     const look = new THREE.Vector3(...f.look), dir = new THREE.Vector3(...f.dir).normalize();
     const tan = Math.tan((fovFor(R) * Math.PI) / 360), aspect = vw / R, usable = (R - HEAD) / R;
@@ -271,7 +288,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   };
 
   /* ---- stato ---- */
-  let ys = scrollY, dirty = true, raf = 0, t0 = performance.now();
+  let ys = scrollY, lastTarget = scrollY, dirty = true, raf = 0, t0 = performance.now();
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0, sy: 0 };
   let tvOn = false, ledOn = false;
@@ -725,6 +742,11 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     raf = requestAnimationFrame(frame);
     if (document.hidden) return;
     const target = scrollY;
+    // telefono, Darioflix: un solo stato della camera per ogni posizione della sezione. Arrivando con un salto
+    // (indice, link diretto, comandi) l'inquadratura si applica subito, senza ripercorrere la stanza
+    const sdf = stage.flow ? stage.byId.darioflix : undefined;
+    if (sdf && Math.abs(target - lastTarget) > vh * 0.9 && target >= sdf.start && target <= sdf.end) ys = target;
+    lastTarget = target;
     ys += (target - ys) * 0.16;
     if (Math.abs(target - ys) < 0.4) ys = target;
 
@@ -734,7 +756,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
     // telefono: altezza della fascia visiva (px dall'alto); dall'apertura a tutto schermo si restringe uscendo dal muro
     let R = vh;
     if (flow) {
-      const bA = bandPx(ids[w.a], vw, vh), bB = bandPx(ids[w.b], vw, vh);
+      const bA = bandOf(ids[w.a], vw, vh), bB = bandOf(ids[w.b], vw, vh);
       R = Math.round(w.a === w.b ? bA : bA + (bB - bA) * (w.a === 0 ? smooth(range(w.t, 0.55, 0.95)) : ease(w.t)));
     }
     if (R !== lastR) {
@@ -807,7 +829,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
       // (verso il PC la camera arriva a metà strada: poi il monitor si accende e la sequenza si legge da ferma)
       const bid = stage.segs[w.b]?.id;
       const t = ease(flow && bid === 'video' ? range(w.t, 0, 0.46) : flow && bid === 'cv' ? range(w.t, 0, 0.6) : w.t);
-      const from = A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
+      // (si parte da dove il carrello lento ha lasciato la camera; Darioflix non ha carrello: la TV resta ferma
+      // fino al bordo della scena, senza lo scatto del 6 % uscendo o rientrando)
+      const from = w.a === idf ? A.pos.clone() : A.pos.clone().sub(A.look).multiplyScalar(0.94).add(A.look);
       cam.pos.lerpVectors(from, B.pos, t);
       cam.pos.y += Math.sin(t * Math.PI) * 26;
       cam.look.lerpVectors(A.look, B.look, t);
@@ -907,6 +931,9 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
 
   resize();
   addEventListener('resize', resize);
+  // rotazione: durante il cambio l'evento può arrivare con misure intermedie; si rimisura quando la tela cambia davvero
+  const ro = new ResizeObserver(() => { if (canvas.clientWidth !== vw || canvas.clientHeight !== vh) resize(); });
+  ro.observe(canvas);
   // i caratteri caricati cambiano l'altezza del titolo: si rimisura lo spazio del quaderno
   void document.fonts?.ready.then(() => { nbKey = ''; dirty = true; });
   void W.woodReady.then(() => { dirty = true; });
@@ -923,6 +950,7 @@ export function startDesk(canvas: HTMLCanvasElement): () => void {
   return () => {
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
+    ro.disconnect();
     removeEventListener('pointermove', onPointer);
     removeEventListener('desk:dvd', onDvd);
     removeEventListener('desk:nbgo', onNbGo);
