@@ -4,7 +4,9 @@ import { projects, projectOrder, projectById, dfIds, type Project } from '../../
 import { gsap, MQ, prefersReduced } from '../../lib/gsap';
 import { Scene } from '../../scenes/Scene';
 import { seg, stage, SCENES, GAP, projectAt, projectY } from '../../scenes/layout';
-import { onProjectRequest } from '../../scenes/nav';
+import { onProjectRequest, caseShown } from '../../scenes/nav';
+import { hasCase } from '../../data/cases';
+import { CaseStudy } from './CaseStudy';
 import { SectionHead } from './SectionHead';
 import { ProjectCase } from './ProjectCase';
 import { useHas3d } from '../../lib/useHas3d';
@@ -114,10 +116,13 @@ export function Projects() {
     } else setOpen(null);
   }), []);
 
+  /** posizione della pagina all'apertura: alla chiusura si torna esattamente lì */
+  const openY = useRef(0);
   useEffect(() => {
     const d = dlg.current!;
+    caseShown(open && hasCase(open) ? open : null);
     if (open) {
-      if (!d.open) d.showModal();
+      if (!d.open) { openY.current = scrollY; d.showModal(); }
       d.scrollTop = 0;
       document.documentElement.classList.add('is-locked');
     } else if (d.open) {
@@ -127,6 +132,7 @@ export function Projects() {
 
   const onClosed = () => {
     document.documentElement.classList.remove('is-locked');
+    if (Math.abs(scrollY - openY.current) > 1) window.scrollTo({ top: openY.current, behavior: 'instant' as ScrollBehavior });
     // il focus torna a chi ha aperto il caso; altrimenti alla riga del progetto
     const visible = (el: HTMLElement | null | undefined) => !!el && el.getClientRects().length > 0;
     const row = root.current?.querySelector<HTMLElement>(`.pindex a[href="#${CSS.escape(sel)}"]`);
@@ -136,10 +142,13 @@ export function Projects() {
     setOpen(null);
   };
   const close = () => {
+    // approfondimento aperto con un clic: si torna alla voce di prima (Indietro lo chiude senza spostare la pagina)
+    if (open && history.state?.study === open && location.hash === `#${open}`) { history.back(); return; }
     if (location.hash === `#${open}`) history.replaceState(null, '', open && dfIds.has(open) ? '#darioflix' : '#progetti');
     setOpen(null);
   };
 
+  const study = hasCase(open);
   const dp = open ? projectById(open) : null;
 
   return (
@@ -168,10 +177,20 @@ export function Projects() {
         )}
       </div>
 
-      {createPortal(<dialog className="cdlg" ref={dlg} aria-labelledby={dp ? `${dp.id}-h` : undefined}
+      {createPortal(<dialog className={`cdlg${study ? ' cdlg--study' : ''}`} ref={dlg} data-theme={study ? open! : undefined}
+        aria-labelledby={study ? `study-${open}` : dp ? `${dp.id}-h` : undefined}
         onClose={onClosed} onCancel={(e) => { e.preventDefault(); close(); }}
         onClick={(e) => { if (e.target === dlg.current) close(); }}>
-        {dp && (
+        {study && (
+          <div className="cdlg__in">
+            <div className="cdlg__bar">
+              <span className="label">Progetto didattico</span>
+              <button type="button" className="btn btn--ghost cdlg__x" onClick={close}>Chiudi <span aria-hidden="true">✕</span></button>
+            </div>
+            <CaseStudy id={open!} onClose={close} />
+          </div>
+        )}
+        {!study && dp && (
           <div className="cdlg__in">
             <div className="cdlg__bar">
               <span className="label acc">Caso {pad(projects.indexOf(dp) + 1)} / {pad(projects.length)}</span>

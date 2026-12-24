@@ -1,5 +1,6 @@
 import { gsap, prefersReduced, MQ } from '../lib/gsap';
 import { projects, projectOrder, darioflix, dfIds } from '../data/site';
+import { hasCase } from '../data/cases';
 import { seg, stage, sceneAt, GAP, projectY, dfAt, dfTarget } from './layout';
 
 /*
@@ -14,7 +15,13 @@ const listeners = new Set<Listener>();
 /** lo scaffale ascolta qui quale progetto aprire (null = chiudere il pannello) */
 export function onProjectRequest(fn: Listener) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 /** solo i progetti con una scheda aprono il pannello (Reflecto, in Darioflix, non ne ha) */
-const requestProject = (id: string | null) => { if (id === null || isProject(id)) listeners.forEach((fn) => fn(id)); };
+const requestProject = (id: string | null) => { if (id === null || isProject(id) || hasCase(id)) listeners.forEach((fn) => fn(id)); };
+/*
+ * Approfondimento a schermo intero aperto (scaffale): Indietro lo chiude e la pagina resta dov'era, sullo stesso
+ * fotogramma del trailer. Lo scaffale dice qui quale caso è aperto.
+ */
+let shownCase: string | null = null;
+export function caseShown(id: string | null) { shownCase = id; }
 
 /*
  * Finestre sopra la pagina (lettore del quaderno, video, bacheca): ognuna aggiunge una voce alla cronologia,
@@ -64,6 +71,8 @@ export function targetOf(r: { scene: string; project: string | null }, stay = fa
   if (!r.project) return start;
   if (r.scene === 'darioflix') {
     // stay: già sul progetto (per esempio "Approfondisci il caso"), la pagina non si sposta
+    // un approfondimento aperto da Darioflix: la pagina resta esattamente dov'è (stesso fotogramma del trailer)
+    if (stay && hasCase(r.project) && sceneAt(scrollY) === seg('darioflix').index) return Math.round(scrollY);
     const n = darioflix.items.findIndex((x) => x.id === r.project) + 1, now = dfAt(scrollY);
     return stay && now.phase === 'item' && now.n === n && now.f < 1 ? Math.round(scrollY) : dfTarget(n);
   }
@@ -91,7 +100,8 @@ export function navigate(hash: string, opts: { instant?: boolean; push?: boolean
   if (overlay) { const close = overlay; overlay = null; close(); replace = !!history.state?.ov; }
   const url = r.scene === 'top' && !r.project ? location.pathname : `#${r.project ?? r.scene}`;
   if (replace) history.replaceState(null, '', url);
-  else if (opts.push) history.pushState(null, '', url);
+  // la voce di un approfondimento è segnata: chiudendolo col pulsante si torna indietro di una voce
+  else if (opts.push) history.pushState(r.project && hasCase(r.project) ? { study: r.project } : null, '', url);
   if (!r.project) requestProject(null);
 
   const arrive = () => {
@@ -100,7 +110,8 @@ export function navigate(hash: string, opts: { instant?: boolean; push?: boolean
   };
 
   if (prefersReduced()) {
-    document.getElementById(r.scene)?.scrollIntoView({ block: 'start' });
+    // un approfondimento aperto con un clic dalla pagina: la pagina resta dov'è
+    if (!(opts.push && r.project && hasCase(r.project))) document.getElementById(r.scene)?.scrollIntoView({ block: 'start' });
     arrive();
     return true;
   }
@@ -146,6 +157,8 @@ export function installLinkHandling() {
     if (skipPop) { skipPop--; restoreAuto(); return; }
     // Indietro con una finestra aperta: si chiude solo la finestra
     if (overlay) { const close = overlay; overlay = null; close(); restoreAuto(); return; }
+    // Indietro con un approfondimento aperto: si chiude, la pagina non si sposta
+    if (shownCase && resolve(location.hash)?.project !== shownCase) { requestProject(null); return; }
     // Avanti verso la voce di una finestra già chiusa: niente da fare
     if (history.state?.ov) return;
     navigate(location.hash, { focus: false });
