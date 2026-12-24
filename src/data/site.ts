@@ -307,8 +307,8 @@ export const projectById = (id: string) => projects.find((p) => p.id === id);
 /*
  * Darioflix (scena 02): i progetti in evidenza nel televisore, nell'ordine di lettura del catalogo.
  * Titolo, idea, contributo, collegamenti e approfondimento vengono dai dati del progetto (sopra): non si ricopiano.
- * Reflecto non ha ancora una scheda nel sito: i suoi testi sono quelli provvisori del prototipo Darioflix
- * e non ha approfondimento né collegamenti.
+ * Reflecto non ha una scheda nello scaffale: i suoi testi sono qui. PUOK e Reflecto hanno un approfondimento a
+ * schermo intero (data/cases.ts, content/cases/*.md) che si apre con "Scopri il caso".
  * still: il fotogramma mostrato nella TV (16:9 con bande nere). trailer: quando arriverà il trailer, il video si
  * scorre con lo scroll (nessuna riproduzione a tempo); finché manca si mostra still.
  * drawn: un trailer disegnato su canvas, legato allo scroll del progetto (PUOK e Reflecto, vedi lib/puok.ts e lib/reflecto.ts).
@@ -317,7 +317,7 @@ export interface DfItem {
   id: string; title: string; sub: string;
   /** l'idea: un paragrafo, o più paragrafi in ordine; nella scheda Darioflix **parole** = evidenziate */
   idea: string | string[]; roleLabel: string; role: string;
-  /** dicitura del pulsante di approfondimento (predefinita: "Approfondisci il caso") */
+  /** dicitura del pulsante di approfondimento (predefinita: "Approfondisci il caso"); **parole** anche in role */
   caseLabel?: string;
   poster: string; posterSet: string; still: string;
   trailer?: { src: string };
@@ -343,7 +343,7 @@ export const darioflix = {
     fromProject('viva', '/img/darioflix/viva-still.webp'),
     fromProject('casa-vico'),
     // trailer 03: il viaggio da Napoli a Madrid disegnato nella TV, scorso con lo scroll (la locandina resta).
-    // Testi della scheda Darioflix (la scheda del progetto nello scaffale resta la sua); l'approfondimento resta #puok
+    // Testi della scheda Darioflix (la scheda del progetto nello scaffale resta la sua); approfondimento #puok
     {
       ...fromProject('puok'), drawn: 'puok',
       title: 'PUOK oltre Napoli', sub: 'Marketing internazionale · Progetto ITS',
@@ -356,9 +356,15 @@ export const darioflix = {
       caseLabel: 'Scopri il caso',
     },
     {
-      id: 'reflecto', title: 'Reflecto', sub: 'Smart mirror · Concept di prodotto',
-      idea: 'Uno specchio che suggerisce cosa indossare in base al meteo, agli impegni e ai gusti personali.',
-      roleLabel: 'Il mio contributo', role: 'Con Miriam Tarantino ho progettato il percorso dalla scelta dei capi alla prova virtuale.',
+      // la coautrice è nominata solo nell'approfondimento (content/cases/reflecto.md)
+      id: 'reflecto', title: 'Reflecto', sub: 'Product design e intelligenza artificiale · Progetto ITS',
+      idea: [
+        '**E se fosse lo specchio a suggerirti cosa indossare?**',
+        'Reflecto trasforma un gesto quotidiano in un\'esperienza personalizzata. Grazie all\'intelligenza artificiale, suggerisce outfit in base al meteo, agli impegni e ai gusti personali, permettendoti di provarli virtualmente.',
+      ],
+      roleLabel: 'Il mio contributo',
+      role: 'Ho contribuito allo sviluppo del concept, alla progettazione dell\'esperienza utente e alla definizione delle funzionalità dello specchio, dal guardaroba digitale alla **prova virtuale degli abiti**.',
+      caseLabel: 'Scopri il caso',
       ...dfPoster('reflecto'), still: '/img/darioflix/reflecto-1280.webp', project: null, links: [],
       // trailer 04 (Reflecto v3): logo, look iniziale, sport, ufficio, sera, locandina; sei intervalli uguali
       drawn: 'reflecto',

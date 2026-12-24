@@ -8,6 +8,7 @@ import { FLOW_MQ, dfAt, dfCount, dfTarget, seg, stage, type DfPhase, type DfStat
 import { gsap, ScrollTrigger, prefersReduced } from '../../lib/gsap';
 import { drawPuok, loadPuok, puokPace, type PuokAssets } from '../../lib/puok';
 import { Rich } from '../../lib/rich';
+import { hasCase } from '../../data/cases';
 import { drawReflecto, loadReflecto, REFLECTO_LABEL, REFLECTO_SCENES, type ReflectoAssets } from '../../lib/reflecto';
 
 /**
@@ -233,11 +234,11 @@ function DfCopy({ it, n, onGo, tag }: { it: DfItem; n: number; onGo?: (n: number
       <p className="label acc dfx__k">L'idea</p>
       {(Array.isArray(it.idea) ? it.idea : [it.idea]).map((t) => <p key={t} className="dfx__text"><Rich text={t} /></p>)}
       <p className="label acc dfx__k">{it.roleLabel}</p>
-      <p className="dfx__text">{it.role}</p>
-      {(it.project || it.links.length > 0) && (
+      <p className="dfx__text"><Rich text={it.role} /></p>
+      {(it.project || hasCase(it.id) || it.links.length > 0) && (
         <p className="dfx__links">
           {it.links.map((l) => <a key={l.url} className="btn btn--fill" href={l.url} target="_blank" rel="noopener">{l.label} <span aria-hidden="true">↗</span></a>)}
-          {it.project && (it.caseLabel
+          {(it.project || hasCase(it.id)) && (it.caseLabel
             ? <a className="btn btn--ghost" href={`#${it.id}`}>{it.caseLabel} <span aria-hidden="true">↗</span></a>
             : <a className="btn btn--ghost" href={`#${it.id}`}>Approfondisci il caso</a>)}
         </p>
@@ -325,7 +326,7 @@ function DfLive({ flow }: { flow: boolean }) {
   return (
     <Scene id="darioflix" label="Progetti in evidenza" className="dfx" over={over}>
       <div className={`dfx__side${it ? ' is-on' : ''}`} ref={side} inert={!it} aria-live="polite">
-        {it && <DfCopy it={it} n={st.n} onGo={go} tag={<><span className="acc">02</span> / Progetti in evidenza</>} />}
+        {it && <DfCopy it={it} n={st.n} onGo={go} tag={<><span className="acc">{pad(st.n)}</span> / {pad(N)} · Progetti in evidenza</>} />}
       </div>
     </Scene>
   );
