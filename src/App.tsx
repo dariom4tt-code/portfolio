@@ -8,6 +8,7 @@ import { Projects } from './components/sections/Projects';
 import { CvScene, Contact } from './components/sections/CvContact';
 import { Stage, Rail } from './scenes/Stage';
 import { TvIntro } from './components/TvIntro';
+import { ScrollCue } from './components/ScrollCue';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
         </Stage>
       </main>
       <Rail />
+      <ScrollCue />
       <TvIntro />
     </>
   );

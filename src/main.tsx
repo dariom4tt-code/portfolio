@@ -15,6 +15,7 @@ import './styles/case.css';
 import './styles/darioflix.css';
 import './styles/stage.css';
 import './styles/flow.css';
+import './styles/cue.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
