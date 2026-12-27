@@ -88,7 +88,8 @@
 @media (max-width:820px) and (prefers-reduced-motion:no-preference){
   .scene--darioflix .dfscreen{position:fixed}
   .scene--darioflix:not(.dfx--flat) .scene__content{height:auto;min-height:100%}
-  .dfx__lead{min-height:calc((100svh - 64px) * .9)}
+  /* accensione e catalogo: due azioni da BEAT (layout.ts) */
+  .dfx__lead{min-height:calc((100svh - 64px) * 1.8)}
   .dfx__item{min-height:calc((100svh - 64px) * .58);padding:20px 0 28px;border-top:1px solid var(--line)}
   /* Reflecto: nessuna coda vuota dopo i comandi (la scena e la prova finiscono lì, poi il quaderno) */
   .dfx__item--last{min-height:0}

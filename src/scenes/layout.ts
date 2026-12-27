@@ -22,10 +22,18 @@ export interface SceneDef { id: string; label: string; body: { d: number; m: num
 /** scene in flusso in cui l'oggetto racconta il lavoro: il testo non lo attraversa */
 // (curriculum: il monitor resta visibile sopra il testo, perché si accende e scrive mentre si legge)
 export const PROTECT = new Set(['darioflix', 'quaderno', 'video', 'progetti', 'cv', 'contatti']);
-/** tratto di scroll in cui la camera va verso l'oggetto della scena (in altezze di schermo); il video comprende la cassetta */
-const MOVE: Record<string, number> = { darioflix: 0.75, quaderno: 0.7, video: 1.25, progetti: 0.7, cv: 0.75, contatti: 0.8 };
+/*
+ * Telefono: un ritmo solo. Ogni azione animata (la camera che va all'oggetto, la cassetta che entra, l'accensione
+ * della TV, il catalogo, un gruppo di programmi) dura BEAT altezze di schermo, in tutti i capitoli; i testi
+ * scorrono con la lettura. (Con il dito la pagina si muove a DRAG, vedi touchPace.ts.)
+ */
+export const BEAT = 0.9;
+/** tratto di scroll in cui la camera va verso l'oggetto della scena; il video comprende la cassetta (due azioni) */
+const MOVE: Record<string, number> = { darioflix: BEAT, quaderno: BEAT, video: 2 * BEAT, progetti: BEAT, cv: BEAT, contatti: BEAT };
+/** dopo il testo, l'oggetto resta da solo nella fascia prima che la camera riparta (anteprima nella TV, DVD) */
+const HOLD: Record<string, number> = { video: 0.6 * BEAT, progetti: 0.4 * BEAT };
 /** curriculum (scena 05): dopo la lettura, rivelazione sul monitor e i cinque gruppi di programmi */
-export const CV_FLOW = { step: 0.16, group: 0.42 };
+export const CV_FLOW = { step: 0.25, group: 0.6 };
 /** desktop: frazioni del tratto del curriculum */
 export const CV_DESK = { on0: 0.03, on1: 0.08, type: 0.24, out: 0.28, read: 0.4, free: 0.47, found: 0.51, tools: 0.56, toolsEnd: 0.97 };
 /**
@@ -158,7 +166,8 @@ function computeFlow(vw: number, vh: number): boolean {
   const cvTrack = Math.round((CV_FLOW.step * 2 + CV_FLOW.group * tools.length) * vh);
   SCENES.forEach((s, i) => {
     if (!i) return;
-    const x = i === 1 ? 0 : Math.max(0, Math.round((MOVE[s.id] ?? 0.7) * vh - (prevTop - HEAD)));
+    const hold = i > 1 && !flat ? Math.round((HOLD[SCENES[i - 1].id] ?? 0) * vh) : 0;
+    const x = i === 1 ? 0 : Math.max(0, Math.round((MOVE[s.id] ?? BEAT) * vh - (prevTop - HEAD))) + hold;
     els[i]!.style.setProperty('--win', `${R[i] - HEAD + GAP + x}px`);
     els[i]!.style.setProperty('--edge', `${R[i] + GAP}px`);
     if (s.id === 'cv') els[i]!.style.setProperty('--track', `${cvTrack}px`);
@@ -176,6 +185,7 @@ function computeFlow(vw: number, vh: number): boolean {
     stage.panel[i] = top;
     const start = Math.round(top - edge);
     let end = PROTECT.has(s.id) && !flat ? Math.round(last - edge) : Math.round(bottom - HEAD);
+    if (!flat) end += Math.round((HOLD[s.id] ?? 0) * vh);
     let marks: Record<string, number> | undefined;
     if (s.id === 'cv') {
       const step = CV_FLOW.step * vh;
@@ -186,8 +196,8 @@ function computeFlow(vw: number, vh: number): boolean {
       // (la camera arriva sul PC al 60 % della transizione: l'accensione comincia dopo, a camera ferma)
       const enter = Math.round(top - vh), prevEnd = out[i - 1].end;
       const on0 = Math.max(prevEnd + Math.round(0.62 * (start - prevEnd)), enter + Math.round(0.04 * vh));
-      const on1 = on0 + Math.round(0.12 * vh);
-      const type1 = Math.max(on1 + Math.round(0.3 * vh), start + Math.round(0.4 * (free - start)));
+      const on1 = on0 + Math.round(0.25 * vh);
+      const type1 = Math.max(on1 + Math.round(0.5 * vh), start + Math.round(0.4 * (free - start)));
       marks = {
         on0, on1, type0: on1, type1, out1: type1 + Math.round(0.05 * vh),
         read0: start, read1: Math.max(start + 1, free - Math.round(0.02 * vh)), free,
