@@ -26,7 +26,8 @@ interface Shot { pos: V3; look: V3; sx: number; sy?: number; mobileK?: number; f
 const SHOTS: Record<string, Shot> = {
   top: { pos: [0, 40, 356], look: [0, 40, 0], sx: 0, mobileK: 1 },
   // Chi sono: il fascicolo aperto riempie la metà destra (il testo sale a sinistra)
-  profilo: { pos: [-32, 74, 94], look: [-36, 0, 30], sx: 0.23, fit: [46, 27], frac: [0.41, 0.58, 0.9, 0.32] },
+  // fascicolo visto quasi dall'alto (~25° dalla verticale): le righe del dossier si leggono senza scorcio
+  profilo: { pos: [-33, 89, 71], look: [-36, 0, 30], sx: 0.23, fit: [46, 27], frac: [0.41, 0.58, 0.9, 0.32] },
   // quaderno: dall'alto, quasi in pianta, per leggere le pagine
   quaderno: { pos: [26, 68, 66], look: [26, 0, 33], sx: 0, sy: -0.09, mobileK: 1.95 },
   video: { pos: [-46, 44, 108], look: [-62, 27, -16], sx: 0.2 },
@@ -49,7 +50,8 @@ const SHOTS: Record<string, Shot> = {
  */
 interface FlowShot { look: V3; dir: V3; fit: [number, number] }
 const FLOW: Record<string, FlowShot> = {
-  profilo: { look: [-36, 0.3, 30], dir: [0.06, 1, 0.86], fit: [50, 29] },
+  // quasi dall'alto (~20° dalla verticale), per leggere il dossier
+  profilo: { look: [-36, 0.3, 30], dir: [0.04, 1, 0.36], fit: [50, 36] },
   quaderno: { look: [26.1, 1.4, 32], dir: [0, 1, 0.49], fit: [21.4, 26.5] },
   video: { look: [-65.5, 30, -14.6], dir: [0.13, 0.16, 1], fit: [50, 41] },
   progetti: { look: [75, 12.5, 41], dir: [-0.11, 0.71, 0.69], fit: [14, 19.5] },
