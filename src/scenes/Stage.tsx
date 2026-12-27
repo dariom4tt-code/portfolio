@@ -1,3 +1,4 @@
+import { installTouchPace } from './touchPace';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap';
 import { stage, computeLayout, sceneAt, SCENES, GAP, CV_DESK, settle, settled } from './layout';
@@ -223,6 +224,7 @@ export function Stage({ children }: { children: ReactNode }) {
   // link interni, Indietro/Avanti, link diretto all'apertura
   useEffect(() => {
     const off = installLinkHandling();
+    const offTouch = installTouchPace();
     const offNb = installNbLinks();
     const first = () => { if (location.hash) navigate(location.hash, { instant: true }); };
     first();
@@ -272,7 +274,7 @@ export function Stage({ children }: { children: ReactNode }) {
     addEventListener('hashchange', release);
     const t = window.setTimeout(release, 10000);
     return () => {
-      off(); offNb(); clearTimeout(t); clearTimeout(settleT);
+      off(); offTouch(); offNb(); clearTimeout(t); clearTimeout(settleT);
       removeEventListener('scroll', track); removeEventListener('resize', onResize); removeEventListener('stage:hold', hold);
       ScrollTrigger.removeEventListener('refresh', keep);
       removeEventListener('wheel', release); removeEventListener('touchmove', release); removeEventListener('hashchange', release);
